@@ -169,3 +169,16 @@ export const TIME_STRING_SPLIT_CHAR = ':';
 
 export const SIGNAL_MAX_AMPLITUDE = 1.0;
 export const INITIAL_PANNER_CENTER_VALUE = 0.0;
+
+export const PARAM_SMOOTHING_RAMP_SEC = 0.05;
+export const DEFAULT_SYNTH_ENGINE_TYPE = 'monoSynth';
+
+export const MIXER_CACHE_PREFIX = {
+  VOLUME: 'vol_',
+  PAN: 'pan_',
+  ENVELOPE_ATTACK: 'env_atk_',
+  ENVELOPE_DECAY: 'env_dec_',
+  ENVELOPE_SUSTAIN: 'env_sus_',
+  ENVELOPE_RELEASE: 'env_rel_',
+  ENVELOPE_TYPE: 'env_type_',
+};

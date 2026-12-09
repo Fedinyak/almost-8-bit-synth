@@ -24,3 +24,5 @@ export const DRUM_KIT_LIST = [
   'ride',
   'tom',
 ];
+
+export const REDUX_DISPATCH_THROTTLE_MS = 40;

@@ -3,109 +3,68 @@ import {
   AUDIO_DEFAULT_DECAY,
   AUDIO_DEFAULT_SUSTAIN,
   AUDIO_DEFAULT_RELEASE,
+  DEFAULT_SYNTH_ENGINE_TYPE,
+  MIXER_CACHE_PREFIX,
 } from '../../constants/audioEngineConfig';
+import { syncInstrumentGroup } from './mixerCacheSync';
 
-const isMissing = (target) => !target;
+const SYNTH_ENVELOPE_CACHE_MAP = {
+  attack: MIXER_CACHE_PREFIX.ENVELOPE_ATTACK,
+  decay: MIXER_CACHE_PREFIX.ENVELOPE_DECAY,
+  sustain: MIXER_CACHE_PREFIX.ENVELOPE_SUSTAIN,
+  release: MIXER_CACHE_PREFIX.ENVELOPE_RELEASE,
+  engineType: MIXER_CACHE_PREFIX.ENVELOPE_TYPE,
+};
 
-const extractEnvelopeValues = (settings) => ({
+const DRUM_ENVELOPE_CACHE_MAP = {
+  attack: MIXER_CACHE_PREFIX.ENVELOPE_ATTACK,
+  decay: MIXER_CACHE_PREFIX.ENVELOPE_DECAY,
+  release: MIXER_CACHE_PREFIX.ENVELOPE_RELEASE,
+};
+
+const isPresent = (target) => Boolean(target);
+
+const resolveInstrumentEnvelope = (instance) =>
+  instance?.instrument?.envelope ?? null;
+
+const canApplyEnvelope = (envelopeNode, settings) =>
+  isPresent(envelopeNode) && isPresent(settings);
+
+const extractSynthEnvelopeSnapshot = (settings) => ({
   attack: settings?.attack ?? AUDIO_DEFAULT_ATTACK,
   decay: settings?.decay ?? AUDIO_DEFAULT_DECAY,
   sustain: settings?.sustain ?? AUDIO_DEFAULT_SUSTAIN,
   release: settings?.release ?? AUDIO_DEFAULT_RELEASE,
+  engineType: settings?.engineType ?? DEFAULT_SYNTH_ENGINE_TYPE,
+});
+
+const extractDrumEnvelopeSnapshot = (settings) => ({
+  attack: settings?.attack ?? AUDIO_DEFAULT_ATTACK,
+  decay: settings?.decay ?? AUDIO_DEFAULT_DECAY,
+  release: settings?.release ?? AUDIO_DEFAULT_RELEASE,
 });
 
 const applySynthEnvelopeTrack = (synthInstance, settings) => {
-  const envelopeState = synthInstance?.instrument?.envelope;
-  if (isMissing(envelopeState) || isMissing(settings)) return;
+  const envelopeNode = resolveInstrumentEnvelope(synthInstance);
+  if (!canApplyEnvelope(envelopeNode, settings)) return;
 
-  const envelopeValues = extractEnvelopeValues(settings);
+  const values = extractSynthEnvelopeSnapshot(settings);
 
-  envelopeState.attackTime = envelopeValues.attack;
-  envelopeState.decayTime = envelopeValues.decay;
-  envelopeState.sustainLevel = envelopeValues.sustain;
-  envelopeState.releaseTime = envelopeValues.release;
+  envelopeNode.attackTime = values.attack;
+  envelopeNode.decayTime = values.decay;
+  envelopeNode.sustainLevel = values.sustain;
+  envelopeNode.releaseTime = values.release;
 };
 
 const applyDrumEnvelopeTrack = (drumInstance, settings) => {
-  const drumAdapter = drumInstance?.instrument;
-  if (
-    isMissing(drumAdapter) ||
-    isMissing(drumAdapter.envelope) ||
-    isMissing(settings)
-  )
-    return;
+  const envelopeNode = resolveInstrumentEnvelope(drumInstance);
+  if (!canApplyEnvelope(envelopeNode, settings)) return;
 
-  drumAdapter.envelope.attack = settings.attack ?? AUDIO_DEFAULT_ATTACK;
-  drumAdapter.envelope.decay = settings.decay ?? AUDIO_DEFAULT_DECAY;
-  drumAdapter.envelope.release = settings.release ?? AUDIO_DEFAULT_RELEASE;
-};
+  const values = extractDrumEnvelopeSnapshot(settings);
 
-const syncSynthEnvelopes = (synthEngines, soundSettings, synthList, cache) => {
-  const total = synthList.length;
-  for (let i = 0; i < total; i++) {
-    const name = synthList[i];
-    const settings = soundSettings[name];
-
-    // Вытаскиваем чистые примитивы для проверки
-    const atk = settings?.attack ?? AUDIO_DEFAULT_ATTACK;
-    const dec = settings?.decay ?? AUDIO_DEFAULT_DECAY;
-    const sus = settings?.sustain ?? AUDIO_DEFAULT_SUSTAIN;
-    const rel = settings?.release ?? AUDIO_DEFAULT_RELEASE;
-    const type = settings?.engineType ?? 'monoSynth';
-
-    // Защита от залипания паттернов: если хоть одно число изменилось или сменился пресет, шьем граф
-    if (
-      cache &&
-      cache[`env_atk_${name}`] === atk &&
-      cache[`env_dec_${name}`] === dec &&
-      cache[`env_sus_${name}`] === sus &&
-      cache[`env_rel_${name}`] === rel &&
-      cache[`env_type_${name}`] === type
-    ) {
-      continue;
-    }
-
-    if (cache) {
-      cache[`env_atk_${name}`] = atk;
-      cache[`env_dec_${name}`] = dec;
-      cache[`env_sus_${name}`] = sus;
-      cache[`env_rel_${name}`] = rel;
-      cache[`env_type_${name}`] = type;
-    }
-
-    const synthInstance = synthEngines[name];
-    applySynthEnvelopeTrack(synthInstance, settings);
-  }
-};
-
-const syncDrumEnvelopes = (drumsEngine, soundSettings, drumKitList, cache) => {
-  const total = drumKitList.length;
-  for (let i = 0; i < total; i++) {
-    const name = drumKitList[i];
-    const settings = soundSettings[name];
-
-    const atk = settings?.attack ?? AUDIO_DEFAULT_ATTACK;
-    const dec = settings?.decay ?? AUDIO_DEFAULT_DECAY;
-    const rel = settings?.release ?? AUDIO_DEFAULT_RELEASE;
-
-    if (
-      cache &&
-      cache[`env_atk_${name}`] === atk &&
-      cache[`env_dec_${name}`] === dec &&
-      cache[`env_rel_${name}`] === rel
-    ) {
-      continue;
-    }
-
-    if (cache) {
-      cache[`env_atk_${name}`] = atk;
-      cache[`env_dec_${name}`] = dec;
-      cache[`env_rel_${name}`] = rel;
-    }
-
-    const drumInstance = drumsEngine?.[name];
-    applyDrumEnvelopeTrack(drumInstance, settings);
-  }
+  envelopeNode.attack = values.attack;
+  envelopeNode.decay = values.decay;
+  envelopeNode.release = values.release;
 };
 
 export const syncAllEnvelopes = ({
@@ -116,6 +75,24 @@ export const syncAllEnvelopes = ({
   DRUM_KIT_LIST,
   cache,
 }) => {
-  syncSynthEnvelopes(synthEngines, soundSettings, SYNTH_LIST, cache);
-  syncDrumEnvelopes(drumsEngine, soundSettings, DRUM_KIT_LIST, cache);
+  // Защита от залипания паттернов: если хоть одно число изменилось или сменился пресет, шьем граф
+  syncInstrumentGroup({
+    enginesMap: synthEngines,
+    soundSettings,
+    instrumentNames: SYNTH_LIST,
+    cache,
+    extractSnapshot: extractSynthEnvelopeSnapshot,
+    cacheKeyMap: SYNTH_ENVELOPE_CACHE_MAP,
+    applyToInstance: applySynthEnvelopeTrack,
+  });
+
+  syncInstrumentGroup({
+    enginesMap: drumsEngine,
+    soundSettings,
+    instrumentNames: DRUM_KIT_LIST,
+    cache,
+    extractSnapshot: extractDrumEnvelopeSnapshot,
+    cacheKeyMap: DRUM_ENVELOPE_CACHE_MAP,
+    applyToInstance: applyDrumEnvelopeTrack,
+  });
 };
