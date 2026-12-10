@@ -1,8 +1,31 @@
+import {
+  ENVELOPE_ADSR_PROPERTIES,
+  ENVELOPE_ASR_PROPERTIES,
+  ENVELOPE_METAL_PROPERTIES,
+} from '../../constants/audioEngineConfig';
 import { isPropertyDifferent } from './synthEnvelopeGuards';
 
-const ADSR_PROPERTIES = ['attack', 'decay', 'sustain', 'release'];
-const ASR_PROPERTIES = ['attack', 'decay', 'release'];
-const METAL_PROPERTIES = ['attack', 'decay'];
+const hasBatchSetter = (target) =>
+  Boolean(target && typeof target.set === 'function');
+
+const hasEnvelopeNode = (instrument) =>
+  Boolean(instrument && instrument.envelope);
+
+const isDefinedValue = (value) => value !== undefined;
+
+const buildEnvelopePatch = (propertyList, valuesMap) => {
+  const patch = {};
+  const total = propertyList.length;
+
+  for (let i = 0; i < total; i++) {
+    const property = propertyList[i];
+    if (isDefinedValue(valuesMap[property])) {
+      patch[property] = valuesMap[property];
+    }
+  }
+
+  return patch;
+};
 
 export const updateNodeProperty = (node, key, targetValue) => {
   if (node && isPropertyDifferent(node[key], targetValue)) {
@@ -11,48 +34,59 @@ export const updateNodeProperty = (node, key, targetValue) => {
 };
 
 const applyEnvelopeProperties = (envelope, propertyList, valuesMap) => {
-  for (const property of propertyList) {
-    if (valuesMap[property] !== undefined) {
-      updateNodeProperty(envelope, property, valuesMap[property]);
+  const total = propertyList.length;
+
+  for (let i = 0; i < total; i++) {
+    const property = propertyList[i];
+    const targetValue = valuesMap[property];
+    if (isDefinedValue(targetValue)) {
+      updateNodeProperty(envelope, property, targetValue);
     }
   }
 };
 
+const applyEnvelopeWithSetter = (envelope, propertyList, valuesMap) => {
+  if (hasBatchSetter(envelope)) {
+    envelope.set(buildEnvelopePatch(propertyList, valuesMap));
+    return;
+  }
+
+  applyEnvelopeProperties(envelope, propertyList, valuesMap);
+};
+
 export const updateMetalSynthEnvelope = (instrument, valuesMap) => {
-  if (typeof instrument.set === 'function') {
+  if (hasBatchSetter(instrument)) {
     instrument.set({
-      envelope: { attack: valuesMap.attack, decay: valuesMap.decay },
+      envelope: buildEnvelopePatch(ENVELOPE_METAL_PROPERTIES, valuesMap),
     });
     return;
   }
 
-  if (instrument.envelope) {
-    applyEnvelopeProperties(instrument.envelope, METAL_PROPERTIES, valuesMap);
+  if (hasEnvelopeNode(instrument)) {
+    applyEnvelopeProperties(
+      instrument.envelope,
+      ENVELOPE_METAL_PROPERTIES,
+      valuesMap,
+    );
   }
 };
 
 export const updateStandardSynthEnvelope = (instrument, valuesMap) => {
-  if (instrument.envelope?.set) {
-    instrument.envelope.set(valuesMap);
-    return;
-  }
-
-  if (instrument.envelope) {
-    applyEnvelopeProperties(instrument.envelope, ADSR_PROPERTIES, valuesMap);
+  if (hasEnvelopeNode(instrument)) {
+    applyEnvelopeWithSetter(
+      instrument.envelope,
+      ENVELOPE_ADSR_PROPERTIES,
+      valuesMap,
+    );
   }
 };
 
 export const updatePercussiveSynthEnvelope = (instrument, valuesMap) => {
-  if (instrument.envelope?.set) {
-    instrument.envelope.set({
-      attack: valuesMap.attack,
-      decay: valuesMap.decay,
-      release: valuesMap.release,
-    });
-    return;
-  }
-
-  if (instrument.envelope) {
-    applyEnvelopeProperties(instrument.envelope, ASR_PROPERTIES, valuesMap);
+  if (hasEnvelopeNode(instrument)) {
+    applyEnvelopeWithSetter(
+      instrument.envelope,
+      ENVELOPE_ASR_PROPERTIES,
+      valuesMap,
+    );
   }
 };

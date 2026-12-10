@@ -182,3 +182,14 @@ export const MIXER_CACHE_PREFIX = {
   ENVELOPE_RELEASE: 'env_rel_',
   ENVELOPE_TYPE: 'env_type_',
 };
+
+export const METAL_SYNTH_TYPE = 'MetalSynth';
+
+export const ENVELOPE_ADSR_PROPERTIES = [
+  'attack',
+  'decay',
+  'sustain',
+  'release',
+];
+export const ENVELOPE_ASR_PROPERTIES = ['attack', 'decay', 'release'];
+export const ENVELOPE_METAL_PROPERTIES = ['attack', 'decay'];
