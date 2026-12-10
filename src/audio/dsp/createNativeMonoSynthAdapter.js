@@ -38,13 +38,22 @@ import {
 } from './synthAudioGraph';
 
 // --- САМОДОКУМЕНТИРОВАННЫЕ СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ ---
-const isHardwareActive = (isInitialized, osc) => !!(isInitialized && osc);
+const isHardwareActive = (isInitialized, osc) => Boolean(isInitialized && osc);
 
 const shouldUpdateMonoOscillatorDetune = (isMonoEngine, state) =>
-  !!(isMonoEngine && isHardwareActive(state.isInitialized, state.nativeOsc));
+  Boolean(
+    isMonoEngine && isHardwareActive(state.isInitialized, state.nativeOsc),
+  );
 
-const canTerminateMonoOscillator = (isMonoEngine, state) =>
-  !!(isMonoEngine && isOscillatorActive(state.nativeOsc));
+const hasActiveMonoOscillator = (isMonoEngine, state) =>
+  Boolean(isMonoEngine && isOscillatorActive(state.nativeOsc));
+
+// --- СЕЛЕКТОРЫ И ЧИСТЫЕ ВЫЧИСЛЕНИЯ ---
+const resolvePlaybackDuration = (duration) =>
+  hasValidDuration(duration) ? duration : DEFAULT_PLAYBACK_DURATION_SEC;
+
+const resolveEnvelopeTargetNode = (state) =>
+  state.envelopeNode || state.outputNode;
 
 // --- ДЕКЛАРАТИВНЫЕ СТРОИТЕЛИ ВНУТРЕННЕГО ТРАКТА ---
 const initializeNativeGraph = (state, pannerNode) => {
@@ -53,6 +62,17 @@ const initializeNativeGraph = (state, pannerNode) => {
   state.outputNode = nativeGraph.outputNode;
   state.nativeBiquad = nativeGraph.nativeBiquad;
   state.isInitialized = true;
+};
+
+const setupMonoOscillatorIfRequired = (state, presetConfig, isMonoEngine) => {
+  if (!isMonoEngine) return;
+
+  state.nativeOsc = buildMonoOscillatorTrack(
+    state,
+    presetConfig,
+    applyOscillatorParameters,
+  );
+  console.log('   └─> [🎯 ВЕЧНЫЙ МОНОФОНИЧЕСКИЙ ОСЦИЛЛЯТОР ИНИЦИАЛИЗИРОВАН]');
 };
 
 // --- ОСНОВНАЯ ФАБРИКА СИНТ-АДАПТЕРA ---
@@ -109,18 +129,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
     connectInternal(pannerNode) {
       if (isAudioEngineContextMissing(state)) {
         initializeNativeGraph(state, pannerNode);
-
-        if (isMonoEngine) {
-          state.nativeOsc = buildMonoOscillatorTrack(
-            state,
-            presetConfig,
-            applyOscillatorParameters,
-          );
-          console.log(
-            '   └─> [🎯 ВЕЧНЫЙ МОНОФОНИЧЕСКИЙ ОСЦИЛЛЯТОР ИНИЦИАЛИЗИРОВАН]',
-          );
-        }
-
+        setupMonoOscillatorIfRequired(state, presetConfig, isMonoEngine);
         console.log('   └─> [🎯 ВНУТРЕННЯЯ НАТИВНАЯ ИНИЦИАЛИЗАЦИЯ ЗАВЕРШЕНА]');
       }
 
@@ -133,15 +142,12 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       ensureAudioContextIsActive(state.ctx);
 
       const ctxTime = calculateTimelineTimes(state.ctx, time);
-      const parsedDuration = hasValidDuration(duration)
-        ? duration
-        : DEFAULT_PLAYBACK_DURATION_SEC;
-
+      const parsedDuration = resolvePlaybackDuration(duration);
       const targetFrequency = noteToFrequency(note);
 
-      if (isMonoEngine && isOscillatorActive(state.nativeOsc)) {
+      if (hasActiveMonoOscillator(isMonoEngine, state)) {
         // Направляем автоматизацию ADSR на выделенный узел огибающей ноты
-        const targetGainNode = state.envelopeNode || state.outputNode;
+        const targetGainNode = resolveEnvelopeTargetNode(state);
         executeMonoVoiceTrigger(
           state,
           targetFrequency,
@@ -150,23 +156,24 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
           SYNTH_HARDWARE_DEFAULTS,
           targetGainNode, // Передаем выделенный провод огибающей
         );
-      } else {
-        executePolyVoiceTrigger(
-          state,
-          targetFrequency,
-          ctxTime,
-          parsedDuration,
-          presetConfig,
-          SYNTH_HARDWARE_DEFAULTS,
-        );
+        return;
       }
+
+      executePolyVoiceTrigger(
+        state,
+        targetFrequency,
+        ctxTime,
+        parsedDuration,
+        presetConfig,
+        SYNTH_HARDWARE_DEFAULTS,
+      );
     },
 
     dispose() {
       console.warn(
         '[🗑️ DISPOSE СИНТА]: Вызван метод очистки ресурсов из памяти!',
       );
-      if (canTerminateMonoOscillator(isMonoEngine, state)) {
+      if (hasActiveMonoOscillator(isMonoEngine, state)) {
         safelyStopHardwareOscillator(state.nativeOsc);
         state.nativeOsc = null;
       }
