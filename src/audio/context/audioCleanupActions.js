@@ -4,26 +4,42 @@ import {
 } from '../timeline/sync/visualizerState';
 
 const isMissing = (target) => !target;
-const isResourceDisposable = (res) =>
-  res && !res.disposed && typeof res.dispose === 'function';
-const hasRefCurrentStructure = (ref) => ref && ref.current !== undefined;
+
+const isResourceDisposable = (resource) =>
+  Boolean(
+    resource && !resource.disposed && typeof resource.dispose === 'function',
+  );
+
+const hasRefCurrentStructure = (ref) =>
+  Boolean(ref && ref.current !== undefined);
+
+const hasActiveRefValue = (ref) => Boolean(ref && ref.current);
 
 const extractTargetRegistry = (refOrObj) => {
   if (isMissing(refOrObj)) return null;
   return hasRefCurrentStructure(refOrObj) ? refOrObj.current : refOrObj;
 };
 
-const disposeSingleResource = (res) => {
-  if (isResourceDisposable(res)) {
-    res.dispose();
+const resetRefContainer = (ref, emptyValue) => {
+  if (hasActiveRefValue(ref)) {
+    ref.current = emptyValue;
   }
+};
+
+const disposeSingleResource = (resource) => {
+  if (isResourceDisposable(resource)) {
+    resource.dispose();
+  }
+};
+
+const disposeCollectionValues = (collection) => {
+  if (isMissing(collection)) return;
+  Object.values(collection).forEach(disposeSingleResource);
 };
 
 const disposeRefRegistry = (registryRef) => {
   const registry = extractTargetRegistry(registryRef);
-  if (isMissing(registry)) return;
-
-  Object.values(registry).forEach(disposeSingleResource);
+  disposeCollectionValues(registry);
 
   if (hasRefCurrentStructure(registryRef)) {
     registryRef.current = {};
@@ -40,12 +56,8 @@ export const cleanupAudioResources = ({
   disposeRefRegistry(channelsRef);
   resetSynthAnalysers();
 
-  if (parts) {
-    Object.values(parts).forEach(disposeSingleResource);
-  }
-  if (drumPart) {
-    disposeSingleResource(drumPart);
-  }
+  disposeCollectionValues(parts);
+  disposeSingleResource(drumPart);
 };
 
 export const stopAllAudio = (refs) => {
@@ -58,10 +70,10 @@ export const stopAllAudio = (refs) => {
     channelsRef: refs.synthChannelsRef,
   });
 
-  if (refs.synths?.current) refs.synths.current = {};
-  if (refs.parts?.current) refs.parts.current = {};
-  if (refs.drumsEngine?.current) refs.drumsEngine.current = null;
-  if (refs.drumsPart?.current) refs.drumsPart.current = null;
+  resetRefContainer(refs.synths, {});
+  resetRefContainer(refs.parts, {});
+  resetRefContainer(refs.drumsEngine, null);
+  resetRefContainer(refs.drumsPart, null);
 
   resetDrumLevels();
 };
