@@ -1,5 +1,21 @@
-import { executeHardwareDisconnect } from './drumEngineModel';
+import { executeHardwareDisconnect, hasDisposeMethod } from './drumEngineModel';
 import { canDisconnectFromHardware } from '../dsp/drumHardware';
+
+const isConnectableNode = (node) =>
+  Boolean(node && typeof node.connect === 'function');
+
+const hasRackOutput = (rack) => Boolean(rack && rack.output);
+
+const canConnectRackToNode = (rack, targetNode) =>
+  hasRackOutput(rack) && isConnectableNode(targetNode);
+
+const safelyDisconnectRackOutput = (rack) => {
+  if (!hasRackOutput(rack)) return;
+
+  try {
+    rack.output.disconnect();
+  } catch (e) {}
+};
 
 /**
  * Проксирует методы управления звуком с внутреннего синтезатора на уровень рэка эффектов
@@ -19,7 +35,7 @@ export const injectSynthMethodsToRackFacade = (rack, adapter) => {
  */
 export const injectRoutingMethodsToRackFacade = (rack, adapter, state) => {
   rack.connect = (toneNode) => {
-    if (toneNode && typeof toneNode.connect === 'function' && rack.output) {
+    if (canConnectRackToNode(rack, toneNode)) {
       rack.output.connect(toneNode);
     }
     return rack;
@@ -29,17 +45,13 @@ export const injectRoutingMethodsToRackFacade = (rack, adapter, state) => {
     if (canDisconnectFromHardware(state)) {
       executeHardwareDisconnect(state);
     }
-    if (rack.output) {
-      try {
-        rack.output.disconnect();
-      } catch (e) {}
-    }
+    safelyDisconnectRackOutput(rack);
     return rack;
   };
 
   rack.dispose = () => {
     rack.disconnect();
-    if (typeof adapter.dispose === 'function') {
+    if (hasDisposeMethod(adapter)) {
       adapter.dispose();
     }
   };
