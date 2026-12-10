@@ -193,3 +193,18 @@ export const ENVELOPE_ADSR_PROPERTIES = [
 ];
 export const ENVELOPE_ASR_PROPERTIES = ['attack', 'decay', 'release'];
 export const ENVELOPE_METAL_PROPERTIES = ['attack', 'decay'];
+
+export const PARAM_GROUP_ENVELOPE = 'envelope';
+
+export const SYNTH_ATOMIC_PARAM_KEYS = Object.freeze({
+  VOLUME: 'volume',
+  PAN: 'pan',
+  GLIDE: 'synthGlide',
+});
+
+export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
+  attack: 'attackTime',
+  decay: 'decayTime',
+  sustain: 'sustainLevel',
+  release: 'releaseTime',
+});
