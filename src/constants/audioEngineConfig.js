@@ -208,3 +208,8 @@ export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
   sustain: 'sustainLevel',
   release: 'releaseTime',
 });
+
+// --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И ЭКСПОНЕНЦИАЛЬНОГО СГЛАЖИВАНИЯ ---
+export const MINIMUM_AUDIO_CHAIN_NODES = 2;
+export const AUDIO_CHAIN_LOOP_OFFSET = 1;
+export const PARAM_EXPONENTIAL_TIME_CONSTANT_SEC = 0.015;

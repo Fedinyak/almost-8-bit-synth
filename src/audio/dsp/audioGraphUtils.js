@@ -1,17 +1,34 @@
+import {
+  BYPASS_WET_VALUE,
+  PARAM_SMOOTHING_RAMP_SEC,
+  MINIMUM_AUDIO_CHAIN_NODES,
+  AUDIO_CHAIN_LOOP_OFFSET,
+  PARAM_EXPONENTIAL_TIME_CONSTANT_SEC,
+} from '../../constants/audioEngineConfig';
 import { getNativeContext } from '../context/nativeContext';
 
-// --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И АВТОМАТИЗАЦИИ ---
-const MINIMUM_AUDIO_CHAIN_NODES = 2;
-const AUDIO_CHAIN_LOOP_OFFSET = 1;
-const DEFAULT_RAMP_DURATION_SEC = 0.05;
-const RESET_WET_MIX_VALUE = 0;
-
-// Константа экспоненциального сглаживания (золотой стандарт для живых ручек)
-const TIME_CONSTANT_SEC = 0.015;
-
-// --- САМОДОКУМЕНТИРОВАННЫЕ ПРЕДИКАТЫ (FP ПРЕДИКТЫ) ---
+// --- САМОДОКУМЕНТИРОВАННЫЕ ПРЕДИКАТЫ ---
+const isNodePresent = (node) => Boolean(node);
 const isNodeMissing = (node) => !node;
 const isNativeAudioParam = (param) => param !== null;
+
+const hasSetValueAtTime = (candidate) =>
+  Boolean(candidate && typeof candidate.setValueAtTime === 'function');
+
+const hasConnectMethod = (node) =>
+  Boolean(node && typeof node.connect === 'function');
+
+const hasDestinationMethod = (node) =>
+  Boolean(node && typeof node.toDestination === 'function');
+
+const hasBatchSetter = (node) =>
+  Boolean(node && typeof node.set === 'function');
+
+const hasWetProperty = (node) => Boolean(node && node.wet !== undefined);
+
+const isValidAudioChain = (nodes) =>
+  Array.isArray(nodes) && nodes.length >= MINIMUM_AUDIO_CHAIN_NODES;
+
 const hasPropertyValueChanged = (paramNode, targetValue) =>
   paramNode.value !== targetValue;
 
@@ -22,10 +39,7 @@ const extractNativeAudioParam = (paramNode) => {
   if (isNodeMissing(paramNode)) return null;
 
   const candidate = paramNode._param || paramNode.input || paramNode;
-
-  return candidate && typeof candidate.setValueAtTime === 'function'
-    ? candidate
-    : null;
+  return hasSetValueAtTime(candidate) ? candidate : null;
 };
 
 /**
@@ -34,7 +48,11 @@ const extractNativeAudioParam = (paramNode) => {
  */
 const scheduleExponentialRamp = (nativeParam, targetValue, now) => {
   nativeParam.cancelScheduledValues(now);
-  nativeParam.setTargetAtTime(targetValue, now, TIME_CONSTANT_SEC);
+  nativeParam.setTargetAtTime(
+    targetValue,
+    now,
+    PARAM_EXPONENTIAL_TIME_CONSTANT_SEC,
+  );
 };
 
 /**
@@ -60,8 +78,10 @@ const safelyMutatePrimitiveValue = (paramNode, targetValue) => {
  * Последовательно соединяет соседние аудио-ноды в массиве (протягивает провода)
  */
 const linkAdjacentNodes = (nodes) => {
-  for (let i = 0; i < nodes.length - AUDIO_CHAIN_LOOP_OFFSET; i++) {
-    if (typeof nodes[i].connect === 'function') {
+  const limit = nodes.length - AUDIO_CHAIN_LOOP_OFFSET;
+
+  for (let i = 0; i < limit; i++) {
+    if (hasConnectMethod(nodes[i])) {
       nodes[i].connect(nodes[i + 1]);
     }
   }
@@ -71,7 +91,7 @@ const linkAdjacentNodes = (nodes) => {
  * Отправляет финальный узел цепочки на колонки (главный аудио-выход)
  */
 const routeToMainOutput = (lastNode) => {
-  if (lastNode && typeof lastNode.toDestination === 'function') {
+  if (hasDestinationMethod(lastNode)) {
     lastNode.toDestination();
   }
 };
@@ -80,20 +100,23 @@ const routeToMainOutput = (lastNode) => {
  * Утилита последовательного соединения аудио-узлов (нативных или Tone.js)
  */
 export const connectAudioChain = (nodes) => {
-  if (!Array.isArray(nodes) || nodes.length < MINIMUM_AUDIO_CHAIN_NODES) return;
+  if (!isValidAudioChain(nodes)) return;
 
   linkAdjacentNodes(nodes);
-  routeToMainOutput(nodes[nodes.length - 1]);
+  routeToMainOutput(nodes[nodes.length - AUDIO_CHAIN_LOOP_OFFSET]);
 };
 
 /**
  * Декларативный сброс уровня подмешивания эффекта в ноль
  */
 export const resetEffectMix = (node) => {
-  if (node && typeof node.set === 'function') {
-    node.set({ wet: RESET_WET_MIX_VALUE });
-  } else if (node && node.wet !== undefined) {
-    node.wet = RESET_WET_MIX_VALUE;
+  if (hasBatchSetter(node)) {
+    node.set({ wet: BYPASS_WET_VALUE });
+    return;
+  }
+
+  if (hasWetProperty(node)) {
+    node.wet = BYPASS_WET_VALUE;
   }
 };
 
@@ -101,7 +124,7 @@ export const resetEffectMix = (node) => {
  * Переводит аудио-узел в режим аппаратного обхода (Bypass)
  */
 export const bypassAudioNode = (node) => {
-  if (node) {
+  if (isNodePresent(node)) {
     node.bypassed = true;
   }
 };
@@ -123,7 +146,7 @@ export const createSleeperNode = (EffectClass, constructorParams) => {
 export const nativeRampTo = (
   paramNode,
   targetValue,
-  duration = DEFAULT_RAMP_DURATION_SEC, // Оставляем аргумент для обратной совместимости сигнатур
+  duration = PARAM_SMOOTHING_RAMP_SEC, // Оставляем аргумент для обратной совместимости сигнатур
 ) => {
   if (isNodeMissing(paramNode)) return;
 
