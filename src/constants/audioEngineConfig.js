@@ -214,3 +214,6 @@ export const MINIMUM_AUDIO_CHAIN_NODES = 2;
 export const AUDIO_CHAIN_LOOP_OFFSET = 1;
 export const PARAM_EXPONENTIAL_TIME_CONSTANT_SEC = 0.015;
 export const MEMBRANE_SYNTH_TYPE = 'MembraneSynth';
+
+// --- БАЗОВЫЕ УРОВНИ АМПЛИТУДЫ СИГНАЛА ---
+export const ZERO_AUDIO_AMPLITUDE = 0;

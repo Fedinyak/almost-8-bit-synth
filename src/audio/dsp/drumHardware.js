@@ -3,30 +3,47 @@ import {
   extractNativeAudioContext,
   ensureAudioContextIsActive,
 } from '../../utils/audioMathUtils';
+import { defineProxyValueProperty } from '../../utils/audioFacadeMetaprogramming';
 import {
   DRUM_ABSOLUTE_MIN_RAMP_TIME_SEC,
-  DRUM_DEBUG_DESTINATION_GAIN,
   AUDIO_DEFAULT_VOLUME,
+  ZERO_AUDIO_AMPLITUDE,
 } from '../../constants/audioEngineConfig';
 
-export const ZERO_AUDIO_AMPLITUDE = 0;
-
 export {
+  ZERO_AUDIO_AMPLITUDE,
   dbToLinearGain,
   extractNativeAudioContext,
   ensureAudioContextIsActive,
 };
 
+const VOLUME_PROXY_PROPERTY_KEY = 'volume';
+const VOLUME_GETTER_METHOD_NAME = 'getVolume';
+const VOLUME_SETTER_METHOD_NAME = 'setVolume';
+
 export const isValidVolumeNumber = (val) =>
-  typeof val === 'number' && !isNaN(val);
+  typeof val === 'number' && !Number.isNaN(val);
 
 export const isNodeMissing = (node) => !node;
 
+const isFutureContextTime = (requestedTime, now) =>
+  typeof requestedTime === 'number' && requestedTime >= now;
+
+const hasConnectMethod = (node) =>
+  Boolean(node && typeof node.connect === 'function');
+
+const resolveNativeAudioDestination = (toneNode) => {
+  const target = toneNode.input || toneNode;
+  return target._gainNode || target._node || target.input || target;
+};
+
+const resolveInitialVolume = (presetConfig) =>
+  isValidVolumeNumber(presetConfig?.volume)
+    ? presetConfig.volume
+    : AUDIO_DEFAULT_VOLUME;
+
 export const createInitialDrumState = (presetConfig) => ({
-  volumeValue:
-    typeof presetConfig.volume === 'number'
-      ? presetConfig.volume
-      : AUDIO_DEFAULT_VOLUME,
+  volumeValue: resolveInitialVolume(presetConfig),
   lastGainParam: null,
   isInitialized: false,
   isConnectedToHardware: false,
@@ -47,14 +64,12 @@ export const safelyCancelGainRamp = (lastGainParam, ctxTime) => {
 };
 
 export const routeAudioNodes = (outputNode, toneNode) => {
-  const target = toneNode.input || toneNode;
-  const nativeDestination =
-    target._gainNode || target._node || target.input || target;
+  const nativeDestination = resolveNativeAudioDestination(toneNode);
 
   try {
     outputNode.connect(nativeDestination);
   } catch (e) {
-    if (typeof toneNode.connect === 'function') {
+    if (hasConnectMethod(toneNode)) {
       try {
         outputNode.connect(toneNode);
       } catch (err) {}
@@ -63,25 +78,17 @@ export const routeAudioNodes = (outputNode, toneNode) => {
 };
 
 export const applyVolumePropertyCompatibility = (adapter) => {
-  const createVolumeProxyFacade = () => ({
-    get value() {
-      return adapter.getVolume();
-    },
-    set value(val) {
-      adapter.setVolume(val);
-    },
-  });
-
-  Object.defineProperty(adapter, 'volume', {
-    get: createVolumeProxyFacade,
-  });
+  defineProxyValueProperty(
+    adapter,
+    VOLUME_PROXY_PROPERTY_KEY,
+    adapter,
+    VOLUME_GETTER_METHOD_NAME,
+    VOLUME_SETTER_METHOD_NAME,
+  );
 };
 
-const clampPlaybackTimeToCurrentContext = (now, requestedTime) => {
-  const isTimeInFuture =
-    typeof requestedTime === 'number' && requestedTime >= now;
-  return isTimeInFuture ? requestedTime : now;
-};
+const clampPlaybackTimeToCurrentContext = (now, requestedTime) =>
+  isFutureContextTime(requestedTime, now) ? requestedTime : now;
 
 export const calculateTimelineTimes = (ctx, requestedTime, attack, decay) => {
   const now = ctx.currentTime;
@@ -91,7 +98,7 @@ export const calculateTimelineTimes = (ctx, requestedTime, attack, decay) => {
   return { ctxTime, totalDrumDuration };
 };
 
-const assembleGainSignalChain = (ctx, drumGain, outputNode) => {
+const assembleGainSignalChain = (drumGain, outputNode) => {
   drumGain.connect(outputNode);
 };
 
@@ -104,7 +111,7 @@ export const createDrumSignalChain = (
   safelyCancelGainRamp(lastGainParam, ctxTime);
 
   const drumGain = ctx.createGain();
-  assembleGainSignalChain(ctx, drumGain, outputNode);
+  assembleGainSignalChain(drumGain, outputNode);
 
   return drumGain;
 };
@@ -124,12 +131,13 @@ export const applyGainEnvelope = (
   );
 };
 
-export const isDrumReadyForPlayback = (isInitialized, ctx) => {
-  return !!(isInitialized && ctx);
-};
+export const isDrumReadyForPlayback = (isInitialized, ctx) =>
+  Boolean(isInitialized && ctx);
 
 export const shouldUpdateActiveAudioHardware = (state) =>
-  !!(state.isInitialized && state.outputNode && state.ctx);
+  Boolean(state.isInitialized && state.outputNode && state.ctx);
+
 export const isAudioEngineContextMissing = (state) => !state.isInitialized;
+
 export const canDisconnectFromHardware = (state) =>
-  !!(state.isConnectedToHardware && state.outputNode);
+  Boolean(state.isConnectedToHardware && state.outputNode);
