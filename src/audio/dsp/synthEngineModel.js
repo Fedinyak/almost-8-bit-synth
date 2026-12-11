@@ -3,13 +3,35 @@ import {
   dbToLinearGain,
   isNodeMissing,
   FILTER_TYPE_LOWPASS,
-  isGetterMethod,
-  isReleaseMethod,
-  executeSafeAudioParameterMutation,
   isNumberValue,
 } from './synthHardware';
 
-// --- ФУНКЦИОНАЛЬНЫЕ СБОРЩИКИ ПАРАМЕТРОВ ---
+export {
+  hasDisposeMethod,
+  executeHardwareDisconnect,
+  updateHardwareVolume as updateHardwareSynthVolume,
+} from './audioNodeLifecycle';
+
+export {
+  executeEnvelopeAccessorsMapping,
+  resolvePresetStrategyValue,
+} from './synthPresetMapper';
+
+const hasDefaultLookupKey = (mapping) => typeof mapping.defaultKey === 'string';
+
+const hasActiveFilterContext = (state) =>
+  Boolean(state && state.nativeBiquad && state.ctx);
+
+const resolveDefaultParamValue = (mapping, defaults) =>
+  hasDefaultLookupKey(mapping)
+    ? defaults[mapping.defaultKey]
+    : mapping.defaultFallback;
+
+const applyBiquadResonanceQ = (state, value) => {
+  state.nativeBiquad.Q.setValueAtTime(value, state.ctx.currentTime);
+};
+
+// --- СБОРЩИКИ ПАРАМЕТРОВ ---
 
 const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
   const result = {};
@@ -20,11 +42,7 @@ const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
     const configKey = keys[i];
     const mapping = mapDefinition[configKey];
     const configValue = presetConfig[configKey];
-
-    const hasValidFallbackKey = typeof mapping.defaultKey === 'string';
-    const fallbackValue = hasValidFallbackKey
-      ? defaults[mapping.defaultKey]
-      : mapping.defaultFallback;
+    const fallbackValue = resolveDefaultParamValue(mapping, defaults);
 
     result[mapping.stateKey] = isNumberValue(configValue)
       ? configValue
@@ -34,35 +52,11 @@ const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
   return result;
 };
 
-// --- СИСТЕМНЫЕ МЕТОДЫ ЖИЗНЕННОГО ЦИКЛА И КОММУТАЦИИ ---
-
-export const hasDisposeMethod = (container) =>
-  container && typeof container.dispose === 'function';
-
-export const updateHardwareSynthVolume = (
-  { outputNode, ctx },
-  decibelsValue,
-) => {
-  if (outputNode && ctx) {
-    outputNode.gain.setValueAtTime(
-      dbToLinearGain(decibelsValue),
-      ctx.currentTime,
-    );
-  }
-};
+// --- СИСТЕМНЫЕ МЕТОДЫ ЖИЗНЕННОГО ЦИКЛА И ГРАФА ---
 
 export const updateHardwareFilterQ = (state, value) => {
-  if (state.nativeBiquad && state.ctx) {
-    state.nativeBiquad.Q.setValueAtTime(value, state.ctx.currentTime);
-  }
-};
-
-export const executeHardwareDisconnect = (state) => {
-  if (state.outputNode && state.isConnectedToHardware) {
-    try {
-      state.outputNode.disconnect();
-      state.isConnectedToHardware = false;
-    } catch (e) {}
+  if (hasActiveFilterContext(state)) {
+    applyBiquadResonanceQ(state, value);
   }
 };
 
@@ -104,56 +98,4 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
   outputNode.connect(pannerNode);
 
   return { outputNode, nativeBiquad };
-};
-
-// --- ВЫНЕСЕННАЯ БИЗНЕС-ЛОГИКА СТРАТЕГИЙ ПРЕСЕТОВ И ФАСАДОВ ---
-
-export const executeEnvelopeAccessorsMapping = (
-  rack,
-  state,
-  adapter,
-  routingConfig,
-) => {
-  const keys = Object.keys(routingConfig);
-  const totalKeys = keys.length;
-
-  for (let i = 0; i < totalKeys; i++) {
-    const methodName = keys[i];
-    const stateField = routingConfig[methodName];
-
-    if (isGetterMethod(methodName)) {
-      rack[methodName] = () => state[stateField];
-    } else {
-      rack[methodName] = (val) => {
-        executeSafeAudioParameterMutation(state, stateField, val);
-        if (isReleaseMethod(methodName)) {
-          adapter.releaseTime = val;
-        }
-      };
-    }
-  }
-};
-
-export const resolvePresetStrategyValue = (
-  strategy,
-  presetConfig,
-  isNumberFn,
-  isOscillatorFn,
-  isNestedFn,
-  getOscTypeFn,
-) => {
-  if (isOscillatorFn(strategy.type)) {
-    return getOscTypeFn(presetConfig);
-  }
-
-  const configValue = presetConfig[strategy.configKey];
-  const resolvedBaseValue = isNumberFn(configValue)
-    ? configValue
-    : strategy.fallback;
-
-  if (isNestedFn(strategy.type)) {
-    return { octaves: resolvedBaseValue };
-  }
-
-  return resolvedBaseValue;
 };
