@@ -239,3 +239,35 @@ export const DEFAULT_PORTAMENTO_SEC = 0.0;
 export const DEFAULT_FILTER_ENV_OCTAVES = 0.0;
 
 export const MIN_NON_NEGATIVE_PARAM_VALUE = 0;
+
+// --- КОНСТАНТЫ МУЗЫКАЛЬНОЙ МАТЕМАТИКИ И MIDI ---
+export const DEFAULT_A4_FREQUENCY_HZ = 440;
+export const SEMITONES_PER_OCTAVE = 12;
+export const MIDI_OCTAVE_OFFSET = 1;
+export const MIDI_A4_NOTE_NUMBER = 69;
+export const EQUAL_TEMPERAMENT_RATIO_BASE = 2;
+
+export const NOTE_SHARP_SYMBOL = '#';
+export const NOTE_ROOT_START_INDEX = 0;
+export const NOTE_SHARP_CHAR_INDEX = 1;
+export const NOTE_SHARP_END_INDEX = 2;
+export const NOTE_DECIMAL_RADIX = 10;
+export const NOTE_NOT_FOUND_INDEX = -1;
+
+export const CHROMATIC_SCALE_NOTES = Object.freeze([
+  'C',
+  'C#',
+  'D',
+  'D#',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'G#',
+  'A',
+  'A#',
+  'B',
+]);
+
+export const ENGINE_TYPE_MONO_SYNTH = 'monoSynth';
+export const MIN_POSITIVE_DURATION_SEC = 0;
