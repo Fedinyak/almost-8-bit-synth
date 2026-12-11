@@ -1,10 +1,19 @@
+import {
+  DSP_SILENT_INITIAL_FREQUENCY_HZ,
+  DSP_PITCH_SMOOTHING_DURATION_SEC,
+  DSP_IMMEDIATE_START_TIME_SEC,
+  AUDIO_CONTEXT_RUNNING_STATE,
+} from '../../constants/audioEngineConfig';
 import { getOscillatorType } from './synthHardware';
 
-const SILENT_INITIAL_FREQUENCY_HZ = 0;
-const PITCH_SMOOTHING_DURATION_SEC = 0.002;
-
 // --- СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ НИЗКОГО УРОВНЯ ---
-const isOscillatorNodeActive = (osc) => osc !== null && osc !== undefined;
+const isOscillatorNodeActive = (osc) => Boolean(osc);
+
+const isAudioContextRunning = (ctx) =>
+  Boolean(ctx && ctx.state === AUDIO_CONTEXT_RUNNING_STATE);
+
+const resolveOscillatorStartTime = (ctx) =>
+  isAudioContextRunning(ctx) ? ctx.currentTime : DSP_IMMEDIATE_START_TIME_SEC;
 
 export const applyInstantDetune = (osc, val, time) => {
   if (isOscillatorNodeActive(osc)) {
@@ -17,7 +26,7 @@ export const applyPitchSmoothingRamp = (osc, targetFrequency, startTime) => {
     osc.frequency.cancelScheduledValues(startTime);
     osc.frequency.linearRampToValueAtTime(
       targetFrequency,
-      startTime + PITCH_SMOOTHING_DURATION_SEC,
+      startTime + DSP_PITCH_SMOOTHING_DURATION_SEC,
     );
   }
 };
@@ -49,17 +58,14 @@ export const buildMonoOscillatorTrack = (
   applyOscillatorParameters(
     osc,
     getOscillatorType(presetConfig),
-    SILENT_INITIAL_FREQUENCY_HZ,
+    DSP_SILENT_INITIAL_FREQUENCY_HZ,
     state.detuneValue,
     state.nativeBiquad,
   );
 
   // Безопасный запуск вечного генератора с фиксом Autoplay Policy
-  if (state.ctx && state.ctx.state === 'running') {
-    executeHardwareOscillatorStart(osc, state.ctx.currentTime);
-  } else {
-    executeHardwareOscillatorStart(osc, 0);
-  }
+  const startTime = resolveOscillatorStartTime(state.ctx);
+  executeHardwareOscillatorStart(osc, startTime);
 
   return osc;
 };

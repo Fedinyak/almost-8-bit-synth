@@ -10,14 +10,12 @@ import {
   injectRoutingMethodsToRackFacade,
 } from './synthEngineFacade';
 
-const createSynth = (synthName) => {
-  const presetConfig = SYNTH_PRESETS[synthName] || {};
-
+const logSynthInstantiationTrace = (synthName, presetConfig) => {
   // ============================================================================
   // ЖЕСТКИЙ АУДИТОР ПЕРЕСОЗДАНИЯ АУДИО-ГРАФА (ЖИВОЙ ТРЕЙСИНГ ЯДРА)
   // ============================================================================
   console.group(
-    `%c[🚨 АЛАРМ — КРАШ СИГНАЛЬНОГО ТРАКТА]: ПЕРЕПИСЫВАНИЕ ЧИПА "${synthName}"`,
+    `%c[АЛАРМ — КРАШ СИГНАЛЬНОГО ТРАКТА]: ПЕРЕПИСЫВАНИЕ ЧИПА "${synthName}"`,
     'color: red; font-weight: bold;',
   );
   console.warn(
@@ -32,6 +30,12 @@ const createSynth = (synthName) => {
   );
   console.trace();
   console.groupEnd();
+};
+
+const createSynth = (synthName) => {
+  const presetConfig = SYNTH_PRESETS[synthName] || {};
+
+  logSynthInstantiationTrace(synthName, presetConfig);
 
   const { adapter, state } = createNativeMonoSynthAdapter(presetConfig);
 

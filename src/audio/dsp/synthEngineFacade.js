@@ -11,7 +11,6 @@ import {
   isNumberValue,
   isStrategyOscillator,
   isStrategyNested,
-  isToneNodeConnectable,
   getOscillatorType,
 } from './synthHardware';
 import {
@@ -20,8 +19,16 @@ import {
   buildNestedProxyNode,
   executeCoreAccessorsInjection,
 } from '../../utils/audioFacadeMetaprogramming';
+import { createRackRoutingMethods } from './rackRoutingFacade';
 
-// --- ДЕКЛАРАТИВНЫЕ СБОРЩИКИ ПАЙПЛАЙНА ФАСАДА ---
+const applyBiquadFilterCutoff = (state, frequencyValue) => {
+  state.nativeBiquad.frequency.setValueAtTime(
+    frequencyValue,
+    state.ctx.currentTime,
+  );
+};
+
+// --- СБОРЩИКИ ПАЙПЛАЙНА ФАСАДА ---
 
 const buildDynamicPresetProperties = (rack, adapter) => {
   const strategies = SYNTH_FACADE_ROUTING.presetStrategies;
@@ -65,7 +72,7 @@ const buildToneJsCompatibilityProxies = (rack) => {
 
   const compositeMap = SYNTH_FACADE_ROUTING.compositeObjects;
   const compositeKeys = Object.keys(compositeMap);
-  const totalCompositeKeys = compositeMap.length;
+  const totalCompositeKeys = compositeKeys.length;
 
   for (let i = 0; i < totalCompositeKeys; i++) {
     const objectName = compositeKeys[i];
@@ -101,11 +108,11 @@ export const injectSynthMethodsToRackFacade = (rack, adapter, state) => {
 
   rack.getCutoff = () => state.filterCutoffValue;
   rack.setCutoff = (val) => {
-    if (isCutoffParamValid(val)) {
-      state.filterCutoffValue = val;
-      if (shouldUpdateActiveAudioHardware(state)) {
-        state.nativeBiquad.frequency.setValueAtTime(val, state.ctx.currentTime);
-      }
+    if (!isCutoffParamValid(val)) return;
+
+    state.filterCutoffValue = val;
+    if (shouldUpdateActiveAudioHardware(state)) {
+      applyBiquadFilterCutoff(state, val);
     }
   };
 
@@ -113,32 +120,14 @@ export const injectSynthMethodsToRackFacade = (rack, adapter, state) => {
 };
 
 /**
- * Декларативно собирает внешние методы нативной коммутации для рэка канала
+ * Собирает внешние методы нативной коммутации для рэка канала синтезатора
  */
 export const injectRoutingMethodsToRackFacade = (rack, adapter, state) => {
-  rack.connect = (toneNode) => {
-    if (isToneNodeConnectable(toneNode) && rack.output) {
-      rack.output.connect(toneNode);
-    }
-    return rack;
-  };
-
-  rack.disconnect = () => {
-    if (canDisconnectFromHardware(state)) {
-      executeHardwareDisconnect(state);
-    }
-    if (rack.output) {
-      try {
-        rack.output.disconnect();
-      } catch (e) {}
-    }
-    return rack;
-  };
-
-  rack.dispose = () => {
-    rack.disconnect();
-    if (typeof adapter.dispose === 'function') {
-      adapter.dispose();
-    }
-  };
+  createRackRoutingMethods({
+    rack,
+    adapter,
+    state,
+    canDisconnectFromHardware,
+    executeHardwareDisconnect,
+  });
 };

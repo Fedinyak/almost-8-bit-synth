@@ -1,21 +1,6 @@
-import { executeHardwareDisconnect, hasDisposeMethod } from './drumEngineModel';
-import { canDisconnectFromHardware } from '../dsp/drumHardware';
-
-const isConnectableNode = (node) =>
-  Boolean(node && typeof node.connect === 'function');
-
-const hasRackOutput = (rack) => Boolean(rack && rack.output);
-
-const canConnectRackToNode = (rack, targetNode) =>
-  hasRackOutput(rack) && isConnectableNode(targetNode);
-
-const safelyDisconnectRackOutput = (rack) => {
-  if (!hasRackOutput(rack)) return;
-
-  try {
-    rack.output.disconnect();
-  } catch (e) {}
-};
+import { executeHardwareDisconnect } from './drumEngineModel';
+import { canDisconnectFromHardware } from './drumHardware';
+import { createRackRoutingMethods } from './rackRoutingFacade';
 
 /**
  * Проксирует методы управления звуком с внутреннего синтезатора на уровень рэка эффектов
@@ -31,28 +16,14 @@ export const injectSynthMethodsToRackFacade = (rack, adapter) => {
 };
 
 /**
- * Декларативно собирает внешние методы нативной коммутации для рэка канала
+ * Собирает внешние методы нативной коммутации для рэка канала ударных
  */
 export const injectRoutingMethodsToRackFacade = (rack, adapter, state) => {
-  rack.connect = (toneNode) => {
-    if (canConnectRackToNode(rack, toneNode)) {
-      rack.output.connect(toneNode);
-    }
-    return rack;
-  };
-
-  rack.disconnect = () => {
-    if (canDisconnectFromHardware(state)) {
-      executeHardwareDisconnect(state);
-    }
-    safelyDisconnectRackOutput(rack);
-    return rack;
-  };
-
-  rack.dispose = () => {
-    rack.disconnect();
-    if (hasDisposeMethod(adapter)) {
-      adapter.dispose();
-    }
-  };
+  createRackRoutingMethods({
+    rack,
+    adapter,
+    state,
+    canDisconnectFromHardware,
+    executeHardwareDisconnect,
+  });
 };
