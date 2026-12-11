@@ -231,3 +231,11 @@ export const DSP_SILENT_INITIAL_FREQUENCY_HZ = 0;
 export const DSP_PITCH_SMOOTHING_DURATION_SEC = 0.002;
 export const DSP_IMMEDIATE_START_TIME_SEC = 0;
 export const AUDIO_CONTEXT_RUNNING_STATE = 'running';
+
+// --- КОНСТАНТЫ ФИЛЬТРОВ, ПРЕФИКСОВ И ДЕФОЛТОВ СИНТЕЗАТОРА ---
+export const FILTER_TYPE_LOWPASS = 'lowpass';
+export const GETTER_METHOD_PREFIX = 'get';
+export const DEFAULT_PORTAMENTO_SEC = 0.0;
+export const DEFAULT_FILTER_ENV_OCTAVES = 0.0;
+
+export const MIN_NON_NEGATIVE_PARAM_VALUE = 0;
