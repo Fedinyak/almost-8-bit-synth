@@ -1,4 +1,9 @@
 import {
+  AUDIO_DEFAULT_ATTACK,
+  AUDIO_DEFAULT_DECAY,
+  AUDIO_DEFAULT_RELEASE,
+} from '../../constants/audioEngineConfig';
+import {
   createInitialDrumState,
   isValidVolumeNumber,
   shouldUpdateActiveAudioHardware,
@@ -16,29 +21,40 @@ import {
   dispatchDrumSynthesis,
 } from './drumEngineModel';
 
-const DEFAULT_ENVELOPE_ATTACK_SEC = 0.005;
-const DEFAULT_ENVELOPE_DECAY_SEC = 0.1;
-const DEFAULT_ENVELOPE_RELEASE_SEC = 0.3;
+const hasOutputNode = (state) => Boolean(state && state.outputNode);
+
+const createDrumEnvelopeState = (presetConfig) => {
+  const envelopeState = {
+    attack: presetConfig?.attack ?? AUDIO_DEFAULT_ATTACK,
+    decay: presetConfig?.decay ?? AUDIO_DEFAULT_DECAY,
+    release: presetConfig?.release ?? AUDIO_DEFAULT_RELEASE,
+    set(params) {
+      Object.assign(envelopeState, params);
+    },
+  };
+
+  return envelopeState;
+};
+
+const initializeDrumOutputGraph = (state, pannerNode) => {
+  state.ctx = extractNativeAudioContext(pannerNode);
+  state.outputNode = state.ctx.createGain();
+  state.outputNode.gain.value = dbToLinearGain(state.volumeValue);
+  state.isInitialized = true;
+};
 
 /**
  * Изолированная фабрика низкоуровневого движка синтеза звука барабана
  */
 export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
   const state = createInitialDrumState(presetConfig);
+  const envelope = createDrumEnvelopeState(presetConfig);
 
   const adapter = {
     drumName,
     typeString,
     presetConfig,
-
-    envelope: {
-      attack: presetConfig.attack || DEFAULT_ENVELOPE_ATTACK_SEC,
-      decay: presetConfig.decay || DEFAULT_ENVELOPE_DECAY_SEC,
-      release: presetConfig.release || DEFAULT_ENVELOPE_RELEASE_SEC,
-      set(params) {
-        Object.assign(adapter.envelope, params);
-      },
-    },
+    envelope,
 
     getVolume() {
       return state.volumeValue;
@@ -55,13 +71,10 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
 
     connectInternal(pannerNode) {
       if (isAudioEngineContextMissing(state)) {
-        state.ctx = extractNativeAudioContext(pannerNode);
-        state.outputNode = state.ctx.createGain();
-        state.outputNode.gain.value = dbToLinearGain(state.volumeValue);
-        state.isInitialized = true;
+        initializeDrumOutputGraph(state, pannerNode);
       }
 
-      if (state.outputNode) {
+      if (hasOutputNode(state)) {
         state.outputNode.connect(pannerNode);
       }
 

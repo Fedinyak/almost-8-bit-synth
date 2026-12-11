@@ -217,3 +217,12 @@ export const MEMBRANE_SYNTH_TYPE = 'MembraneSynth';
 
 // --- БАЗОВЫЕ УРОВНИ АМПЛИТУДЫ СИГНАЛА ---
 export const ZERO_AUDIO_AMPLITUDE = 0;
+
+export const DSP_KICK_OSCILLATOR_TYPE = 'sine';
+export const DSP_SNARE_FILTER_TYPE = 'bandpass';
+export const DSP_HIHAT_FILTER_TYPE = 'highpass';
+export const DSP_SNARE_IDENTIFIER_SUBSTRING = 'snare';
+export const DSP_MONO_CHANNEL_COUNT = 1;
+export const DSP_PRIMARY_CHANNEL_INDEX = 0;
+
+export const DSP_BIPOLAR_RANGE_MULTIPLIER = 2;
