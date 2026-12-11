@@ -1,20 +1,23 @@
+import {
+  EPSILON_GAIN_FLOOR,
+  DECLICK_TIME_CONSTANT_SEC,
+  ABSOLUTE_SILENCE_DELAY_SEC,
+} from '../../constants/audioEngineConfig';
 import { ZERO_AUDIO_AMPLITUDE, dbToLinearGain } from './synthHardware';
-
-// --- КОНФИГУРАЦИЯ И КОНСТАНТЫ ---
-// Перенесено из локальных областей видимости для снижения когнитивной нагрузки.
-// В будущем эти параметры можно вынести в soundParamsConfig.js.
-const EPSILON_GAIN_FLOOR = 0.0001;
-const DECLICK_TIME_CONSTANT = 0.001;
-const DECLICK_SAFETY_GAP = 0.003;
-const ABSOLUTE_SILENCE_DELAY_SEC = 0.001;
+import {
+  calculateSafeGain,
+  calculateSustainGain,
+  getEnvelopeConfig,
+  calculateAdsrTimeline,
+} from './synthEnvelopeMath';
 
 // --- СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ ---
-const isValidAudioParam = (param) =>
-  param && typeof param.setValueAtTime === 'function';
-const hasCustomEnvelopeSettings = (state) =>
-  state !== null && state !== undefined;
+const hasGainParameter = (param) => Boolean(param);
 
-// --- УТИЛИТЫ ДЛЯ СНИЖЕНИЯ КОГНИТИВНОЙ НАГРУЗКИ (АБСТРАКЦИИ НАД Web Audio API) ---
+const isValidAudioParam = (param) =>
+  Boolean(param && typeof param.setValueAtTime === 'function');
+
+// --- ОБЁРТКИ НАД МЕТОДАМИ AUDIO PARAM ---
 const resetAudioSchedule = (param, startTime) => {
   param.cancelScheduledValues(startTime);
 };
@@ -32,43 +35,8 @@ const applyExponentialRamp = (param, value, time) => {
 };
 
 const applyDeclickFade = (param, time) => {
-  param.setTargetAtTime(EPSILON_GAIN_FLOOR, time, DECLICK_TIME_CONSTANT);
+  param.setTargetAtTime(EPSILON_GAIN_FLOOR, time, DECLICK_TIME_CONSTANT_SEC);
 };
-
-// --- ВЫЧИСЛИТЕЛЬНЫЕ ЧИСТЫЕ ФУНКЦИИ (ФУНКЦИОНАЛЬНОЕ ПРОГРАММИРОВАНИЕ) ---
-const calculateSafeGain = (targetGain) =>
-  Math.max(EPSILON_GAIN_FLOOR, targetGain);
-
-const calculateSustainGain = (safeTargetGain, sustainMultiplier) =>
-  Math.max(EPSILON_GAIN_FLOOR, safeTargetGain * sustainMultiplier);
-
-const getEnvelopeValue = (state, key, defaultValue) =>
-  hasCustomEnvelopeSettings(state)
-    ? (state[key] ?? defaultValue)
-    : defaultValue;
-
-const getEnvelopeConfig = (state, defaults) => ({
-  attack: getEnvelopeValue(
-    state,
-    'attackTime',
-    defaults.DEFAULT_ATTACK_RAMP_TIME_SEC,
-  ),
-  decay: getEnvelopeValue(
-    state,
-    'decayTime',
-    defaults.DEFAULT_DECAY_RAMP_TIME_SEC,
-  ),
-  sustainMultiplier: getEnvelopeValue(
-    state,
-    'sustainLevel',
-    defaults.DEFAULT_SUSTAIN_GAIN_MULTIPLIER,
-  ),
-  release: getEnvelopeValue(
-    state,
-    'releaseTime',
-    defaults.DEFAULT_RELEASE_RAMP_TIME_SEC,
-  ),
-});
 
 // --- ОСНОВНАЯ ЛОГИКА АВТОМАТИЗАЦИИ ---
 
@@ -99,12 +67,8 @@ const executeAdsrPipeline = (
     safeTargetGain,
     config.sustainMultiplier,
   );
-
-  const newAttackStartTime = ctxTime + DECLICK_SAFETY_GAP;
-  const attackEndTime = newAttackStartTime + config.attack;
-  const decayEndTime = attackEndTime + config.decay;
-  const releaseStartTime = ctxTime + durationSeconds;
-  const releaseEndTime = releaseStartTime + config.release;
+  const { newAttackStartTime, attackEndTime, decayEndTime, releaseEndTime } =
+    calculateAdsrTimeline(ctxTime, durationSeconds, config);
 
   // 1. Стадия декликинга и инициализации новой ноты
   resetAudioSchedule(gainParam, ctxTime);
@@ -160,7 +124,7 @@ export const applyEnvelopeAutomations = (
     return;
   }
 
-  if (gainParam) {
+  if (hasGainParameter(gainParam)) {
     executeFallbackGatePipeline(
       gainParam,
       ctxTime,
