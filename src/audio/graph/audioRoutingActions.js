@@ -2,22 +2,16 @@ import { synthAnalysers } from '../timeline/sync/visualizerState';
 import { createAudioChannel, createAudioAnalyser } from './nativeChannels';
 import { connectSynthToMixer } from '../bridge/audioPlaybackActions';
 import { DRUM_KIT_LIST } from '../../constants/constants';
+import {
+  isMissing,
+  extractTargetRegistry,
+  writeToRegistry,
+} from './registryUtils';
 
-const isMissing = (target) => !target;
-const hasRefStructure = (ref) => ref && ref.current !== undefined;
-const isRoutingAlreadySetup = (instance, currentAnalyser) =>
-  isMissing(instance) || !isMissing(currentAnalyser);
+export { writeToRegistry };
 
-const extractTargetRegistry = (refOrObj) => {
-  if (isMissing(refOrObj)) return null;
-  return hasRefStructure(refOrObj) ? refOrObj.current : refOrObj;
-};
-
-export const writeToRegistry = (registry, name, audioNode) => {
-  if (registry) {
-    registry[name] = audioNode;
-  }
-};
+const needsChannelSetup = (instance, analyser) =>
+  !isMissing(instance) && isMissing(analyser);
 
 export const buildAndConnectInstrumentChannel = (
   instrumentInstance,
@@ -30,17 +24,33 @@ export const buildAndConnectInstrumentChannel = (
 
   connectSynthToMixer(instrumentInstance, channel, analyser);
 
-  writeToRegistry(
-    extractTargetRegistry(channelsRegistry),
-    instrumentName,
-    channel,
+  const targets = [
+    [extractTargetRegistry(channelsRegistry), channel],
+    [extractTargetRegistry(analysersRegistry), analyser],
+    [synthAnalysers, analyser],
+  ];
+
+  targets.forEach(([registry, node]) =>
+    writeToRegistry(registry, instrumentName, node),
   );
-  writeToRegistry(
-    extractTargetRegistry(analysersRegistry),
-    instrumentName,
-    analyser,
-  );
-  writeToRegistry(synthAnalysers, instrumentName, analyser);
+};
+
+const connectInstrumentGroup = (instrumentList, enginesMap, registries) => {
+  const { channels, analysers } = registries;
+  const analysersMap = extractTargetRegistry(analysers);
+
+  instrumentList
+    .filter((name) =>
+      needsChannelSetup(enginesMap?.[name], analysersMap?.[name]),
+    )
+    .forEach((name) =>
+      buildAndConnectInstrumentChannel(
+        enginesMap[name],
+        name,
+        channels,
+        analysers,
+      ),
+    );
 };
 
 export const initializeAudioRouting = (
@@ -52,35 +62,8 @@ export const initializeAudioRouting = (
 ) => {
   const engines = extractTargetRegistry(enginesRef);
   const drumsEngine = extractTargetRegistry(drumsEngineRef) || engines;
-  const analysers = extractTargetRegistry(analysersRef);
+  const registries = { channels: channelsRef, analysers: analysersRef };
 
-  // 1. Коммутируем в микшер все синтезаторы
-  synthList.forEach((name) => {
-    const synthInstance = engines?.[name];
-    const currentAnalyser = analysers?.[name];
-
-    if (isRoutingAlreadySetup(synthInstance, currentAnalyser)) return;
-
-    buildAndConnectInstrumentChannel(
-      synthInstance,
-      name,
-      channelsRef,
-      analysersRef,
-    );
-  });
-
-  // 2. Коммутируем в микшер все дорожки драм-машины (Симметричный профессиональный роутинг)
-  DRUM_KIT_LIST.forEach((name) => {
-    const drumInstance = drumsEngine?.[name];
-    const currentAnalyser = analysers?.[name];
-
-    if (isRoutingAlreadySetup(drumInstance, currentAnalyser)) return;
-
-    buildAndConnectInstrumentChannel(
-      drumInstance,
-      name,
-      channelsRef,
-      analysersRef,
-    );
-  });
+  connectInstrumentGroup(synthList, engines, registries);
+  connectInstrumentGroup(DRUM_KIT_LIST, drumsEngine, registries);
 };
