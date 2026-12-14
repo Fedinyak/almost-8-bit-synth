@@ -1,7 +1,8 @@
 import { getNativeContext } from '../audio/context/nativeContext';
-import { INFRA_SCHEDULING_LOOKAHEAD_SEC } from '../constants/audioEngineConfig';
-
-const CONTEXT_SUSPENDED_STATE = 'suspended';
+import {
+  INFRA_SCHEDULING_LOOKAHEAD_SEC,
+  CONTEXT_SUSPENDED_STATE,
+} from '../constants/audioEngineConfig';
 
 const isContextSuspended = (ctx) =>
   Boolean(ctx && ctx.state === CONTEXT_SUSPENDED_STATE);
@@ -9,16 +10,20 @@ const isContextSuspended = (ctx) =>
 const isFutureAudioTime = (requestedTime, now) =>
   typeof requestedTime === 'number' && requestedTime >= now;
 
+const getContextCurrentTime = (ctx) => ctx.currentTime;
+const getRawToneContext = (toneNode) => toneNode.context?.rawContext;
+const getToneWrapperContext = (toneNode) => toneNode.context;
+const getWindowAudioContext = () => window.audioContext;
+
 export const compensateLatency = (plannedTime) => {
-  const ctx = getNativeContext();
-  return Math.max(
-    plannedTime,
-    ctx.currentTime + INFRA_SCHEDULING_LOOKAHEAD_SEC,
-  );
+  const currentTime = getContextCurrentTime(getNativeContext());
+  return Math.max(plannedTime, currentTime + INFRA_SCHEDULING_LOOKAHEAD_SEC);
 };
 
 export const extractNativeAudioContext = (toneNode) =>
-  toneNode.context?.rawContext || toneNode.context || window.audioContext;
+  getRawToneContext(toneNode) ||
+  getToneWrapperContext(toneNode) ||
+  getWindowAudioContext();
 
 export const ensureAudioContextIsActive = (ctx) => {
   if (isContextSuspended(ctx)) {
@@ -27,6 +32,6 @@ export const ensureAudioContextIsActive = (ctx) => {
 };
 
 export const calculateTimelineTimes = (ctx, requestedTime) => {
-  const now = ctx.currentTime;
+  const now = getContextCurrentTime(ctx);
   return isFutureAudioTime(requestedTime, now) ? requestedTime : now;
 };

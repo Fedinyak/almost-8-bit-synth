@@ -291,3 +291,9 @@ export const ENVELOPE_STATE_KEYS = Object.freeze({
 export const BEATS_PER_MEASURE = 4;
 export const TIME_MEASURES_INDEX = 0;
 export const TIME_FALLBACK_COORDINATE_VALUE = 0;
+
+export const DB_CONVERSION_BASE = 10;
+export const DB_CONVERSION_DIVISOR = 20;
+export const ABSOLUTE_SILENCE_THRESHOLD_DB = -59.9;
+export const LINEAR_ZERO_AMPLITUDE = 0.0;
+export const CONTEXT_SUSPENDED_STATE = 'suspended';

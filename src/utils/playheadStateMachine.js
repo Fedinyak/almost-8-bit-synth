@@ -12,6 +12,12 @@ const hasPendingJump = (jumpIndex) => jumpIndex !== null;
 const isPatternOutOfBound = (patternIndex, maxCount) =>
   patternIndex >= maxCount;
 
+const createHardwareCoordinates = (nextStep, nextPattern, nextJumpIndex) => ({
+  nextStep,
+  nextPattern,
+  nextJumpIndex,
+});
+
 const resolveNextPatternAfterMeasure = (currentPattern, maxPatterns) => {
   const nextPatternCandidate =
     currentPattern + SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;
@@ -26,34 +32,34 @@ export const calculateNextHardwareCoordinates = (currentState, config) => {
   const { isLooping, pendingJumpIndex, maxPatterns } = config;
 
   if (isNotLastStepOfPattern(currentStep)) {
-    return {
-      nextStep: currentStep + SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET,
-      nextPattern: currentPattern,
-      nextJumpIndex: pendingJumpIndex,
-    };
+    return createHardwareCoordinates(
+      currentStep + SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET,
+      currentPattern,
+      pendingJumpIndex,
+    );
   }
 
   const resetStep = SEQUENCER_CONFIG.TRACK_START_POSITION;
 
   if (hasPendingJump(pendingJumpIndex)) {
-    return {
-      nextStep: resetStep,
-      nextPattern: pendingJumpIndex,
-      nextJumpIndex: isLooping ? pendingJumpIndex : null,
-    };
+    return createHardwareCoordinates(
+      resetStep,
+      pendingJumpIndex,
+      isLooping ? pendingJumpIndex : null,
+    );
   }
 
   if (isLooping) {
-    return {
-      nextStep: resetStep,
-      nextPattern: currentPattern,
-      nextJumpIndex: pendingJumpIndex,
-    };
+    return createHardwareCoordinates(
+      resetStep,
+      currentPattern,
+      pendingJumpIndex,
+    );
   }
 
-  return {
-    nextStep: resetStep,
-    nextPattern: resolveNextPatternAfterMeasure(currentPattern, maxPatterns),
-    nextJumpIndex: pendingJumpIndex,
-  };
+  return createHardwareCoordinates(
+    resetStep,
+    resolveNextPatternAfterMeasure(currentPattern, maxPatterns),
+    pendingJumpIndex,
+  );
 };

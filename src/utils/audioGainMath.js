@@ -1,10 +1,11 @@
-import { INFRA_PARAM_MUTATION_EPSILON } from '../constants/audioEngineConfig';
+import {
+  INFRA_PARAM_MUTATION_EPSILON,
+  DB_CONVERSION_BASE,
+  DB_CONVERSION_DIVISOR,
+  ABSOLUTE_SILENCE_THRESHOLD_DB,
+  LINEAR_ZERO_AMPLITUDE,
+} from '../constants/audioEngineConfig';
 import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
-
-const DB_CONVERSION_BASE = 10;
-const DB_CONVERSION_DIVISER = 20;
-const ABSOLUTE_SILENCE_THRESHOLD_DB = -59.9;
-const LINEAR_ZERO_AMPLITUDE = 0.0;
 
 const isBelowSilenceFloor = (dbValue) =>
   dbValue <= ABSOLUTE_SILENCE_THRESHOLD_DB;
@@ -15,12 +16,12 @@ export const dbToLinearGain = (dbValue) => {
   if (isBelowSilenceFloor(dbValue)) {
     return LINEAR_ZERO_AMPLITUDE;
   }
-  return Math.pow(DB_CONVERSION_BASE, dbValue / DB_CONVERSION_DIVISER);
+  return Math.pow(DB_CONVERSION_BASE, dbValue / DB_CONVERSION_DIVISOR);
 };
 
 export const linearGainToDb = (linearGain) =>
   isPositiveLinearGain(linearGain)
-    ? DB_CONVERSION_DIVISER * Math.log10(linearGain)
+    ? DB_CONVERSION_DIVISOR * Math.log10(linearGain)
     : -Infinity;
 
 export const isParamChangeSignificant = (currentValue, targetValue) =>
