@@ -1,19 +1,14 @@
-import { backupAndDropPatternData } from '../../store/patternsSlice';
-import {
-  clearPendingPattern,
-  setCurrentPlayPatternIndex,
-  setCurrentStep,
-  decrementPatternCountSync,
-  clearPendingDeleteLastPattern,
-} from '../../store/playerSlice';
-import { STEPS_IN_MEASURE } from '../../constants/constants';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { scheduleFrame } from './draw';
 import {
   isLastStepOfPattern,
   hasPendingPattern,
   shouldDeleteLastPattern,
 } from './hardwareStatePredicates';
+import {
+  scheduleLastPatternDeletion,
+  schedulePendingPatternJump,
+  scheduleRegularStepSync,
+} from './reduxFrameDispatcher';
 
 export {
   isTrackNotesEmpty,
@@ -28,53 +23,15 @@ export {
   isHardwareStateUnchanged,
 } from './hardwareStatePredicates';
 
-const calculateGlobalStep = (patternIndex, stepInPattern) =>
-  patternIndex * STEPS_IN_MEASURE + stepInPattern;
+const readRefValue = (ref, fallbackValue = null) =>
+  ref?.current ?? fallbackValue;
 
 const calculateLastPatternIndex = (patternCountRef) => {
-  const totalPatterns =
-    patternCountRef.current || SEQUENCER_CONFIG.MIN_PATTERN_COUNT;
+  const totalPatterns = readRefValue(
+    patternCountRef,
+    SEQUENCER_CONFIG.MIN_PATTERN_COUNT,
+  );
   return totalPatterns - SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;
-};
-
-const scheduleLastPatternDeletion = (time, patternCountRef, dispatch) => {
-  const lastIndex = calculateLastPatternIndex(patternCountRef);
-
-  scheduleFrame(time, () => {
-    dispatch(backupAndDropPatternData(lastIndex));
-    dispatch(decrementPatternCountSync());
-    dispatch(clearPendingDeleteLastPattern());
-  });
-};
-
-const schedulePendingPatternJump = (time, pendingPattern, dispatch) => {
-  const targetStartStep = calculateGlobalStep(
-    pendingPattern,
-    SEQUENCER_CONFIG.TRACK_START_POSITION,
-  );
-
-  scheduleFrame(time, () => {
-    dispatch(setCurrentPlayPatternIndex(pendingPattern));
-    dispatch(setCurrentStep(targetStartStep));
-    dispatch(clearPendingPattern());
-  });
-};
-
-const scheduleRegularStepSync = (
-  time,
-  targetPatternIndex,
-  stepInPattern,
-  dispatch,
-) => {
-  const targetGlobalStep = calculateGlobalStep(
-    targetPatternIndex,
-    stepInPattern,
-  );
-
-  scheduleFrame(time, () => {
-    dispatch(setCurrentStep(targetGlobalStep));
-    dispatch(setCurrentPlayPatternIndex(targetPatternIndex));
-  });
 };
 
 const executeLastStepActions = ({
@@ -83,15 +40,14 @@ const executeLastStepActions = ({
   pendingDeleteLastRef,
   patternCountRef,
   dispatch,
-  nextPlayPatternIndexRef,
 }) => {
   if (shouldDeleteLastPattern(pendingDeleteLastRef)) {
-    scheduleLastPatternDeletion(time, patternCountRef, dispatch);
+    const lastIndex = calculateLastPatternIndex(patternCountRef);
+    scheduleLastPatternDeletion(time, lastIndex, dispatch);
   }
 
-  const pendingPattern = pendingPatternRef.current;
+  const pendingPattern = readRefValue(pendingPatternRef);
   if (hasPendingPattern(pendingPattern)) {
-    nextPlayPatternIndexRef.current = pendingPattern;
     schedulePendingPatternJump(time, pendingPattern, dispatch);
     return true;
   }
@@ -108,8 +64,6 @@ export const handleStepSync = (
   pendingDeleteLastRef,
   patternCountRef,
 ) => {
-  const nextPlayPatternIndexRef = { current: currentHardwarePattern };
-
   if (isLastStepOfPattern(stepInPattern)) {
     const isInterruptedByPending = executeLastStepActions({
       time,
@@ -117,7 +71,6 @@ export const handleStepSync = (
       pendingDeleteLastRef,
       patternCountRef,
       dispatch,
-      nextPlayPatternIndexRef,
     });
 
     if (isInterruptedByPending) return;
@@ -125,7 +78,7 @@ export const handleStepSync = (
 
   scheduleRegularStepSync(
     time,
-    nextPlayPatternIndexRef.current,
+    currentHardwarePattern,
     stepInPattern,
     dispatch,
   );
