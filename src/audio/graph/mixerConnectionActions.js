@@ -1,32 +1,36 @@
 import { getNativeContext } from '../context/nativeContext';
 
 const isOutputNodeMissing = (instance) => !instance || !instance.output;
-const isAudioNodeConnectable = (node) =>
-  node && typeof node.connect === 'function';
 
-/**
- * Безопасно разрывает старые кабельные соединения Web Audio API для предотвращения наложения сигналов
- */
+const isAudioNodeConnectable = (node) =>
+  Boolean(node && typeof node.connect === 'function');
+
+const hasDisconnectMethod = (node) =>
+  Boolean(node && typeof node.disconnect === 'function');
+
+const hasDestinationMethod = (channel) =>
+  Boolean(channel && typeof channel.toDestination === 'function');
+
+const hasAnalyserNode = (analyser) => Boolean(analyser);
+
+const resolveChannelInput = (channel) => channel.input || channel;
+
 const safelyDisconnectOutput = (outputNode) => {
-  if (typeof outputNode.disconnect === 'function') {
-    try {
-      outputNode.disconnect();
-    } catch (error) {}
-  }
+  if (!hasDisconnectMethod(outputNode)) return;
+
+  try {
+    outputNode.disconnect();
+  } catch (error) {}
 };
 
-/**
- * Декларативно протягивает сигнальный тракт: Инструмент -> Канал Громкости -> Анализатор -> Выход
- */
 const routeThroughMixerChannel = (ctx, outputNode, channel, analyser) => {
-  outputNode.connect(channel.input || channel);
+  outputNode.connect(resolveChannelInput(channel));
 
-  if (analyser) {
+  if (hasAnalyserNode(analyser)) {
     channel.connect(analyser);
   }
 
-  // Если у твоего кастомного канала есть метод toDestination, вызываем его, иначе шлем на мейн
-  if (typeof channel.toDestination === 'function') {
+  if (hasDestinationMethod(channel)) {
     channel.toDestination();
     return;
   }
@@ -34,12 +38,10 @@ const routeThroughMixerChannel = (ctx, outputNode, channel, analyser) => {
   channel.connect(ctx.destination);
 };
 
-/**
- * Коммутирует финальный выход синтезатора или барабана с его канальной линейкой в микшере
- */
 export const connectSynthToMixer = (synthInstance, channel, analyser) => {
-  if (isOutputNodeMissing(synthInstance) || !isAudioNodeConnectable(channel))
+  if (isOutputNodeMissing(synthInstance) || !isAudioNodeConnectable(channel)) {
     return;
+  }
 
   const { output } = synthInstance;
   safelyDisconnectOutput(output);
