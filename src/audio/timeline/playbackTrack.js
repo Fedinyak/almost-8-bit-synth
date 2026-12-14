@@ -1,29 +1,31 @@
+import { TIME_FALLBACK_SECONDS_VALUE } from '../../constants/audioEngineConfig';
 import {
   calculateMeasureIndex,
   calculateStepIndexInMeasure,
 } from '../../utils/audioMathUtils';
 import { writeEventToMatrix, readEventFromMatrix } from './playbackTrackModel';
 
-// --- ВЫСОКОПРОИЗВОДИТЕЛЬНЫЕ СИСТЕМНЫЕ ИТЕРАТОРЫ (DSP ZONE) ---
+const INITIAL_CELL_INDEX = 0;
 
-const executeStepActions = (cellData, exactAudioTime, onStepAction) => {
-  if (Array.isArray(cellData)) {
-    const cellSize = cellData.length;
-    for (let i = 0; i < cellSize; i++) {
-      const noteCell = cellData[i];
-      onStepAction(exactAudioTime + noteCell.phaseOffset, noteCell.data);
-    }
-  } else {
-    onStepAction(exactAudioTime + cellData.phaseOffset, cellData.data);
-  }
+const isPolyphonicStepCell = (cellData) => Array.isArray(cellData);
+const isStepCellEmpty = (cellData) => !cellData;
+
+const triggerSingleNoteEvent = (noteCell, exactAudioTime, onStepAction) => {
+  onStepAction(exactAudioTime + noteCell.phaseOffset, noteCell.data);
 };
 
-// --- ФАБРИКА ДОРОЖКИ ВОСПРОИЗВЕДЕНИЯ ---
+const executeStepActions = (cellData, exactAudioTime, onStepAction) => {
+  if (isPolyphonicStepCell(cellData)) {
+    const cellSize = cellData.length;
+    for (let i = INITIAL_CELL_INDEX; i < cellSize; i++) {
+      triggerSingleNoteEvent(cellData[i], exactAudioTime, onStepAction);
+    }
+    return;
+  }
 
-/**
- * Фабрика дорожки воспроизведения конкретного инструмента.
- * Чистый декларативный фасад, полностью изолированный от низкоуровневых операций над объектами памяти.
- */
+  triggerSingleNoteEvent(cellData, exactAudioTime, onStepAction);
+};
+
 export function PlaybackTrack(onStepAction) {
   const track = {
     patternsMap: {},
@@ -32,7 +34,11 @@ export function PlaybackTrack(onStepAction) {
       track.patternsMap = {};
     },
 
-    addNoteToTick(absoluteTick, noteData, phaseOffset = 0) {
+    addNoteToTick(
+      absoluteTick,
+      noteData,
+      phaseOffset = TIME_FALLBACK_SECONDS_VALUE,
+    ) {
       const measureIndex = calculateMeasureIndex(absoluteTick);
       const stepIndexInMeasure = calculateStepIndexInMeasure(absoluteTick);
       const eventPayload = { data: noteData, phaseOffset };
@@ -55,7 +61,7 @@ export function PlaybackTrack(onStepAction) {
         currentHardwarePattern,
         stepIndexInPattern,
       );
-      if (!cellData) return;
+      if (isStepCellEmpty(cellData)) return;
 
       executeStepActions(cellData, exactAudioTime, onStepAction);
     },
@@ -65,7 +71,7 @@ export function PlaybackTrack(onStepAction) {
     processSchedule() {},
 
     dispose() {
-      track.patternsMap = {};
+      track.clear();
     },
   };
 
