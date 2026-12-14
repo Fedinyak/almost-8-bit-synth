@@ -5,56 +5,54 @@ import {
 
 export { setupSynthPlayback, setupDrumsPlayback } from './audioTrackLifecycle';
 
-const isTrackMissing = (track) => !track;
-const isPatternDataInvalid = (data) => !data || !Array.isArray(data.patterns);
+const INITIAL_MEASURE_INDEX = 0;
+
 const isMissing = (target) => !target;
+const isPatternDataInvalid = (data) => !data || !Array.isArray(data.patterns);
+const hasMeasureData = (measureData) => Boolean(measureData);
 
-/**
- * Конвейер разбора и синхронизации нотной матрицы синтезатора (Абсолютно плоский вид)
- */
+const buildPatternsMap = (patterns, processMeasureFn) => {
+  const nextPatternsMap = {};
+  const totalMeasures = patterns.length;
+
+  for (
+    let measureIndex = INITIAL_MEASURE_INDEX;
+    measureIndex < totalMeasures;
+    measureIndex++
+  ) {
+    processMeasureFn(nextPatternsMap, patterns[measureIndex], measureIndex);
+  }
+
+  return nextPatternsMap;
+};
+
 export const syncInstrumentPatternsToTrack = (track, instrumentData) => {
-  if (isTrackMissing(track) || isPatternDataInvalid(instrumentData)) return;
+  if (isMissing(track) || isPatternDataInvalid(instrumentData)) return;
 
-  const nextPatternsMap = {};
-  let measureIndex = 0;
-
-  // Кристально чистый линейный цикл по тактам синта
-  for (const patternGrid of instrumentData.patterns) {
-    processMeasureSynthGroup(nextPatternsMap, patternGrid, measureIndex);
-    measureIndex++;
-  }
-
-  track.patternsMap = nextPatternsMap;
+  track.patternsMap = buildPatternsMap(
+    instrumentData.patterns,
+    processMeasureSynthGroup,
+  );
 };
 
-/**
- * Конвейер разбора и синхронизации шагов сетки барабанов (Абсолютно плоский вид)
- */
 export const syncDrumPatternsToTrack = (track, drumsData, drumNoteMap) => {
-  if (isTrackMissing(track) || isPatternDataInvalid(drumsData)) return;
+  if (isMissing(track) || isPatternDataInvalid(drumsData)) return;
 
-  const nextPatternsMap = {};
-  let measureIndex = 0;
-
-  // Кристально чистый линейный цикл по тактам барабанов
-  for (const drumsInMeasure of drumsData.patterns) {
-    if (!isMissing(drumsInMeasure)) {
-      processMeasureDrumsGroup(
-        nextPatternsMap,
-        drumsInMeasure,
-        measureIndex,
-        drumNoteMap,
-      );
-    }
-    measureIndex++;
-  }
-
-  track.patternsMap = nextPatternsMap;
+  track.patternsMap = buildPatternsMap(
+    drumsData.patterns,
+    (nextPatternsMap, drumsInMeasure, measureIndex) => {
+      if (hasMeasureData(drumsInMeasure)) {
+        processMeasureDrumsGroup(
+          nextPatternsMap,
+          drumsInMeasure,
+          measureIndex,
+          drumNoteMap,
+        );
+      }
+    },
+  );
 };
 
-/**
- * Агрегирующий конвейер синхронизации всех паттернов проекта
- */
 export const syncPatternsToAudioTracks = ({
   synthPart,
   drumsPart,

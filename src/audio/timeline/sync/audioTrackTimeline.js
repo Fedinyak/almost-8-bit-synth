@@ -1,9 +1,27 @@
+import { INFRA_DRUM_PHASE_OFFSET } from '../../../constants/audioEngineConfig';
 import {
   calculateMeasureIndex,
   calculateStepIndexInMeasure,
 } from '../../../utils/audioMathUtils';
 
-const DRUM_PHASE_OFFSET_STEP = 0.001;
+const isMeasureSlotMissing = (patternsMap, measureIndex) =>
+  !patternsMap[measureIndex];
+
+const isStepSlotMissing = (measureSlot, stepIndex) => !measureSlot[stepIndex];
+
+const resolveStepEventsList = (patternsMap, measureIndex, stepIndex) => {
+  if (isMeasureSlotMissing(patternsMap, measureIndex)) {
+    patternsMap[measureIndex] = {};
+  }
+
+  const measureSlot = patternsMap[measureIndex];
+
+  if (isStepSlotMissing(measureSlot, stepIndex)) {
+    measureSlot[stepIndex] = [];
+  }
+
+  return measureSlot[stepIndex];
+};
 
 export const calculateAbsoluteStepTick = (
   measureIndex,
@@ -12,16 +30,7 @@ export const calculateAbsoluteStepTick = (
 ) => measureIndex * stepsPerPattern + stepIndex;
 
 export const calculateDrumPhaseOffset = (drumIndex) =>
-  drumIndex * DRUM_PHASE_OFFSET_STEP;
-
-const ensureStepStructure = (patternsMap, measureIndex, stepIndex) => {
-  if (!patternsMap[measureIndex]) {
-    patternsMap[measureIndex] = {};
-  }
-  if (!patternsMap[measureIndex][stepIndex]) {
-    patternsMap[measureIndex][stepIndex] = [];
-  }
-};
+  drumIndex * INFRA_DRUM_PHASE_OFFSET;
 
 export const appendNoteToTimeline = (
   patternsMap,
@@ -31,8 +40,11 @@ export const appendNoteToTimeline = (
 ) => {
   const measureIndex = calculateMeasureIndex(absoluteTick);
   const stepIndexInMeasure = calculateStepIndexInMeasure(absoluteTick);
-  const eventPayload = { data: noteData, phaseOffset };
+  const stepEventsList = resolveStepEventsList(
+    patternsMap,
+    measureIndex,
+    stepIndexInMeasure,
+  );
 
-  ensureStepStructure(patternsMap, measureIndex, stepIndexInMeasure);
-  patternsMap[measureIndex][stepIndexInMeasure].push(eventPayload);
+  stepEventsList.push({ data: noteData, phaseOffset });
 };
