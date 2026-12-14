@@ -1,65 +1,51 @@
 import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
 import { applyEffectSettings } from './effectParamRouter';
+import { isPropertyDifferent, updateNodeProperty } from './nodePropertyUtils';
 
 const DEFAULT_PARAM_VALUE = 0;
+const BYPASS_PROPERTY_KEY = 'bypassed';
+const SUPPORTED_PARAM_TYPES = new Set(['number', 'string']);
 
-// Статический кэш конфигураций: фильтруем один раз при сборке модуля, разгружая аудио-поток
 const EFFECT_PARAMS_LIST = Object.entries(SOUND_PARAMS).filter(
   ([_, paramConfig]) => paramConfig.isEffect && paramConfig.nodeKey,
 );
 
-const isPropertyDifferent = (current, target) => current !== target;
-const isValidEffectNode = (fxNode, liveValue) =>
-  fxNode && (typeof liveValue === 'number' || typeof liveValue === 'string');
+const hasEffectNode = (fxNode) => Boolean(fxNode);
+const isSupportedParamValue = (value) =>
+  SUPPORTED_PARAM_TYPES.has(typeof value);
+const isBypassStateUnchanged = (shouldBypass, isCurrentlyBypassed) =>
+  !isPropertyDifferent(shouldBypass, isCurrentlyBypassed);
 
-/**
- * Безопасно обновляет примитивное свойство аудио-узла при его изменении
- */
-const updateNodeProperty = (node, key, targetValue) => {
-  if (node && isPropertyDifferent(node[key], targetValue)) {
-    node[key] = targetValue;
-  }
-};
+const formatBypassTransitionMessage = (label, synthName, shouldBypass) =>
+  shouldBypass
+    ? `[⚡ BYPASS ON]: Эффект "${label}" для ${synthName} усыплен. ЦП отдыхает.`
+    : `[🔊 BYPASS OFF]: Эффект "${label}" для ${synthName} проснулся.`;
 
-/**
- * Логирует изменение состояния аппаратного обхода (Bypass)
- */
+const resolveLiveParamValue = (settings, paramName, paramConfig) =>
+  settings[paramName] ?? paramConfig.default ?? DEFAULT_PARAM_VALUE;
+
 export const logBypassTransition = (
   label,
   synthName,
   shouldBypass,
   isCurrentlyBypassed,
 ) => {
-  if (shouldBypass && !isCurrentlyBypassed) {
-    console.log(
-      `[⚡ BYPASS ON]: Эффект "${label}" для ${synthName} усыплен. ЦП отдыхает.,`,
-    );
-  } else if (!shouldBypass && isCurrentlyBypassed) {
-    console.log(
-      `[🔊 BYPASS OFF]: Эффект "${label}" для ${synthName} проснулся.,`,
-    );
-  }
+  if (isBypassStateUnchanged(shouldBypass, isCurrentlyBypassed)) return;
+
+  console.log(formatBypassTransitionMessage(label, synthName, shouldBypass));
 };
 
-/**
- * Переключает состояние байпаса на аудио-узле эффекта
- */
 export const toggleNodeBypass = (fxNode, shouldBypass, label, synthName) => {
   logBypassTransition(label, synthName, shouldBypass, fxNode.bypassed);
-  updateNodeProperty(fxNode, 'bypassed', shouldBypass);
+  updateNodeProperty(fxNode, BYPASS_PROPERTY_KEY, shouldBypass);
 };
 
-/**
- * Высокопроизводительный конвейер применения динамического байпаса
- * Использует кэшированный массив и быстрый нативный цикл без выделения лишней памяти
- */
 export const applyDynamicBypass = (synthName, synthInstance, settings) => {
   for (const [paramName, paramConfig] of EFFECT_PARAMS_LIST) {
     const fxNode = synthInstance[paramConfig.nodeKey];
-    const liveValue =
-      settings[paramName] ?? paramConfig.default ?? DEFAULT_PARAM_VALUE;
+    const liveValue = resolveLiveParamValue(settings, paramName, paramConfig);
 
-    if (isValidEffectNode(fxNode, liveValue)) {
+    if (hasEffectNode(fxNode) && isSupportedParamValue(liveValue)) {
       applyEffectSettings(fxNode, liveValue, paramConfig, synthName, settings);
     }
   }
