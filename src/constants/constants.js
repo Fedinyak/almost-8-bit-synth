@@ -26,3 +26,8 @@ export const DRUM_KIT_LIST = [
 ];
 
 export const REDUX_DISPATCH_THROTTLE_MS = 40;
+
+export const MIN_OCTAVE = 1;
+export const MAX_OCTAVE = 5;
+export const DEFAULT_OCTAVE = 3;
+export const OCTAVE_STEP = 1;

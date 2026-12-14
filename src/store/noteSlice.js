@@ -1,11 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
+import {
+  MIN_OCTAVE,
+  MAX_OCTAVE,
+  DEFAULT_OCTAVE,
+  OCTAVE_STEP,
+} from '../constants/constants';
 
-const MIN_OCTAVE = 1;
-const MAX_OCTAVE = 5;
+const canDecreaseOctave = (currentOctave) => currentOctave > MIN_OCTAVE;
+const canIncreaseOctave = (currentOctave) => currentOctave < MAX_OCTAVE;
 
 const initialState = {
   activeNote: null,
-  octave: 3,
+  octave: DEFAULT_OCTAVE,
 };
 
 export const noteSlice = createSlice({
@@ -16,13 +22,13 @@ export const noteSlice = createSlice({
       state.activeNote = action.payload;
     },
     decreaseOctave: (state) => {
-      if (state.octave > MIN_OCTAVE) {
-        state.octave -= 1;
+      if (canDecreaseOctave(state.octave)) {
+        state.octave -= OCTAVE_STEP;
       }
     },
     increaseOctave: (state) => {
-      if (state.octave < MAX_OCTAVE) {
-        state.octave += 1;
+      if (canIncreaseOctave(state.octave)) {
+        state.octave += OCTAVE_STEP;
       }
     },
   },
