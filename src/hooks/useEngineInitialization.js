@@ -2,27 +2,27 @@ import { useAudioEngineSync } from './useAudioEngineSync';
 import { useAudioPlaybackControl } from './useAudioPlaybackControl';
 import { useSequencerScheduler } from './useSequencerScheduler';
 
-// =========================================================================
-// СТАТИЧЕСКИЕ ОБЪЕКТЫ-ОБЕРТКИ: Живут вечно вне жизненного цикла React.
-// Наш планировщик секвенсора и дорожки воспроизведения будут забирать
-// ссылки из этих стабильных контейнеров.
-// =========================================================================
-const globalSynthEnginesRef = { current: {} };
-const globalSynthPartRef = { current: {} };
-const globalDrumsEngineRef = { current: null };
-const globalDrumsPartRef = { current: null };
+const createStaticRefContainer = (initialValue = null) => ({
+  current: initialValue,
+});
 
-export const useEngineInitialization = () => {
-  // Прокидываем вниз по конвейеру наши вечные ссылки
+const globalSynthEnginesRef = createStaticRefContainer({});
+const globalSynthPartRef = createStaticRefContainer({});
+const globalDrumsEngineRef = createStaticRefContainer();
+const globalDrumsPartRef = createStaticRefContainer();
+
+const useGlobalAudioEngineSync = () => {
   useAudioEngineSync(
     globalSynthEnginesRef,
     globalSynthPartRef,
     globalDrumsEngineRef,
     globalDrumsPartRef,
   );
+};
 
+export const useEngineInitialization = () => {
+  useGlobalAudioEngineSync();
   useAudioPlaybackControl();
-
   useSequencerScheduler();
 
   return null;
