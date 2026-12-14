@@ -1,4 +1,3 @@
-import { musicalTime } from './musicalTime';
 import { backupAndDropPatternData } from '../../store/patternsSlice';
 import {
   clearPendingPattern,
@@ -8,104 +7,92 @@ import {
   clearPendingDeleteLastPattern,
 } from '../../store/playerSlice';
 import { STEPS_IN_MEASURE } from '../../constants/constants';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import { scheduleFrame } from './draw';
+import {
+  isLastStepOfPattern,
+  hasPendingPattern,
+  shouldDeleteLastPattern,
+} from './hardwareStatePredicates';
 
-const EMPTY_ARRAY_LENGTH = 0;
-const LAST_STEP_INDEX = 15;
+export {
+  isTrackNotesEmpty,
+  shouldNoteBeScheduled,
+  triggerAudioEvent,
+  commitLastScheduledTime,
+} from './trackNoteSchedulingUtils';
 
-// Проверка: пустой ли массив нот у дорожки
-export const isTrackNotesEmpty = (notes) => notes.length === EMPTY_ARRAY_LENGTH;
+export {
+  isLastStepOfPattern,
+  hasPendingPattern,
+  isHardwareStateUnchanged,
+} from './hardwareStatePredicates';
 
-// Проверка: должна ли конкретная нота прозвучать в текущем окне планировщика
-export const shouldNoteBeScheduled = (
-  note,
-  track,
-  currentTransportTime,
-  endTransportTime,
+const calculateGlobalStep = (patternIndex, stepInPattern) =>
+  patternIndex * STEPS_IN_MEASURE + stepInPattern;
+
+const calculateLastPatternIndex = (patternCountRef) => {
+  const totalPatterns =
+    patternCountRef.current || SEQUENCER_CONFIG.MIN_PATTERN_COUNT;
+  return totalPatterns - SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;
+};
+
+const scheduleLastPatternDeletion = (time, patternCountRef, dispatch) => {
+  const lastIndex = calculateLastPatternIndex(patternCountRef);
+
+  scheduleFrame(time, () => {
+    dispatch(backupAndDropPatternData(lastIndex));
+    dispatch(decrementPatternCountSync());
+    dispatch(clearPendingDeleteLastPattern());
+  });
+};
+
+const schedulePendingPatternJump = (time, pendingPattern, dispatch) => {
+  const targetStartStep = calculateGlobalStep(
+    pendingPattern,
+    SEQUENCER_CONFIG.TRACK_START_POSITION,
+  );
+
+  scheduleFrame(time, () => {
+    dispatch(setCurrentPlayPatternIndex(pendingPattern));
+    dispatch(setCurrentStep(targetStartStep));
+    dispatch(clearPendingPattern());
+  });
+};
+
+const scheduleRegularStepSync = (
+  time,
+  targetPatternIndex,
+  stepInPattern,
+  dispatch,
 ) => {
-  const projectedTime = musicalTime.calculateProjectedTime(
-    note.time,
-    currentTransportTime,
-    track.loopEnd,
+  const targetGlobalStep = calculateGlobalStep(
+    targetPatternIndex,
+    stepInPattern,
   );
-  return musicalTime.isNoteInSchedulingWindow(
-    projectedTime,
-    track.lastScheduledTime,
-    endTransportTime,
-  );
+
+  scheduleFrame(time, () => {
+    dispatch(setCurrentStep(targetGlobalStep));
+    dispatch(setCurrentPlayPatternIndex(targetPatternIndex));
+  });
 };
 
-// Воспроизведение ноты с вычислением точного нативного времени аудио-контекста
-export const triggerAudioEvent = (
-  note,
-  track,
-  onStepAction,
-  currentTransportTime,
-  currentContextTime,
-) => {
-  const projectedTime = musicalTime.calculateProjectedTime(
-    note.time,
-    currentTransportTime,
-    track.loopEnd,
-  );
-  const exactAudioTime = musicalTime.calculateExactAudioTime(
-    projectedTime,
-    currentTransportTime,
-    currentContextTime,
-  );
-
-  onStepAction(exactAudioTime, note.data);
-};
-
-// Фиксация крайней временной отметки, до которой планировщик уже обработал ноты
-export const commitLastScheduledTime = (track, endTransportTime) => {
-  track.lastScheduledTime = endTransportTime;
-};
-
-// --- ДЕКЛАРАТИВНЫЕ FP ПРЕДИКАТЫ ДЛЯ ЖЕЛЕЗНОГО ШЕДУЛЕРА ---
-
-export const isLastStepOfPattern = (step) => step === LAST_STEP_INDEX;
-export const hasPendingPattern = (patternIndex) => patternIndex !== null;
-
-export const isHardwareStateUnchanged = (cache, current) => {
-  return (
-    cache.isLooping.current === current.isLooping &&
-    cache.loopTarget.current === current.effectiveLoopTarget &&
-    cache.playbackIndex.current === current.currentPlayPatternIndex &&
-    cache.pendingIndex.current === current.pendingPatternIndex
-  );
-};
-
-// --- ДЕКЛАРАТИВНЫЕ МЕТОДЫ СИНХРОНИЗАЦИИ ---
-
-const executeLastStepActions = (
+const executeLastStepActions = ({
   time,
   pendingPatternRef,
   pendingDeleteLastRef,
   patternCountRef,
   dispatch,
   nextPlayPatternIndexRef,
-) => {
-  const totalPatternsCount = patternCountRef.current || 1;
-  const pendingPattern = pendingPatternRef.current;
-  const shouldDeleteLast = pendingDeleteLastRef.current;
-
-  if (shouldDeleteLast) {
-    scheduleFrame(time, () => {
-      const lastIndex = totalPatternsCount - 1;
-      dispatch(backupAndDropPatternData(lastIndex));
-      dispatch(decrementPatternCountSync());
-      dispatch(clearPendingDeleteLastPattern());
-    });
+}) => {
+  if (shouldDeleteLastPattern(pendingDeleteLastRef)) {
+    scheduleLastPatternDeletion(time, patternCountRef, dispatch);
   }
 
+  const pendingPattern = pendingPatternRef.current;
   if (hasPendingPattern(pendingPattern)) {
     nextPlayPatternIndexRef.current = pendingPattern;
-    scheduleFrame(time, () => {
-      dispatch(setCurrentPlayPatternIndex(pendingPattern));
-      dispatch(setCurrentStep(pendingPattern * STEPS_IN_MEASURE));
-      dispatch(clearPendingPattern());
-    });
+    schedulePendingPatternJump(time, pendingPattern, dispatch);
     return true;
   }
 
@@ -124,22 +111,22 @@ export const handleStepSync = (
   const nextPlayPatternIndexRef = { current: currentHardwarePattern };
 
   if (isLastStepOfPattern(stepInPattern)) {
-    const isInterruptedByPending = executeLastStepActions(
+    const isInterruptedByPending = executeLastStepActions({
       time,
       pendingPatternRef,
       pendingDeleteLastRef,
       patternCountRef,
       dispatch,
       nextPlayPatternIndexRef,
-    );
+    });
 
     if (isInterruptedByPending) return;
   }
 
-  scheduleFrame(time, () => {
-    const targetGlobalStep =
-      nextPlayPatternIndexRef.current * STEPS_IN_MEASURE + stepInPattern;
-    dispatch(setCurrentStep(targetGlobalStep));
-    dispatch(setCurrentPlayPatternIndex(nextPlayPatternIndexRef.current));
-  });
+  scheduleRegularStepSync(
+    time,
+    nextPlayPatternIndexRef.current,
+    stepInPattern,
+    dispatch,
+  );
 };

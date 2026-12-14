@@ -1,11 +1,29 @@
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import { calculateNextHardwareCoordinates } from '../../utils/audioMathUtils';
 
-let step = 0;
-let pattern = 0;
-let maxPatterns = SEQUENCER_CONFIG.DEFAULT_PATTERN_COUNT || 3;
+let step = SEQUENCER_CONFIG.TRACK_START_POSITION;
+let pattern = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;
+let maxPatterns = SEQUENCER_CONFIG.DEFAULT_PATTERN_COUNT;
 let isLooping = false;
 let pendingJumpIndex = null;
+
+const isValidPatternIndex = (index) => typeof index === 'number';
+const shouldLockSelectedPattern = (loopEnabled, selectedIndex) =>
+  Boolean(loopEnabled && isValidPatternIndex(selectedIndex));
+
+const resolvePendingJumpIndex = (newIsLooping, selectedIndex, pendingIndex) => {
+  if (isValidPatternIndex(pendingIndex)) return pendingIndex;
+  if (shouldLockSelectedPattern(newIsLooping, selectedIndex)) {
+    return selectedIndex;
+  }
+
+  return null;
+};
+
+const resolveStartingPattern = (startingPattern) =>
+  isValidPatternIndex(startingPattern)
+    ? startingPattern
+    : SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;
 
 export const schedulerPlayhead = {
   getCoordinates() {
@@ -18,27 +36,22 @@ export const schedulerPlayhead = {
 
   setLoopState(newIsLooping, selectedIndex, pendingIndex) {
     isLooping = newIsLooping;
-    if (typeof pendingIndex === 'number') {
-      pendingJumpIndex = pendingIndex;
-    } else if (typeof selectedIndex === 'number' && newIsLooping) {
-      pendingJumpIndex = selectedIndex;
-    } else {
-      pendingJumpIndex = null;
-    }
+    pendingJumpIndex = resolvePendingJumpIndex(
+      newIsLooping,
+      selectedIndex,
+      pendingIndex,
+    );
   },
 
   setMaxPatterns(count) {
     maxPatterns = count;
   },
 
-  reset(startingPattern = 0) {
-    step = 0;
-    pattern = typeof startingPattern === 'number' ? startingPattern : 0;
+  reset(startingPattern = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX) {
+    step = SEQUENCER_CONFIG.TRACK_START_POSITION;
+    pattern = resolveStartingPattern(startingPattern);
   },
 
-  /**
-   * Декларативный сдвиг курсора на следующий шаг секвенсора
-   */
   advance() {
     const nextState = calculateNextHardwareCoordinates(
       schedulerPlayhead.getCoordinates(),
