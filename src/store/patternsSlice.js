@@ -4,14 +4,29 @@ import {
   INITIAL_SYNTH_DATA,
   INITIAL_DRUM_KIT_LIST,
   INITIAL_DRUMS_DATA,
+  DEFAULT_SYNTH_NOTE_DURATION,
+  DRUM_STEP_OFF,
+  DRUM_STEP_ON,
 } from '../constants/defaultPatternsConfig';
 import {
-  hasDeletedPatternsInBuffer,
-  updateSynthNoteStep,
-  toggleDrumTrackStep,
-  pushPatternToAllInstruments,
-  backupAndDropPatternFromAllInstruments,
-} from './patternBufferOperations';
+  hasItems,
+  isPatternDirty,
+  createEmptyPattern,
+  clonePatternAt,
+} from './patternHelpers';
+
+const LAST_ELEMENT_OFFSET = -1;
+const ARRAY_START_INDEX = 0;
+
+const isDrumStepOn = (step) => step === DRUM_STEP_ON;
+const excludeIndex = (list, targetIndex) =>
+  list.filter((_, idx) => idx !== targetIndex);
+
+const getSynthStep = (state, { instrument, patternIndex, step }) =>
+  state.synthData[instrument].patterns[patternIndex][step];
+
+const getDrumTrack = (state, { patternIndex, drumName }) =>
+  state.drumsData.patterns[patternIndex][drumName];
 
 const initialState = {
   visibleNotesCount: SEQUENCER_CONFIG.VISIBLE_NOTES_COUNT,
@@ -26,19 +41,69 @@ export const patternsSlice = createSlice({
   initialState,
   reducers: {
     setSequencerInstrumentNote: (state, action) => {
-      updateSynthNoteStep(state, action.payload);
+      const targetStep = getSynthStep(state, action.payload);
+      targetStep.note = action.payload.note;
+      targetStep.duration = DEFAULT_SYNTH_NOTE_DURATION;
     },
     toggleDrumStep: (state, action) => {
-      toggleDrumTrackStep(state, action.payload);
+      const { stepIndex } = action.payload;
+      const track = getDrumTrack(state, action.payload);
+      track[stepIndex] = isDrumStepOn(track[stepIndex])
+        ? DRUM_STEP_OFF
+        : DRUM_STEP_ON;
     },
     addPatternData: (state) => {
-      const sourceData = hasDeletedPatternsInBuffer(state.deletedPatternsBuffer)
-        ? state.deletedPatternsBuffer.pop()
-        : null;
-      pushPatternToAllInstruments(state, sourceData);
+      const synthKeys = Object.keys(state.synthData);
+      const hasSaved = hasItems(state.deletedPatternsBuffer);
+
+      const bundle = hasSaved
+        ? state.deletedPatternsBuffer.at(LAST_ELEMENT_OFFSET)
+        : createEmptyPattern(synthKeys, state.drumKitList);
+
+      if (hasSaved) {
+        state.deletedPatternsBuffer = state.deletedPatternsBuffer.slice(
+          ARRAY_START_INDEX,
+          LAST_ELEMENT_OFFSET,
+        );
+      }
+
+      synthKeys.forEach((key) => {
+        state.synthData[key].patterns = [
+          ...state.synthData[key].patterns,
+          bundle.synths[key],
+        ];
+      });
+
+      state.drumsData.patterns = [...state.drumsData.patterns, bundle.drums];
     },
     backupAndDropPatternData: (state, action) => {
-      backupAndDropPatternFromAllInstruments(state, action.payload);
+      const targetIndex = action.payload;
+
+      if (
+        isPatternDirty(state.synthData, state.drumsData.patterns, targetIndex)
+      ) {
+        const snapshot = clonePatternAt(
+          state.synthData,
+          state.drumsData.patterns,
+          targetIndex,
+        );
+        state.deletedPatternsBuffer = [
+          ...state.deletedPatternsBuffer,
+          snapshot,
+        ];
+      }
+
+      Object.keys(state.synthData).forEach((key) => {
+        state.synthData[key].patterns = excludeIndex(
+          state.synthData[key].patterns,
+          targetIndex,
+        );
+      });
+
+      state.drumsData.patterns = excludeIndex(
+        state.drumsData.patterns,
+        targetIndex,
+      );
     },
   },
 });
