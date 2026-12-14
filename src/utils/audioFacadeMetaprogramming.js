@@ -1,11 +1,37 @@
-/**
- * Создает неизменяемое свойство только для чтения на целевом объекте
- */
-export const defineReadOnlyProperty = (target, propertyName, getterFn) => {
+const defineConfigurableGetter = (target, propertyName, getterFn) => {
   Object.defineProperty(target, propertyName, {
     get: getterFn,
     configurable: true,
   });
+};
+
+const defineConfigurableAccessor = (
+  target,
+  propertyName,
+  getterFn,
+  setterFn,
+) => {
+  Object.defineProperty(target, propertyName, {
+    get: getterFn,
+    set: setterFn,
+    configurable: true,
+  });
+};
+
+const createValueProxyWrapper = (sourceObj, getMethod, setMethod) => ({
+  get value() {
+    return sourceObj[getMethod]();
+  },
+  set value(val) {
+    sourceObj[setMethod](val);
+  },
+});
+
+/**
+ * Создает неизменяемое свойство только для чтения на целевом объекте
+ */
+export const defineReadOnlyProperty = (target, propertyName, getterFn) => {
+  defineConfigurableGetter(target, propertyName, getterFn);
 };
 
 /**
@@ -18,17 +44,8 @@ export const defineProxyValueProperty = (
   getMethod,
   setMethod,
 ) => {
-  Object.defineProperty(target, propertyName, {
-    get: () => ({
-      get value() {
-        return sourceObj[getMethod]();
-      },
-      set value(val) {
-        sourceObj[setMethod](val);
-      },
-    }),
-    configurable: true,
-  });
+  const valueWrapper = createValueProxyWrapper(sourceObj, getMethod, setMethod);
+  defineConfigurableGetter(target, propertyName, () => valueWrapper);
 };
 
 /**
@@ -36,21 +53,17 @@ export const defineProxyValueProperty = (
  */
 export const buildNestedProxyNode = (rack, definitionMap) => {
   const node = {};
-  const fields = Object.keys(definitionMap);
-  const totalFields = fields.length;
 
-  for (let i = 0; i < totalFields; i++) {
-    const subProperty = fields[i];
-    const accessors = definitionMap[subProperty];
-
-    Object.defineProperty(node, subProperty, {
-      get: () => rack[accessors.get](),
-      set: (val) => {
+  Object.entries(definitionMap).forEach(([subProperty, accessors]) => {
+    defineConfigurableAccessor(
+      node,
+      subProperty,
+      () => rack[accessors.get](),
+      (val) => {
         rack[accessors.set](val);
       },
-      configurable: true,
-    });
-  }
+    );
+  });
 
   return node;
 };
@@ -63,16 +76,10 @@ export const executeCoreAccessorsInjection = (
   sourceObj,
   accessorsMap,
 ) => {
-  const keys = Object.keys(accessorsMap);
-  const totalKeys = keys.length;
-
-  for (let i = 0; i < totalKeys; i++) {
-    const paramKey = keys[i];
-    const config = accessorsMap[paramKey];
-
+  Object.values(accessorsMap).forEach((config) => {
     rack[config.get] = () => sourceObj[config.get]();
     rack[config.set] = (val) => {
       sourceObj[config.set](val);
     };
-  }
+  });
 };
