@@ -1,46 +1,24 @@
-import { transport } from './transport';
+import {
+  PLAYBACK_STATES,
+  SCHEDULER_TICK_INTERVAL_MS,
+} from '../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import { draw } from './draw';
 import { schedulerRegistry } from './schedulerRegistry';
 import { schedulerTimer } from './schedulerTimer';
-import { schedulerPlayhead } from './schedulerPlayhead';
-import { executeSchedulerTick, syncNextStepAudioTime } from './schedulerCore';
-import { getStepsPerPattern } from '../../utils/audioMathUtils';
+import { executeSchedulerTick } from './schedulerCore';
+import { resetHardwareCounters } from './hardwarePlayheadActions';
 
-const SCHEDULER_INTERVAL_MS = 25;
+export {
+  resetHardwareCounters,
+  updateHardwarePatternBounds,
+  updateHardwareLoopState,
+  getHardwareLoopState,
+} from './hardwarePlayheadActions';
 
-export const resetHardwareCounters = (startingPattern = 0) => {
-  const secondsPerMeasure = transport.getSecondsPerMeasure();
-  const secondsPerStep = secondsPerMeasure / getStepsPerPattern();
-
-  syncNextStepAudioTime(secondsPerStep);
-  schedulerPlayhead.reset(startingPattern);
-};
-
-export const updateHardwarePatternBounds = (count) => {
-  schedulerPlayhead.setMaxPatterns(count);
-};
-
-/**
- * ВОССТАНОВЛЕН ПОЗИЦИОННЫЙ ПОРЯДОК: Префикс '_' глушит ESLint.
- * Сигнатура полностью совместима со старым вызовом в хуках, прыжки паттернов спасены.
- */
-export const updateHardwareLoopState = (
-  isLooping,
-  selectedPatternIndex,
-  _currentPlayPatternIndex,
-  pendingPatternIndex,
-) => {
-  schedulerPlayhead.setLoopState(
-    isLooping,
-    selectedPatternIndex,
-    pendingPatternIndex,
-  );
-};
-
-export const getHardwareLoopState = () => {
-  const { isLooping, pendingJumpIndex } = schedulerPlayhead.getConfig();
-  return { isLooping, loopPatternIndex: pendingJumpIndex };
-};
+const isStartPlaybackState = (state) => state === PLAYBACK_STATES.START;
+const isSchedulerRunning = () => schedulerTimer.isRunning();
+const isSchedulerStopped = () => !schedulerTimer.isRunning();
 
 export const scheduler = {
   getActiveTracks() {
@@ -65,26 +43,27 @@ export const scheduler = {
     resetHardwareCounters();
   },
 
-  startLoop(startingPattern = 0) {
-    if (schedulerTimer.isRunning()) return;
+  startLoop(startingPattern = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX) {
+    if (isSchedulerRunning()) return;
 
     resetHardwareCounters(startingPattern);
-    schedulerTimer.start(executeSchedulerTick, SCHEDULER_INTERVAL_MS);
+    schedulerTimer.start(executeSchedulerTick, SCHEDULER_TICK_INTERVAL_MS);
   },
 
   stopLoop() {
-    if (!schedulerTimer.isRunning()) return;
+    if (isSchedulerStopped()) return;
+
     schedulerTimer.stop();
-    draw.clear();
-    resetHardwareCounters();
+    scheduler.resetDrawingTimeline();
   },
 
-  updateState(state, startingPattern = 0) {
-    if (state === 'start') {
+  updateState(state, startingPattern = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX) {
+    if (isStartPlaybackState(state)) {
       scheduler.startLoop(startingPattern);
-    } else {
-      scheduler.stopLoop();
+      return;
     }
+
+    scheduler.stopLoop();
   },
 
   jumpToTimeline() {
