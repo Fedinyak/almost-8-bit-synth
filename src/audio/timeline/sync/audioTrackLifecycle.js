@@ -1,9 +1,12 @@
-import { PlaybackTrack } from '../../../audio/timeline/playbackTrack';
-import { scheduler } from '../../../audio/timeline/scheduler';
+import { PlaybackTrack } from '../playbackTrack';
+import { scheduler } from '../scheduler';
 import {
   playSynthNote,
   processDrumPlaybackHit,
 } from '../../bridge/audioEngineTriggers';
+
+const isTrackAlreadyCreated = (track) => Boolean(track);
+const hasActiveEngine = (engine) => Boolean(engine);
 
 const bindTrackLifecycleToScheduler = (track) => {
   scheduler.registerTrack(track);
@@ -15,18 +18,21 @@ const bindTrackLifecycleToScheduler = (track) => {
   };
 };
 
-export const setupSynthPlayback = (synthName, enginesRef, tracksRef) => {
-  if (tracksRef[synthName]) return;
+const createManagedPlaybackTrack = (onTriggerCallback) => {
+  const track = PlaybackTrack(onTriggerCallback);
+  bindTrackLifecycleToScheduler(track);
+  return track;
+};
 
-  const track = PlaybackTrack((time, noteData) => {
+export const setupSynthPlayback = (synthName, enginesRef, tracksRef) => {
+  if (isTrackAlreadyCreated(tracksRef[synthName])) return;
+
+  tracksRef[synthName] = createManagedPlaybackTrack((time, noteData) => {
     const engine = enginesRef[synthName];
-    if (engine) {
+    if (hasActiveEngine(engine)) {
       playSynthNote(engine, time, noteData);
     }
   });
-
-  bindTrackLifecycleToScheduler(track);
-  tracksRef[synthName] = track;
 };
 
 export const setupDrumsPlayback = (
@@ -35,15 +41,12 @@ export const setupDrumsPlayback = (
   drumNoteMap,
   release,
 ) => {
-  if (drumsTrackRef.current) return;
+  if (isTrackAlreadyCreated(drumsTrackRef.current)) return;
 
-  const track = PlaybackTrack((time, noteData) => {
+  drumsTrackRef.current = createManagedPlaybackTrack((time, noteData) => {
     const engine = drumsEngineRef.current;
-    if (engine) {
+    if (hasActiveEngine(engine)) {
       processDrumPlaybackHit(time, noteData, engine, drumNoteMap, release);
     }
   });
-
-  bindTrackLifecycleToScheduler(track);
-  drumsTrackRef.current = track;
 };
