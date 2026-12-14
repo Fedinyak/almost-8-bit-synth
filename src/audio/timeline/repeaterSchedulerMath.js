@@ -1,10 +1,13 @@
 import { STEP_DURATION_NOTATION } from '../../constants/constants';
+import { TIME_FALLBACK_SECONDS_VALUE } from '../../constants/audioEngineConfig';
 import {
   calculateSecondsPerTick,
   calculateExactAudioTime,
-} from './musicalTime';
+} from './timeMathCore';
 
 const isSixteenthNoteRate = (rate) => rate === STEP_DURATION_NOTATION;
+const isInvalidInterval = (interval) =>
+  !interval || interval <= TIME_FALLBACK_SECONDS_VALUE;
 const isTimeBehindOrEqual = (candidateTime, referenceTime) =>
   candidateTime <= referenceTime;
 const isWithinScheduleWindow = (nextTime, windowEndTime) =>
@@ -23,6 +26,17 @@ const calculateNextRepeatTime = (lastScheduledTime, interval) => {
     : baseNextTime;
 };
 
+const triggerRepeaterStep = (repeater, targetTime, currentSeconds, now) => {
+  const exactAudioTime = calculateExactAudioTime(
+    targetTime,
+    currentSeconds,
+    now,
+  );
+
+  repeater.callback(exactAudioTime);
+  repeater.lastScheduledTime = targetTime;
+};
+
 export const advanceRepeaterLoop = (
   repeater,
   currentSeconds,
@@ -31,20 +45,15 @@ export const advanceRepeaterLoop = (
   bpm,
 ) => {
   const interval = resolveRepeaterInterval(repeater, bpm);
+  if (isInvalidInterval(interval)) return;
+
   let nextRepeatTime = calculateNextRepeatTime(
     repeater.lastScheduledTime,
     interval,
   );
 
   while (isWithinScheduleWindow(nextRepeatTime, scheduleUntilTime)) {
-    const exactAudioTime = calculateExactAudioTime(
-      nextRepeatTime,
-      currentSeconds,
-      now,
-    );
-
-    repeater.callback(exactAudioTime);
-    repeater.lastScheduledTime = nextRepeatTime;
+    triggerRepeaterStep(repeater, nextRepeatTime, currentSeconds, now);
     nextRepeatTime += interval;
   }
 };
