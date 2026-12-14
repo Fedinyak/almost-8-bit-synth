@@ -284,3 +284,7 @@ export const ENVELOPE_STATE_KEYS = Object.freeze({
   SUSTAIN: 'sustainLevel',
   RELEASE: 'releaseTime',
 });
+
+export const BEATS_PER_MEASURE = 4;
+export const TIME_MEASURES_INDEX = 0;
+export const TIME_FALLBACK_COORDINATE_VALUE = 0;
