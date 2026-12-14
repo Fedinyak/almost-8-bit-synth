@@ -1,51 +1,47 @@
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { SECONDS_IN_MINUTE, STEPS_PER_BEAT } from '../../constants/constants';
 import { getStepsPerPattern } from '../../utils/audioMathUtils';
+import { calculateSecondsPerTick } from './timeMathCore';
 
-// --- ВНУТРЕННИЙ МУТАБЕЛЬНЫЙ СТЕЙТ ТРАНСПОРТА ---
+const MIN_VALID_BPM = 0;
+
 let isPlayingState = false;
-let currentBpmValue = SEQUENCER_CONFIG.DEFAULT_BPM || 120;
+let currentBpmValue = SEQUENCER_CONFIG.DEFAULT_BPM;
 
-// --- ЧИСТЫЕ МАТЕМАТИЧЕСКИЕ ВЫЧИСЛЕНИЯ (PURE FUNCTIONS) ---
+const isValidBpmValue = (value) =>
+  typeof value === 'number' && !Number.isNaN(value) && value > MIN_VALID_BPM;
 
-/**
- * Вычисляет длительность одного музыкального тика (16-го шага) в физических секундах
- */
-const calculateSecondsPerTick = (bpm) => {
-  const secondsPerBeat = SECONDS_IN_MINUTE / bpm;
-  return secondsPerBeat / STEPS_PER_BEAT;
-};
-
-/**
- * Вычисляет полную длительность одного музыкального такта (паттерна) в физических секундах
- */
 const calculateSecondsPerMeasure = (bpm) =>
   calculateSecondsPerTick(bpm) * getStepsPerPattern();
 
-// --- ПУБЛИЧНЫЙ API МОДУЛЯ ТРАНСПОРТА (FACADE) ---
+const PLAYBACK_STATE_HANDLERS = {
+  [PLAYBACK_STATES.START]: () => transport.start(),
+  [PLAYBACK_STATES.PAUSE]: () => transport.pause(),
+  [PLAYBACK_STATES.STOP]: () => transport.stop(),
+};
+
+const resolvePlaybackHandler = (state) =>
+  PLAYBACK_STATE_HANDLERS[state] ||
+  PLAYBACK_STATE_HANDLERS[PLAYBACK_STATES.STOP];
 
 export const transport = {
   get bpm() {
     return currentBpmValue;
   },
   set bpm(value) {
-    currentBpmValue = value;
+    if (isValidBpmValue(value)) {
+      currentBpmValue = value;
+    }
   },
 
   get isPlaying() {
     return isPlayingState;
   },
 
-  /**
-   * Возвращает точную длительность одного 16-го шага в физических секундах на основе текущего темпа
-   */
   getSecondsPerTick() {
     return calculateSecondsPerTick(currentBpmValue);
   },
 
-  /**
-   * Возвращает длительность одного полного паттерна в физических секундах на основе текущего темпа
-   */
   getSecondsPerMeasure() {
     return calculateSecondsPerMeasure(currentBpmValue);
   },
@@ -62,16 +58,8 @@ export const transport = {
     isPlayingState = false;
   },
 
-  /**
-   * Декларативная диспетчеризация состояния воспроизведения из Redux UI слоя
-   */
   setPlayState(state) {
-    if (state === 'start') {
-      transport.start();
-    } else if (state === 'pause') {
-      transport.pause();
-    } else {
-      transport.stop();
-    }
+    const executeStateTransition = resolvePlaybackHandler(state);
+    executeStateTransition();
   },
 };
