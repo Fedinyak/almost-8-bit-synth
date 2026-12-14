@@ -1,11 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
 import { SYNTH_LIST } from '../constants/constants';
+import { PLAYBACK_STATES } from '../constants/audioEngineConfig';
 import {
-  PLAYBACK_STATES,
-  PATTERN_ACTION_TYPES,
-} from '../constants/audioEngineConfig';
-// --- СТАТИЧЕСКИЕ ПЕРЕЧИСЛЕНИЯ (LOOKUP ENUMS): ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ ДЛЯ ВСЕГО ДВИЖКА ---
+  canIncrementPatternCount,
+  canDecrementPatternCount,
+  hasPendingDeletePattern,
+  isPlayingSamePendingPattern,
+  decrementPatternCountAndBounds,
+  handleRemoveLastPatternRequest,
+} from './playerPatternActions';
+
+const DRUMS_TAB_ID = 'drums';
 
 const initialState = {
   bpm: SEQUENCER_CONFIG.DEFAULT_BPM,
@@ -16,28 +22,17 @@ const initialState = {
   isFollowMode: true,
   patternCount: SEQUENCER_CONFIG.DEFAULT_PATTERN_COUNT,
   patternMaxCount: SEQUENCER_CONFIG.PATTERN_MAX_COUNT,
-  currentPlayPatternIndex: 0,
+  currentPlayPatternIndex: SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX,
   selectedPatternIndex: false,
   pendingPatternIndex: null,
-  currentStep: 0,
+  currentStep: SEQUENCER_CONFIG.TRACK_START_POSITION,
   pendingDeletePatternIndex: null,
   pendingDeleteLast: false,
-  tabs: ['drums', ...SYNTH_LIST],
-  activeTabIndex: 0,
-  activeSoundControlDrumTabIndex: 0,
+  tabs: [DRUMS_TAB_ID, ...SYNTH_LIST],
+  activeTabIndex: SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX,
+  activeSoundControlDrumTabIndex: SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX,
   shouldRewindEngineOnPause: false,
   shouldDropPatternDataInstantly: false,
-};
-
-const safelyAdjustPlayBounds = (state) => {
-  const lastValidIndex = Math.max(0, state.patternCount - 1);
-
-  if (state.currentPlayPatternIndex >= state.patternCount) {
-    state.currentPlayPatternIndex = lastValidIndex;
-  }
-  if (state.selectedPatternIndex >= state.patternCount) {
-    state.selectedPatternIndex = lastValidIndex;
-  }
 };
 
 export const playerSlice = createSlice({
@@ -71,43 +66,36 @@ export const playerSlice = createSlice({
     setFollowModeFalse: (state) => {
       state.isFollowMode = false;
     },
-
     setPendingPattern: (state, action) => {
       state.pendingPatternIndex = action.payload;
-      if (
-        state.sequencerPlayState === PLAYBACK_STATES.START &&
-        state.currentPlayPatternIndex === action.payload
-      ) {
+      if (isPlayingSamePendingPattern(state, action.payload)) {
         state.currentPlayPatternIndex = null;
       }
     },
-
     clearPendingPattern: (state) => {
       state.pendingPatternIndex = null;
     },
     incrementPatternCount: (state) => {
-      if (state.patternCount < state.patternMaxCount) {
-        state.patternCount += 1;
+      if (canIncrementPatternCount(state)) {
+        state.patternCount += SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;
       }
     },
     scheduleDeletePattern: (state, action) => {
       state.pendingDeletePatternIndex = action.payload;
     },
     applyDeletePatternCount: (state) => {
-      if (state.pendingDeletePatternIndex !== null) {
-        state.patternCount -= 1;
-        safelyAdjustPlayBounds(state);
+      if (hasPendingDeletePattern(state)) {
+        decrementPatternCountAndBounds(state);
         state.pendingDeletePatternIndex = null;
       }
     },
     decrementPatternCountSync: (state) => {
-      if (state.patternCount > 1) {
-        state.patternCount -= 1;
-        safelyAdjustPlayBounds(state);
+      if (canDecrementPatternCount(state)) {
+        decrementPatternCountAndBounds(state);
       }
     },
     scheduleDeleteLastPattern: (state) => {
-      if (state.patternCount > 1) {
+      if (canDecrementPatternCount(state)) {
         state.pendingDeleteLast = true;
       }
     },
@@ -121,42 +109,7 @@ export const playerSlice = createSlice({
       state.activeSoundControlDrumTabIndex = action.payload;
     },
     requestRemoveLastPattern: (state) => {
-      if (state.patternCount <= SEQUENCER_CONFIG.MIN_PATTERN_COUNT) return;
-      const lastPatternIndex = state.patternCount - 1;
-
-      if (state.sequencerPlayState === PLAYBACK_STATES.STOP) {
-        state.patternCount -= 1;
-        safelyAdjustPlayBounds(state);
-        state.shouldDropPatternDataInstantly = true;
-        return;
-      }
-
-      if (state.isLooping) {
-        state.pendingDeleteLast = true;
-        return;
-      }
-
-      if (state.sequencerPlayState === PLAYBACK_STATES.PAUSE) {
-        if (state.currentPlayPatternIndex === lastPatternIndex) {
-          state.currentPlayPatternIndex =
-            SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;
-          state.shouldRewindEngineOnPause = true;
-        }
-        state.patternCount -= 1;
-        safelyAdjustPlayBounds(state);
-        state.shouldDropPatternDataInstantly = true;
-        return;
-      }
-
-      if (state.sequencerPlayState === PLAYBACK_STATES.START) {
-        if (state.currentPlayPatternIndex === lastPatternIndex) {
-          state.pendingDeleteLast = true;
-        } else {
-          state.patternCount -= 1;
-          safelyAdjustPlayBounds(state);
-          state.shouldDropPatternDataInstantly = true;
-        }
-      }
+      handleRemoveLastPatternRequest(state);
     },
     clearEngineControlSignals: (state) => {
       state.shouldRewindEngineOnPause = false;
