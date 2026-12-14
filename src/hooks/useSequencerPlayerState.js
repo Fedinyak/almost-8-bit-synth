@@ -7,7 +7,7 @@ import {
   selectPatternCount,
   selectSequencerPlayState,
   selectSelectedPatternIndex,
-} from './audioSyncSelectors';
+} from '../store/audioSyncSelectors';
 
 export const useSequencerPlayerState = () => ({
   pendingPatternIndex: useSelector(selectPendingPatternIndex),

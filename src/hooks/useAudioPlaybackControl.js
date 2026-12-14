@@ -2,7 +2,10 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { transport } from '../audio/timeline/transport';
 import { scheduler } from '../audio/timeline/scheduler';
-import { selectBpm, selectSequencerPlayState } from './audioSyncSelectors';
+import {
+  selectBpm,
+  selectSequencerPlayState,
+} from '../store/audioSyncSelectors';
 
 const isBpmDefined = (bpm) => Boolean(bpm);
 

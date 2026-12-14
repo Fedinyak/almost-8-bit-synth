@@ -1,24 +1,6 @@
-import { useRef, useMemo } from 'react';
-import { updateHardwareLoopState } from '../audio/timeline/scheduler';
-import { isHardwareStateUnchanged } from '../audio/timeline/hardwareStatePredicates';
-import { writeRefValue } from './refUtils';
-
-export const useHardwareLoopCache = () => {
-  const isLooping = useRef(null);
-  const loopTarget = useRef(null);
-  const playbackIndex = useRef(null);
-  const pendingIndex = useRef(null);
-
-  return useMemo(
-    () => ({
-      isLooping,
-      loopTarget,
-      playbackIndex,
-      pendingIndex,
-    }),
-    [],
-  );
-};
+import { updateHardwareLoopState } from './scheduler';
+import { isHardwareStateUnchanged } from './hardwareStatePredicates';
+import { writeRefValue } from '../../utils/refUtils';
 
 const calculateEffectiveLoopTarget = (
   isLooping,

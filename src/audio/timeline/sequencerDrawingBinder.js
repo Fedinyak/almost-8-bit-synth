@@ -1,7 +1,7 @@
-import { STEP_DURATION_NOTATION } from '../constants/constants';
-import { PLAYBACK_STATES } from '../constants/audioEngineConfig';
-import { startDrawingLoop, stopDrawingLoop } from '../audio/timeline/draw';
-import { handleStepSync } from '../audio/timeline/schedulerUtils';
+import { STEP_DURATION_NOTATION } from '../../constants/constants';
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
+import { startDrawingLoop, stopDrawingLoop } from './draw';
+import { handleStepSync } from './schedulerUtils';
 
 export const isPlaybackInactive = (state) => state !== PLAYBACK_STATES.START;
 

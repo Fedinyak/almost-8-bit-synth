@@ -5,16 +5,16 @@ import {
   selectDrumsData,
   selectSynthSoundSettings,
   selectBpm,
-} from './audioSyncSelectors';
+} from '../store/audioSyncSelectors';
 import {
   mountAudioGraphEngines,
   mountPlaybackTracks,
   unmountAudioResources,
-} from './audioLifecycleMountActions';
+} from '../audio/bridge/audioLifecycleMountActions';
 import {
   syncTrackMatrices,
   flushSoundSettingsToEngines,
-} from './audioStateSyncActions';
+} from '../audio/bridge/audioStateSyncActions';
 
 export const useAudioEngineSync = (
   synthEnginesRef,

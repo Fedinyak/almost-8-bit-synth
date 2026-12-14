@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { updateHardwarePatternBounds } from '../audio/timeline/scheduler';
-import { writeRefValue, useSyncedRef } from './refUtils';
+import { writeRefValue } from '../utils/refUtils';
+import { useSyncedRef } from './useSyncedRef';
 import { useSequencerPlayerState } from './useSequencerPlayerState';
 import { useHardwareLoopCache } from './useHardwareLoopCache';
-import { syncHardwareLoopIfChanged } from './hardwareLoopSync';
+import { syncHardwareLoopIfChanged } from '../audio/timeline/hardwareLoopSync';
 import {
   isPlaybackInactive,
   bindSequencerDrawingLoop,
-} from './sequencerDrawingBinder';
+} from '../audio/timeline/sequencerDrawingBinder';
 
 export const useSequencerScheduler = () => {
   const dispatch = useDispatch();

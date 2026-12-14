@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
-
-export const writeRefValue = (refContainer, value) => {
-  refContainer.current = value;
-};
+import { writeRefValue } from '../utils/refUtils';
 
 export const useSyncedRef = (value) => {
   const refContainer = useRef(value);

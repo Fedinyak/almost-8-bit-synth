@@ -1,17 +1,14 @@
-import { DEFAULT_DRUM_RELEASE, SYNTH_LIST } from '../constants/constants';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
-import noteAndKeyMap from '../constants/noteAndKeyMap';
+import { DEFAULT_DRUM_RELEASE, SYNTH_LIST } from '../../constants/constants';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import noteAndKeyMap from '../../constants/noteAndKeyMap';
 import {
   initializeDrums,
   initializeSynths,
   stopAllAudio,
-} from '../audio/context/audioLifecycleActions';
-import {
-  setupDrumsPlayback,
-  setupSynthPlayback,
-} from '../audio/bridge/audioPlaybackActions';
-import { initializeAudioRouting } from '../audio/bridge/audioModulationActions';
-import { synthEnginesRegistry } from '../audio/timeline/sync/visualizerState';
+} from '../context/audioLifecycleActions';
+import { setupDrumsPlayback, setupSynthPlayback } from './audioPlaybackActions';
+import { initializeAudioRouting } from './audioModulationActions';
+import { synthEnginesRegistry } from '../timeline/sync/visualizerState';
 
 const DRUM_NOTE_MAP = noteAndKeyMap.drumNoteMap;
 
