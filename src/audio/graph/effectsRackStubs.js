@@ -1,12 +1,18 @@
 import { EFFECT_DEVICES } from '../../constants/soundParamsConfig';
+import {
+  ZERO_AUDIO_AMPLITUDE,
+  LFO_DEFAULT_RATE_HZ,
+  SIGNAL_MAX_AMPLITUDE,
+  BYPASS_WET_VALUE,
+} from '../../constants/audioEngineConfig';
 
-const FAKE_LFO_DEFAULT_VALUE = 0;
-const FAKE_LFO_INITIAL_FREQ_HZ = 5.0;
-const FAKE_LFO_MAX_AMPLITUDE = 1.0;
+const INITIAL_LOOP_INDEX = 0;
+
+const hasHardwareNodeKey = (deviceConfig) => Boolean(deviceConfig?.nodeKey);
 
 const createParamStub = () => ({
   bypassed: true,
-  wet: 0.0,
+  wet: BYPASS_WET_VALUE,
   set() {
     return this;
   },
@@ -14,11 +20,11 @@ const createParamStub = () => ({
 });
 
 const createFakeLfoNode = () => ({
-  _param: { value: FAKE_LFO_DEFAULT_VALUE },
-  frequency: { value: FAKE_LFO_INITIAL_FREQ_HZ },
-  amplitude: { value: FAKE_LFO_MAX_AMPLITUDE },
+  _param: { value: ZERO_AUDIO_AMPLITUDE },
+  frequency: { value: LFO_DEFAULT_RATE_HZ },
+  amplitude: { value: SIGNAL_MAX_AMPLITUDE },
   get value() {
-    return FAKE_LFO_DEFAULT_VALUE;
+    return ZERO_AUDIO_AMPLITUDE;
   },
   set value(val) {},
   start() {},
@@ -29,21 +35,18 @@ const createFakeLfoNode = () => ({
 });
 
 const createFakeLfoMeter = () => ({
-  getValue: () => FAKE_LFO_DEFAULT_VALUE,
+  getValue: () => ZERO_AUDIO_AMPLITUDE,
   dispose() {},
 });
 
-/**
- * Автоматически генерирует реестр заглушек эффектов на основе конфигурации девайсов
- */
 export const buildVirtualHardwareRegistry = () => {
   const fxRegistry = {};
-  const deviceKeys = Object.keys(EFFECT_DEVICES);
-  const totalDevices = deviceKeys.length;
+  const deviceConfigs = Object.values(EFFECT_DEVICES);
+  const totalDevices = deviceConfigs.length;
 
-  for (let i = 0; i < totalDevices; i++) {
-    const deviceConfig = EFFECT_DEVICES[deviceKeys[i]];
-    if (deviceConfig.nodeKey) {
+  for (let i = INITIAL_LOOP_INDEX; i < totalDevices; i++) {
+    const deviceConfig = deviceConfigs[i];
+    if (hasHardwareNodeKey(deviceConfig)) {
       fxRegistry[deviceConfig.nodeKey] = createParamStub();
     }
   }
@@ -51,9 +54,6 @@ export const buildVirtualHardwareRegistry = () => {
   return fxRegistry;
 };
 
-/**
- * Собирает полный комплект виртуального обвязочного стейта (LFO, измерители)
- */
 export const buildVirtualModulationStubs = () => ({
   masterLfo: createFakeLfoNode(),
   masterLfoMeter: createFakeLfoMeter(),
