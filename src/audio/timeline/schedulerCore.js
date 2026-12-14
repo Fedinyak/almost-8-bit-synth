@@ -1,73 +1,74 @@
+import {
+  SCHEDULER_LOOKAHEAD_WINDOW_SEC,
+  TIME_FALLBACK_SECONDS_VALUE,
+} from '../../constants/audioEngineConfig';
 import { transport } from './transport';
 import { getNativeContext } from '../context/nativeContext';
-import { draw } from './draw';
-import { schedulerRegistry } from './schedulerRegistry';
 import { schedulerPlayhead } from './schedulerPlayhead';
 import { getStepsPerPattern } from '../../utils/audioMathUtils';
+import {
+  dispatchAudioStepToTracks,
+  dispatchVisualStepToInterface,
+} from './stepEventDispatcher';
 
-const LOOKAHEAD_WINDOW_SEC = 0.1;
-let nextStepAudioTime = 0;
+let nextStepAudioTime = TIME_FALLBACK_SECONDS_VALUE;
 
+const isContextMissing = (ctx) => !ctx;
+const isTransportStopped = () => !transport.isPlaying;
+const isAudioClockAhead = (scheduledTime, currentTime) =>
+  scheduledTime < currentTime;
 const isTimeWithinPlanningWindow = (time, scheduleUntilTime) =>
   time < scheduleUntilTime;
-const calculateStepDuration = (secondsPerMeasure) =>
-  secondsPerMeasure / getStepsPerPattern();
 
-const dispatchAudioStepToTracks = (safeAudioTime, step, pattern) => {
-  schedulerRegistry.getActiveTracks().forEach((track) => {
-    if (typeof track.processAudioStep === 'function') {
-      track.processAudioStep(safeAudioTime, step, pattern);
-    }
-  });
-};
+const getCurrentAudioTime = (ctx) => ctx.currentTime;
+const calculateScheduleWindowEnd = (ctx) =>
+  getCurrentAudioTime(ctx) + SCHEDULER_LOOKAHEAD_WINDOW_SEC;
+const calculateStepDuration = () =>
+  transport.getSecondsPerMeasure() / getStepsPerPattern();
 
-const dispatchVisualStepToInterface = (exactAudioTime, step, pattern) => {
-  draw.schedule(exactAudioTime, () => {
-    schedulerRegistry.getDrawingCallbacks().forEach((repeater) => {
-      if (typeof repeater.callback === 'function') {
-        repeater.callback(exactAudioTime, step, pattern);
-      }
-    });
-  });
+const readPlayheadCoordinates = () => schedulerPlayhead.getCoordinates();
+const advancePlayheadPosition = () => schedulerPlayhead.advance();
+
+const scheduleSingleStep = (exactAudioTime, currentAudioTime) => {
+  const safeAudioTime = Math.max(exactAudioTime, currentAudioTime);
+  const { currentStep, currentPattern } = readPlayheadCoordinates();
+
+  dispatchAudioStepToTracks(safeAudioTime, currentStep, currentPattern);
+  dispatchVisualStepToInterface(exactAudioTime, currentStep, currentPattern);
+  advancePlayheadPosition();
 };
 
 export const processHybridScheduling = (scheduleUntilAudioTime) => {
   const ctx = getNativeContext();
-  if (!ctx) return;
+  if (isContextMissing(ctx)) return;
 
-  const secondsPerStep = calculateStepDuration(
-    transport.getSecondsPerMeasure(),
-  );
+  const currentAudioTime = getCurrentAudioTime(ctx);
+  const secondsPerStep = calculateStepDuration();
 
-  if (nextStepAudioTime < ctx.currentTime) {
-    nextStepAudioTime = ctx.currentTime + secondsPerStep;
+  if (isAudioClockAhead(nextStepAudioTime, currentAudioTime)) {
+    nextStepAudioTime = currentAudioTime + secondsPerStep;
   }
 
   while (
     isTimeWithinPlanningWindow(nextStepAudioTime, scheduleUntilAudioTime)
   ) {
-    const exactAudioTime = nextStepAudioTime;
-    const safeAudioTime = Math.max(exactAudioTime, ctx.currentTime);
-    const { currentStep, currentPattern } = schedulerPlayhead.getCoordinates();
-
-    dispatchAudioStepToTracks(safeAudioTime, currentStep, currentPattern);
-    dispatchVisualStepToInterface(exactAudioTime, currentStep, currentPattern);
-
-    schedulerPlayhead.advance();
-
+    scheduleSingleStep(nextStepAudioTime, currentAudioTime);
     nextStepAudioTime += secondsPerStep;
   }
 };
 
 export const executeSchedulerTick = () => {
-  if (!transport.isPlaying) return;
-  const ctx = getNativeContext();
-  if (!ctx) return;
+  if (isTransportStopped()) return;
 
-  processHybridScheduling(ctx.currentTime + LOOKAHEAD_WINDOW_SEC);
+  const ctx = getNativeContext();
+  if (isContextMissing(ctx)) return;
+
+  processHybridScheduling(calculateScheduleWindowEnd(ctx));
 };
 
 export const syncNextStepAudioTime = (secondsPerStep) => {
   const ctx = getNativeContext();
-  nextStepAudioTime = ctx ? ctx.currentTime + secondsPerStep : 0;
+  nextStepAudioTime = isContextMissing(ctx)
+    ? TIME_FALLBACK_SECONDS_VALUE
+    : getCurrentAudioTime(ctx) + secondsPerStep;
 };
