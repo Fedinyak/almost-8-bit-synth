@@ -5,7 +5,7 @@ import {
   decreaseOctave,
   increaseOctave,
   setActiveNote,
-} from '../../../../store/noteSlice.js';
+} from '../../../../store/slices/noteSlice.js';
 // import playSound from "../../utils/playSound";
 import { synthEnginesRegistry } from '../../../../audio/timeline/sync/visualizerState.js';
 import noteAndKeyMap from '../../../../constants/noteAndKeyMap.js';

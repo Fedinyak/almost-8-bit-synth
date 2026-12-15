@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import DrumGrid from './sequencer/drums/DrumGrid';
 import SynthGrid from './sequencer/synths/SynthGrid';
 import WorkspaceInstrumentTabs from './ui/WorkspaceInstrumentTabs';
-import { setActiveTabByIndex } from '../store/playerSlice';
+import { setActiveTabByIndex } from '../store/slices/playerSlice';
 import { useEngineInitialization } from '../hooks/useEngineInitialization';
 import PatternList from './transport/PatternList';
 import SequencerControlPanel from './transport/SequencerControlPanel';

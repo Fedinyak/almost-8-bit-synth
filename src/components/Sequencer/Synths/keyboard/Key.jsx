@@ -1,6 +1,6 @@
 import cn from 'classnames';
 import { useDispatch } from 'react-redux';
-import { setActiveNote } from '../../../../store/noteSlice';
+import { setActiveNote } from '../../../../store/slices/noteSlice';
 import getNote from '../../../../utils/getNote';
 import noteAndKeyMap from '../../../../constants/noteAndKeyMap';
 

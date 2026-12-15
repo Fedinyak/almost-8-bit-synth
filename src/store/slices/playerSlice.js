@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
-import { SYNTH_LIST } from '../constants/constants';
-import { PLAYBACK_STATES } from '../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { SYNTH_LIST } from '../../constants/constants';
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
 import {
   canIncrementPatternCount,
   canDecrementPatternCount,
@@ -9,7 +9,7 @@ import {
   isPlayingSamePendingPattern,
   decrementPatternCountAndBounds,
   handleRemoveLastPatternRequest,
-} from './playerPatternActions';
+} from '../actions/playerPatternActions';
 
 const DRUMS_TAB_ID = 'drums';
 

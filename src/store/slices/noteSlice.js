@@ -4,7 +4,7 @@ import {
   MAX_OCTAVE,
   DEFAULT_OCTAVE,
   OCTAVE_STEP,
-} from '../constants/constants';
+} from '../../constants/constants';
 
 const canDecreaseOctave = (currentOctave) => currentOctave > MIN_OCTAVE;
 const canIncreaseOctave = (currentOctave) => currentOctave < MAX_OCTAVE;

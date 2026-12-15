@@ -1,5 +1,5 @@
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
-import { PLAYBACK_STATES } from '../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
 
 const isStoppedState = (playState) => playState === PLAYBACK_STATES.STOP;
 const isPausedState = (playState) => playState === PLAYBACK_STATES.PAUSE;

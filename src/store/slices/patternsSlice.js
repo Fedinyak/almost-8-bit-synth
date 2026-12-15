@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import {
   INITIAL_SYNTH_DATA,
   INITIAL_DRUM_KIT_LIST,
@@ -7,13 +7,13 @@ import {
   DEFAULT_SYNTH_NOTE_DURATION,
   DRUM_STEP_OFF,
   DRUM_STEP_ON,
-} from '../constants/defaultPatternsConfig';
+} from '../../constants/defaultPatternsConfig';
 import {
   hasItems,
   isPatternDirty,
   createEmptyPattern,
   clonePatternAt,
-} from './patternHelpers';
+} from '../utils/patternHelpers';
 
 const LAST_ELEMENT_OFFSET = -1;
 const ARRAY_START_INDEX = 0;

@@ -1,8 +1,8 @@
 // components/PatternList/PatternControls.js
 import React from 'react';
 import { useDispatch } from 'react-redux';
-import { incrementPatternCount } from '../../store/playerSlice';
-import { addPatternData } from '../../store/patternsSlice';
+import { incrementPatternCount } from '../../store/slices/playerSlice';
+import { addPatternData } from '../../store/slices/patternsSlice';
 import { executeRemoveLastPatternRequest } from '../../audio/bridge/audioPlaybackActions';
 
 export const PatternControls = () => {

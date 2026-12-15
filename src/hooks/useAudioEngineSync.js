@@ -5,7 +5,7 @@ import {
   selectDrumsData,
   selectSynthSoundSettings,
   selectBpm,
-} from '../store/audioSyncSelectors';
+} from '../store/selectors/audioSyncSelectors';
 import {
   mountAudioGraphEngines,
   mountPlaybackTracks,

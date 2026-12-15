@@ -5,7 +5,7 @@ import { scheduler } from '../audio/timeline/scheduler';
 import {
   selectBpm,
   selectSequencerPlayState,
-} from '../store/audioSyncSelectors';
+} from '../store/selectors/audioSyncSelectors';
 
 const isBpmDefined = (bpm) => Boolean(bpm);
 

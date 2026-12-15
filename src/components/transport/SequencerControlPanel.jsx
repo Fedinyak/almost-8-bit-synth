@@ -5,7 +5,7 @@ import {
   setIsLoopingFalse,
   setIsLoopingTrue,
   setSequencerPlayState,
-} from '../../store/playerSlice';
+} from '../../store/slices/playerSlice';
 import { getNativeContext } from '../../audio/context/nativeContext';
 import { scheduler } from '../../audio/timeline/scheduler'; // Импортируем шедулер для передачи стартовой точки
 // import * as Tone from 'tone';

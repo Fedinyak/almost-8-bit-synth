@@ -9,7 +9,7 @@ import {
   setSequencerPlayState,
   setFollowModeTrue,
   setFollowModeFalse,
-} from '../../store/playerSlice';
+} from '../../store/slices/playerSlice';
 import { getPatternVisualFlags } from '../../utils/patternStatusSelectors';
 import { getNativeContext } from '../../audio/context/nativeContext';
 import { scheduler } from '../../audio/timeline/scheduler';

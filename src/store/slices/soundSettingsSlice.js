@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { DRUM_PRESETS, SYNTH_PRESETS } from '../constants/soundParamsConfig';
+import { DRUM_PRESETS, SYNTH_PRESETS } from '../../constants/soundParamsConfig';
 import {
   LFO_DEFAULT_PAN_VALUE,
   LFO_DEFAULT_ACTIVE_STATE,
@@ -7,7 +7,7 @@ import {
   LFO_DEFAULT_DEPTH_MULTIPLIER,
   LFO_DEFAULT_WAVEFORM,
   LFO_DEFAULT_TARGET_PARAM,
-} from '../constants/audioEngineConfig';
+} from '../../constants/audioEngineConfig';
 
 const preprocessedSynths = {};
 

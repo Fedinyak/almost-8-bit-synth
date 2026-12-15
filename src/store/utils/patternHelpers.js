@@ -1,8 +1,8 @@
 import {
   EMPTY_SYNTH_PATTERN_TEMPLATE,
   EMPTY_DRUM_TRACK_TEMPLATE,
-} from '../constants/sequencerConfig';
-import { DRUM_STEP_OFF } from '../constants/defaultPatternsConfig';
+} from '../../constants/sequencerConfig';
+import { DRUM_STEP_OFF } from '../../constants/defaultPatternsConfig';
 
 const EMPTY_LIST_LENGTH = 0;
 

@@ -1,11 +1,11 @@
-import { backupAndDropPatternData } from '../../store/patternsSlice';
+import { backupAndDropPatternData } from '../../store/slices/patternsSlice';
 import {
   clearPendingPattern,
   setCurrentPlayPatternIndex,
   setCurrentStep,
   decrementPatternCountSync,
   clearPendingDeleteLastPattern,
-} from '../../store/playerSlice';
+} from '../../store/slices/playerSlice';
 import { STEPS_IN_MEASURE } from '../../constants/constants';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import { scheduleFrame } from './draw';

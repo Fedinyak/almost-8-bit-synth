@@ -1,6 +1,6 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
-import { updateSynthParam } from '../../store/soundSettingsSlice';
+import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import { TEXT_PARAM_DICTIONARIES } from '../../constants/soundParamsConfig';
 import { synthEnginesRegistry } from '../../audio/timeline/sync/visualizerState';
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/synthParameterPipeline';
