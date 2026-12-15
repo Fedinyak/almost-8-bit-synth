@@ -8,7 +8,7 @@ import {
   WAVEFORM_SQUARE,
   SYNTH_DEFAULT_FILTER_Q_VALUE,
   SYNTH_DEFAULT_PLAYBACK_DURATION_SEC,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 import { isValidAdsrParam } from './synthValidators';
 
@@ -20,16 +20,16 @@ export {
   ZERO_AUDIO_AMPLITUDE,
   DEFAULT_PORTAMENTO_SEC,
   DEFAULT_FILTER_ENV_OCTAVES,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 export {
   extractNativeAudioContext,
   ensureAudioContextIsActive,
   calculateTimelineTimes,
   dbToLinearGain,
-} from '../../utils/math/audioMathUtils';
+} from '../../../utils/math/audioMathUtils';
 
-export { updateHardwareVolume } from './audioNodeLifecycle';
+export { updateHardwareVolume } from '../shared/audioNodeLifecycle';
 
 export {
   isNumberValue,

@@ -2,8 +2,8 @@ import {
   DRUM_EFFECTS_CHAIN,
   EFFECT_DEVICES,
   SYNTH_PRESETS,
-} from '../../constants/soundParamsConfig';
-import { wrapInstrumentWithEffects } from '../graph/effects/effectsRack';
+} from '../../../constants/soundParamsConfig';
+import { wrapInstrumentWithEffects } from '../../graph/effects/effectsRack';
 import { createNativeMonoSynthAdapter } from './synthSynthCore';
 import {
   injectSynthMethodsToRackFacade,

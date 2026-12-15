@@ -1,6 +1,6 @@
 import { executeHardwareDisconnect } from './drumEngineModel';
 import { canDisconnectFromHardware } from './drumHardware';
-import { createRackRoutingMethods } from './rackRoutingFacade';
+import { createRackRoutingMethods } from '../shared/rackRoutingFacade';
 
 /**
  * Проксирует методы управления звуком с внутреннего синтезатора на уровень рэка эффектов

@@ -2,7 +2,7 @@ import {
   AUDIO_DEFAULT_ATTACK,
   AUDIO_DEFAULT_DECAY,
   AUDIO_DEFAULT_RELEASE,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import {
   createInitialDrumState,
   isValidVolumeNumber,
@@ -15,7 +15,7 @@ import {
   calculateTimelineTimes,
   createDrumSignalChain,
   applyGainEnvelope,
-} from '../dsp/drumHardware';
+} from './drumHardware';
 import {
   updateHardwareDrumVolume,
   dispatchDrumSynthesis,

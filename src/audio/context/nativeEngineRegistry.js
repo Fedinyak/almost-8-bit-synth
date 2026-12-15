@@ -1,5 +1,5 @@
-import createSynth from '../dsp/synthEngine';
-import createDrums from '../dsp/drumEngine';
+import createSynth from '../dsp/synth/synthEngine';
+import createDrums from '../dsp/drums/drumEngine';
 import { SYNTH_LIST } from '../../constants/constants';
 import { buildVirtualHardwareRegistry } from '../graph/effects/effectsRackStubs';
 

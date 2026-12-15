@@ -2,7 +2,7 @@ import {
   EPSILON_GAIN_FLOOR,
   DECLICK_SAFETY_GAP_SEC,
   ENVELOPE_STATE_KEYS,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 const hasCustomEnvelopeSettings = (state) => Boolean(state);
 

@@ -3,8 +3,8 @@ import {
   DRUM_EFFECTS_CHAIN,
   EFFECT_DEVICES,
   DRUM_TYPE_MAP,
-} from '../../constants/soundParamsConfig';
-import { wrapInstrumentWithEffects } from '../graph/effects/effectsRack';
+} from '../../../constants/soundParamsConfig';
+import { wrapInstrumentWithEffects } from '../../graph/effects/effectsRack';
 import { hasDisposeMethod } from './drumEngineModel';
 import {
   injectSynthMethodsToRackFacade,

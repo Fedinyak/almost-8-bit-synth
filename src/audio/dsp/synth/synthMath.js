@@ -11,7 +11,7 @@ import {
   NOTE_DECIMAL_RADIX,
   NOTE_NOT_FOUND_INDEX,
   CHROMATIC_SCALE_NOTES,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 const isInvalidNoteString = (noteStr) =>
   !noteStr || typeof noteStr !== 'string';

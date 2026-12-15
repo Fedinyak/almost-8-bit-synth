@@ -4,7 +4,7 @@ import {
   METHOD_NAME_SET_RELEASE,
   GETTER_METHOD_PREFIX,
   MIN_NON_NEGATIVE_PARAM_VALUE,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 export const isNumberValue = (val) => typeof val === 'number';
 

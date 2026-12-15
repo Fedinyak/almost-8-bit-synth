@@ -4,7 +4,7 @@ import {
   EFFECT_STARTED_STATE,
   BYPASS_WET_VALUE,
 } from '../../../constants/audioEngineConfig';
-import { nativeRampTo } from '../../dsp/audioGraphUtils';
+import { nativeRampTo } from '../../dsp/shared/audioGraphUtils';
 import {
   findParamConfig,
   getDictionaryAudioValue,

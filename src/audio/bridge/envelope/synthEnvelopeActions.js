@@ -4,7 +4,7 @@ import {
   AUDIO_DEFAULT_SUSTAIN,
   AUDIO_DEFAULT_RELEASE,
 } from '../../../constants/audioEngineConfig';
-import { nativeRampTo } from '../../dsp/audioGraphUtils';
+import { nativeRampTo } from '../../dsp/shared/audioGraphUtils';
 import {
   canApplyPan,
   canApplyFilterCutoff,

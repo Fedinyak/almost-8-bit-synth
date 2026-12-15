@@ -2,7 +2,7 @@ import {
   EPSILON_GAIN_FLOOR,
   DECLICK_TIME_CONSTANT_SEC,
   ABSOLUTE_SILENCE_DELAY_SEC,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import { ZERO_AUDIO_AMPLITUDE, dbToLinearGain } from './synthHardware';
 import {
   calculateSafeGain,

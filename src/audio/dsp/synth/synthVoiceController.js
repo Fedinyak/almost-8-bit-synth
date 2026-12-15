@@ -1,4 +1,4 @@
-import { DSP_SILENT_INITIAL_FREQUENCY_HZ } from '../../constants/audioEngineConfig';
+import { DSP_SILENT_INITIAL_FREQUENCY_HZ } from '../../../constants/audioEngineConfig';
 import { extractNativeAudioContext, getOscillatorType } from './synthHardware';
 import { assembleNativeSynthGraph } from './synthEngineModel';
 import {

@@ -1,4 +1,4 @@
-import { SYNTH_FACADE_ROUTING } from '../../constants/soundParamsConfig';
+import { SYNTH_FACADE_ROUTING } from '../../../constants/soundParamsConfig';
 import {
   executeHardwareDisconnect,
   executeEnvelopeAccessorsMapping,
@@ -18,8 +18,8 @@ import {
   defineProxyValueProperty,
   buildNestedProxyNode,
   executeCoreAccessorsInjection,
-} from '../../utils/system/audioFacadeMetaprogramming';
-import { createRackRoutingMethods } from './rackRoutingFacade';
+} from '../../../utils/system/audioFacadeMetaprogramming';
+import { createRackRoutingMethods } from '../shared/rackRoutingFacade';
 
 const applyBiquadFilterCutoff = (state, frequencyValue) => {
   state.nativeBiquad.frequency.setValueAtTime(

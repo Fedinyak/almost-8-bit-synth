@@ -1,4 +1,4 @@
-import { SYNTH_PARAM_STATE_MAP } from '../../constants/soundParamsConfig';
+import { SYNTH_PARAM_STATE_MAP } from '../../../constants/soundParamsConfig';
 import {
   dbToLinearGain,
   isNodeMissing,
@@ -10,7 +10,7 @@ export {
   hasDisposeMethod,
   executeHardwareDisconnect,
   updateHardwareVolume as updateHardwareSynthVolume,
-} from './audioNodeLifecycle';
+} from '../shared/audioNodeLifecycle';
 
 export {
   executeEnvelopeAccessorsMapping,

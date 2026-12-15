@@ -1,7 +1,7 @@
 import {
   ENGINE_TYPE_MONO_SYNTH,
   MIN_POSITIVE_DURATION_SEC,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import {
   DEFAULT_PLAYBACK_DURATION_SEC,
   DEFAULT_LOG_GAIN_DECIBELS,

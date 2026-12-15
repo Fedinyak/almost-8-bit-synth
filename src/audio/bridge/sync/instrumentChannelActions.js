@@ -3,7 +3,7 @@ import {
   INITIAL_PANNER_CENTER_VALUE,
   PARAM_SMOOTHING_RAMP_SEC,
 } from '../../../constants/audioEngineConfig';
-import { nativeRampTo } from '../../dsp/audioGraphUtils';
+import { nativeRampTo } from '../../dsp/shared/audioGraphUtils';
 
 const isPresent = (target) => Boolean(target);
 

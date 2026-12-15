@@ -14,7 +14,7 @@ import {
   DSP_SNARE_IDENTIFIER_SUBSTRING,
   DSP_MONO_CHANNEL_COUNT,
   DSP_PRIMARY_CHANNEL_INDEX,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 const isSnareDrum = (drumName) =>
   drumName.toLowerCase().includes(DSP_SNARE_IDENTIFIER_SUBSTRING);

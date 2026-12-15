@@ -4,8 +4,8 @@ import {
   MINIMUM_AUDIO_CHAIN_NODES,
   AUDIO_CHAIN_LOOP_OFFSET,
   PARAM_EXPONENTIAL_TIME_CONSTANT_SEC,
-} from '../../constants/audioEngineConfig';
-import { getNativeContext } from '../context/nativeContext';
+} from '../../../constants/audioEngineConfig';
+import { getNativeContext } from '../../context/nativeContext';
 
 // --- САМОДОКУМЕНТИРОВАННЫЕ ПРЕДИКАТЫ ---
 const isNodePresent = (node) => Boolean(node);

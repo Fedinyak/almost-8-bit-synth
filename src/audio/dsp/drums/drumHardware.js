@@ -2,13 +2,13 @@ import {
   dbToLinearGain,
   extractNativeAudioContext,
   ensureAudioContextIsActive,
-} from '../../utils/math/audioMathUtils';
-import { defineProxyValueProperty } from '../../utils/system/audioFacadeMetaprogramming';
+} from '../../../utils/math/audioMathUtils';
+import { defineProxyValueProperty } from '../../../utils/system/audioFacadeMetaprogramming';
 import {
   DRUM_ABSOLUTE_MIN_RAMP_TIME_SEC,
   AUDIO_DEFAULT_VOLUME,
   ZERO_AUDIO_AMPLITUDE,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 export {
   ZERO_AUDIO_AMPLITUDE,

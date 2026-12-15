@@ -1,4 +1,4 @@
-import { dbToLinearGain } from '../../utils/math/audioMathUtils';
+import { dbToLinearGain } from '../../../utils/math/audioMathUtils';
 
 const hasActiveAudioOutput = (outputNode, ctx) => Boolean(outputNode && ctx);
 

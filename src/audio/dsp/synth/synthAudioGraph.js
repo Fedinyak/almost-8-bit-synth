@@ -3,7 +3,7 @@ import {
   DSP_PITCH_SMOOTHING_DURATION_SEC,
   DSP_IMMEDIATE_START_TIME_SEC,
   AUDIO_CONTEXT_RUNNING_STATE,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import { getOscillatorType } from './synthHardware';
 
 // --- СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ НИЗКОГО УРОВНЯ ---
