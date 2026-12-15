@@ -3,7 +3,7 @@ import { scheduler } from '../scheduler';
 import {
   playSynthNote,
   processDrumPlaybackHit,
-} from '../../bridge/audioEngineTriggers';
+} from '../../bridge/core/audioEngineTriggers';
 
 const isTrackAlreadyCreated = (track) => Boolean(track);
 const hasActiveEngine = (engine) => Boolean(engine);

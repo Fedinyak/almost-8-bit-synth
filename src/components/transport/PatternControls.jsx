@@ -3,7 +3,7 @@ import React from 'react';
 import { useDispatch } from 'react-redux';
 import { incrementPatternCount } from '../../store/slices/playerSlice';
 import { addPatternData } from '../../store/slices/patternsSlice';
-import { executeRemoveLastPatternRequest } from '../../audio/bridge/audioPlaybackActions';
+import { executeRemoveLastPatternRequest } from '../../audio/bridge/core/audioPlaybackActions';
 
 export const PatternControls = () => {
   const dispatch = useDispatch();

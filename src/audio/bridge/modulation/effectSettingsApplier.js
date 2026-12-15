@@ -1,14 +1,14 @@
 import {
   WET_PARAM_KEY,
   BYPASS_WET_VALUE,
-} from '../../constants/audioEngineConfig';
-import { checkBypassCondition } from '../../utils/math/audioMathUtils';
+} from '../../../constants/audioEngineConfig';
+import { checkBypassCondition } from '../../../utils/math/audioMathUtils';
 import {
   SOUND_PARAMS,
   EFFECT_DEVICES,
-} from '../../constants/soundParamsConfig';
+} from '../../../constants/soundParamsConfig';
 import { updateEffectParam, toggleNodeBypass } from './effectModulationActions';
-import { findMainWetParamName } from '../graph/effectParamRouter';
+import { findMainWetParamName } from '../../graph/effectParamRouter';
 
 const DEFAULT_PARAM_VALUE = 0;
 

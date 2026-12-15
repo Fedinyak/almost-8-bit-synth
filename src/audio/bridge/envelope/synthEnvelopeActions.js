@@ -3,8 +3,8 @@ import {
   AUDIO_DEFAULT_DECAY,
   AUDIO_DEFAULT_SUSTAIN,
   AUDIO_DEFAULT_RELEASE,
-} from '../../constants/audioEngineConfig';
-import { nativeRampTo } from '../dsp/audioGraphUtils';
+} from '../../../constants/audioEngineConfig';
+import { nativeRampTo } from '../../dsp/audioGraphUtils';
 import {
   canApplyPan,
   canApplyFilterCutoff,

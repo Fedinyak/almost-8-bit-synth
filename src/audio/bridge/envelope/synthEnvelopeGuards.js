@@ -1,4 +1,4 @@
-import { METAL_SYNTH_TYPE } from '../../constants/audioEngineConfig';
+import { METAL_SYNTH_TYPE } from '../../../constants/audioEngineConfig';
 
 const isSettingDefined = (value) => value !== undefined;
 const hasPresentTarget = (target) => Boolean(target);

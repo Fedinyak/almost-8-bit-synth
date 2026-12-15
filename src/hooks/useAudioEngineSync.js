@@ -10,11 +10,11 @@ import {
   mountAudioGraphEngines,
   mountPlaybackTracks,
   unmountAudioResources,
-} from '../audio/bridge/audioLifecycleMountActions';
+} from '../audio/bridge/core/audioLifecycleMountActions';
 import {
   syncTrackMatrices,
   flushSoundSettingsToEngines,
-} from '../audio/bridge/audioStateSyncActions';
+} from '../audio/bridge/sync/audioStateSyncActions';
 
 export const useAudioEngineSync = (
   synthEnginesRef,

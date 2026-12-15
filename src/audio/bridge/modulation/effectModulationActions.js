@@ -3,18 +3,18 @@ import {
   NATIVE_VALUE_KEY,
   EFFECT_STARTED_STATE,
   BYPASS_WET_VALUE,
-} from '../../constants/audioEngineConfig';
-import { nativeRampTo } from '../dsp/audioGraphUtils';
+} from '../../../constants/audioEngineConfig';
+import { nativeRampTo } from '../../dsp/audioGraphUtils';
 import {
   findParamConfig,
   getDictionaryAudioValue,
-} from '../graph/effectParamRouter';
+} from '../../graph/effectParamRouter';
 
 export {
   logBypassTransition,
   toggleNodeBypass,
   applyDynamicBypass,
-} from '../graph/effectBypassActions';
+} from '../../graph/effectBypassActions';
 
 const isMissing = (target) => !target;
 const isWetParam = (param) => param === WET_PARAM_KEY;

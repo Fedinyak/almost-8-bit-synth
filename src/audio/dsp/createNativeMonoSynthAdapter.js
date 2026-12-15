@@ -28,7 +28,7 @@ import {
   isMonoSynthEngine,
   isOscillatorActive,
   hasValidDuration,
-} from '../bridge/synthEnvelopeGuards';
+} from '../bridge/envelope/synthEnvelopeGuards';
 
 // Импортируем наш выделенный низкоуровневый модуль манипуляций графа
 import {

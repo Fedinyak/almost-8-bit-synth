@@ -1,8 +1,8 @@
 import {
   applyDynamicBypass,
   applySynthEnvelope,
-} from '../bridge/audioModulationActions';
-import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
+} from './audioModulationActions';
+import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
 
 // --- СИСТЕМНЫЕ МАТЕМАТИЧЕСКИЕ КОНСТАНТЫ ---
 const SMOOTHING_FACTOR = 0.15;

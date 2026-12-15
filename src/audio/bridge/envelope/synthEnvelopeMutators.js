@@ -2,7 +2,7 @@ import {
   ENVELOPE_ADSR_PROPERTIES,
   ENVELOPE_ASR_PROPERTIES,
   ENVELOPE_METAL_PROPERTIES,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import { isPropertyDifferent } from './synthEnvelopeGuards';
 
 const hasBatchSetter = (target) =>

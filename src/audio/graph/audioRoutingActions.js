@@ -1,6 +1,6 @@
 import { synthAnalysers } from '../timeline/sync/visualizerState';
 import { createAudioChannel, createAudioAnalyser } from './nativeChannels';
-import { connectSynthToMixer } from '../bridge/audioPlaybackActions';
+import { connectSynthToMixer } from '../bridge/core/audioPlaybackActions';
 import { DRUM_KIT_LIST } from '../../constants/constants';
 import {
   isMissing,

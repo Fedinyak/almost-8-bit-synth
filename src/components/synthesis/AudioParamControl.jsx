@@ -3,7 +3,7 @@ import { useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import { TEXT_PARAM_DICTIONARIES } from '../../constants/soundParamsConfig';
 import { synthEnginesRegistry } from '../../audio/timeline/sync/visualizerState';
-import { dispatchAtomicParameterCommand } from '../../audio/bridge/synthParameterPipeline';
+import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
 
 export const AudioParamControl = ({
   synthName,

@@ -1,8 +1,8 @@
-import { SYNTH_LIST, DRUM_KIT_LIST } from '../../constants/constants';
-import noteAndKeyMap from '../../constants/noteAndKeyMap';
-import { syncPatternsToAudioTracks } from './audioPlaybackActions';
-import { syncAllVolumes, syncAllPans } from './audioModulationActions';
-import { syncAllEnvelopes } from './instrumentEnvelopeActions';
+import { SYNTH_LIST, DRUM_KIT_LIST } from '../../../constants/constants';
+import noteAndKeyMap from '../../../constants/noteAndKeyMap';
+import { syncPatternsToAudioTracks } from '../core/audioPlaybackActions';
+import { syncAllVolumes, syncAllPans } from '../modulation/audioModulationActions';
+import { syncAllEnvelopes } from '../envelope/instrumentEnvelopeActions';
 
 const DRUM_NOTE_MAP = noteAndKeyMap.drumNoteMap;
 

@@ -5,7 +5,7 @@ import {
   wetParamCache,
 } from './paramCacheBuilder';
 
-export { applyEffectSettings } from '../bridge/effectSettingsApplier';
+export { applyEffectSettings } from '../bridge/modulation/effectSettingsApplier';
 
 const isNodeIdentifierMissing = (nodeKey) => !nodeKey;
 const extractNodeIdentifier = (fxNode) => fxNode?.name || fxNode?.label;

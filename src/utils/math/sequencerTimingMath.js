@@ -1,4 +1,4 @@
-import { getCurrentEngineBpm } from '../../audio/bridge/audioEngineCore';
+import { getCurrentEngineBpm } from '../../audio/bridge/core/audioEngineCore';
 import {
   calculateSecondsPerBeat,
   calculateSecondsPerMeasure,

@@ -2,13 +2,13 @@ import {
   PARAM_GROUP_ENVELOPE,
   SYNTH_ATOMIC_PARAM_KEYS,
   ENVELOPE_PARAM_TO_FACADE_FIELD_MAP,
-} from '../../constants/audioEngineConfig';
-import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
-import { synthEnginesRegistry } from '../timeline/sync/visualizerState';
+} from '../../../constants/audioEngineConfig';
+import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
+import { synthEnginesRegistry } from '../../timeline/sync/visualizerState';
 import {
   updateInstrumentVolume,
   updateInstrumentPan,
-} from './audioModulationActions';
+} from '../modulation/audioModulationActions';
 
 const isPresent = (target) => Boolean(target);
 const isVolumeParam = (paramName) =>

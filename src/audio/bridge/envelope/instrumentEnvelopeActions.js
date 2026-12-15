@@ -5,8 +5,8 @@ import {
   AUDIO_DEFAULT_RELEASE,
   DEFAULT_SYNTH_ENGINE_TYPE,
   MIXER_CACHE_PREFIX,
-} from '../../constants/audioEngineConfig';
-import { syncInstrumentGroup } from './mixerCacheSync';
+} from '../../../constants/audioEngineConfig';
+import { syncInstrumentGroup } from '../sync/mixerCacheSync';
 
 const SYNTH_ENVELOPE_CACHE_MAP = {
   attack: MIXER_CACHE_PREFIX.ENVELOPE_ATTACK,

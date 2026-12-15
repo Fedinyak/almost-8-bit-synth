@@ -2,8 +2,8 @@ import {
   AUDIO_DEFAULT_VOLUME,
   INITIAL_PANNER_CENTER_VALUE,
   PARAM_SMOOTHING_RAMP_SEC,
-} from '../../constants/audioEngineConfig';
-import { nativeRampTo } from '../dsp/audioGraphUtils';
+} from '../../../constants/audioEngineConfig';
+import { nativeRampTo } from '../../dsp/audioGraphUtils';
 
 const isPresent = (target) => Boolean(target);
 

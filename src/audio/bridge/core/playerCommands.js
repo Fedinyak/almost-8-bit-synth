@@ -1,12 +1,12 @@
 import { setEnginePosition } from './audioEngineCore';
-import { STEPS_IN_MEASURE } from '../../constants/constants';
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { backupAndDropPatternData } from '../../store/slices/patternsSlice';
+import { STEPS_IN_MEASURE } from '../../../constants/constants';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
+import { backupAndDropPatternData } from '../../../store/slices/patternsSlice';
 // Измени старый импорт из playerSlice на новый адрес из audioEngineConfig:
 import {
   PATTERN_ACTION_TYPES,
   PLAYBACK_STATES,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 import {
   setPendingPattern,
@@ -20,7 +20,7 @@ import {
   setFollowModeTrue,
   requestRemoveLastPattern,
   clearEngineControlSignals,
-} from '../../store/slices/playerSlice';
+} from '../../../store/slices/playerSlice';
 
 const isPlayState = (state) => state === PLAYBACK_STATES.START;
 const isStopState = (state) => state === PLAYBACK_STATES.STOP;

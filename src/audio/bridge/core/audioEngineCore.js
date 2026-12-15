@@ -1,14 +1,14 @@
-import { LOOKAHEAD_OFFSET_SEC } from '../../constants/constants';
-import { drumLevels } from '../timeline/sync/visualizerState';
+import { LOOKAHEAD_OFFSET_SEC } from '../../../constants/constants';
+import { drumLevels } from '../../timeline/sync/visualizerState';
 
 // Импортируем декомпозированные чистые подсистемы
-import { transport } from '../timeline/transport';
-import { scheduler } from '../timeline/scheduler';
-import { draw } from '../timeline/draw';
-import { musicalTime } from '../timeline/musicalTime';
+import { transport } from '../../timeline/transport';
+import { scheduler } from '../../timeline/scheduler';
+import { draw } from '../../timeline/draw';
+import { musicalTime } from '../../timeline/musicalTime';
 
 // Реэкспортируем конвейер сборки эффектов для фабрик синтов и драм-машины
-import { wrapInstrumentWithEffects } from '../graph/effectsRack';
+import { wrapInstrumentWithEffects } from '../../graph/effectsRack';
 
 // --- КОНСТАНТЫ ЛОКАЛЬНОГО МОДУЛЯ ---
 const TIMELINE_START_THRESHOLD_SEC = 0;

@@ -2,27 +2,27 @@ import {
   AUDIO_DEFAULT_VOLUME,
   INITIAL_PANNER_CENTER_VALUE,
   MIXER_CACHE_PREFIX,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 import {
   updateInstrumentVolume,
   updateInstrumentPan,
   applyVolumeTrack,
   applyPanTrack,
-} from './instrumentChannelActions';
-import { syncInstrumentGroup } from './mixerCacheSync';
+} from '../sync/instrumentChannelActions';
+import { syncInstrumentGroup } from '../sync/mixerCacheSync';
 
 export {
   updateInstrumentEnvelope,
   applySynthEnvelope,
-} from './synthEnvelopeActions';
+} from '../envelope/synthEnvelopeActions';
 export {
   updateEffectParam,
   logBypassTransition,
   toggleNodeBypass,
   applyDynamicBypass,
-} from '../bridge/effectModulationActions';
+} from './effectModulationActions';
 
-export { initializeAudioRouting } from '../context/audioLifecycleActions';
+export { initializeAudioRouting } from '../../context/audioLifecycleActions';
 export { updateInstrumentVolume, updateInstrumentPan };
 
 const VOLUME_CACHE_MAP = {
