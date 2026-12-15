@@ -1,6 +1,6 @@
-import { SIGNAL_MAX_AMPLITUDE } from '../../constants/audioEngineConfig';
-import { getNativeContext } from '../context/nativeContext';
-import { drumLevels } from './sync/visualizerState';
+import { SIGNAL_MAX_AMPLITUDE } from '../../../constants/audioEngineConfig';
+import { getNativeContext } from '../../context/nativeContext';
+import { drumLevels } from '../sync/visualizerState';
 
 export { startDrawingLoop, stopDrawingLoop } from './visualLoopRegistry';
 

@@ -7,7 +7,7 @@ import {
   setSequencerPlayState,
 } from '../../store/slices/playerSlice';
 import { getNativeContext } from '../../audio/context/nativeContext';
-import { scheduler } from '../../audio/timeline/scheduler'; // Импортируем шедулер для передачи стартовой точки
+import { scheduler } from '../../audio/timeline/scheduler/scheduler'; // Импортируем шедулер для передачи стартовой точки
 // import * as Tone from 'tone';
 
 const SequencerControlPanel = () => {

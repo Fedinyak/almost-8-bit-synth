@@ -1,5 +1,5 @@
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { calculateNextHardwareCoordinates } from '../../utils/math/audioMathUtils';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
+import { calculateNextHardwareCoordinates } from '../../../utils/math/audioMathUtils';
 
 let step = SEQUENCER_CONFIG.TRACK_START_POSITION;
 let pattern = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;

@@ -1,5 +1,5 @@
-import { STEPS_IN_MEASURE } from '../../constants/constants';
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { STEPS_IN_MEASURE } from '../../../constants/constants';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
 
 const LAST_STEP_INDEX =
   STEPS_IN_MEASURE - SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;

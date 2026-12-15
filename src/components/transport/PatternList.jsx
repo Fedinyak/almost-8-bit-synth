@@ -12,7 +12,7 @@ import {
 } from '../../store/slices/playerSlice';
 import { getPatternVisualFlags } from '../../utils/predicates/patternStatusSelectors';
 import { getNativeContext } from '../../audio/context/nativeContext';
-import { scheduler } from '../../audio/timeline/scheduler';
+import { scheduler } from '../../audio/timeline/scheduler/scheduler';
 import { PatternItem } from './PatternItem';
 import { PatternControls } from './PatternControls';
 // import * as Tone from 'tone';

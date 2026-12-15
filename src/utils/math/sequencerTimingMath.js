@@ -3,7 +3,7 @@ import {
   calculateSecondsPerBeat,
   calculateSecondsPerMeasure,
   calculateSecondsPerTick,
-} from '../../audio/timeline/timeMathCore';
+} from '../../audio/timeline/clock/timeMathCore';
 import {
   INFRA_DRUM_PHASE_OFFSET,
   TIME_FALLBACK_SECONDS_VALUE,

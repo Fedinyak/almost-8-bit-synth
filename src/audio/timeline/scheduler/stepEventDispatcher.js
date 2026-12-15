@@ -1,4 +1,4 @@
-import { draw } from './draw';
+import { draw } from '../playhead/draw';
 import { schedulerRegistry } from './schedulerRegistry';
 
 const canProcessAudioStep = (track) =>

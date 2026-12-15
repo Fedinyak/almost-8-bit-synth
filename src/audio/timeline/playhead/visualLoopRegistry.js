@@ -1,4 +1,4 @@
-import { scheduler } from './scheduler';
+import { scheduler } from '../scheduler/scheduler';
 
 const ID_RADIX = 36;
 const ID_SUBSTRING_START = 2;

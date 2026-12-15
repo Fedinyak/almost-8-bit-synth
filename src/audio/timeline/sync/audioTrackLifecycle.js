@@ -1,5 +1,5 @@
-import { PlaybackTrack } from '../playbackTrack';
-import { scheduler } from '../scheduler';
+import { PlaybackTrack } from '../playhead/playbackTrack';
+import { scheduler } from '../scheduler/scheduler';
 import {
   playSynthNote,
   processDrumPlaybackHit,

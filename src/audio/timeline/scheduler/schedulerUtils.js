@@ -1,14 +1,14 @@
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
 import {
   isLastStepOfPattern,
   hasPendingPattern,
   shouldDeleteLastPattern,
-} from './hardwareStatePredicates';
+} from '../sync/hardwareStatePredicates';
 import {
   scheduleLastPatternDeletion,
   schedulePendingPatternJump,
   scheduleRegularStepSync,
-} from './reduxFrameDispatcher';
+} from '../playhead/reduxFrameDispatcher';
 
 export {
   isTrackNotesEmpty,
@@ -21,7 +21,7 @@ export {
   isLastStepOfPattern,
   hasPendingPattern,
   isHardwareStateUnchanged,
-} from './hardwareStatePredicates';
+} from '../sync/hardwareStatePredicates';
 
 const readRefValue = (ref, fallbackValue = null) =>
   ref?.current ?? fallbackValue;

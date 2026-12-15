@@ -1,5 +1,5 @@
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { musicalTime } from './musicalTime';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
+import { musicalTime } from '../clock/musicalTime';
 
 export const isTrackNotesEmpty = (notes) =>
   notes.length === SEQUENCER_CONFIG.TRACK_START_POSITION;

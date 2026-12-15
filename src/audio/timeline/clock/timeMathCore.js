@@ -1,5 +1,5 @@
-import { SECONDS_IN_MINUTE, STEPS_PER_BEAT } from '../../constants/constants';
-import { BEATS_PER_MEASURE } from '../../constants/audioEngineConfig';
+import { SECONDS_IN_MINUTE, STEPS_PER_BEAT } from '../../../constants/constants';
+import { BEATS_PER_MEASURE } from '../../../constants/audioEngineConfig';
 
 export const calculateSecondsPerBeat = (bpm) => SECONDS_IN_MINUTE / bpm;
 

@@ -1,20 +1,20 @@
 import {
   PLAYBACK_STATES,
   SCHEDULER_TICK_INTERVAL_MS,
-} from '../../constants/audioEngineConfig';
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { draw } from './draw';
+} from '../../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
+import { draw } from '../playhead/draw';
 import { schedulerRegistry } from './schedulerRegistry';
 import { schedulerTimer } from './schedulerTimer';
 import { executeSchedulerTick } from './schedulerCore';
-import { resetHardwareCounters } from './hardwarePlayheadActions';
+import { resetHardwareCounters } from '../playhead/hardwarePlayheadActions';
 
 export {
   resetHardwareCounters,
   updateHardwarePatternBounds,
   updateHardwareLoopState,
   getHardwareLoopState,
-} from './hardwarePlayheadActions';
+} from '../playhead/hardwarePlayheadActions';
 
 const isStartPlaybackState = (state) => state === PLAYBACK_STATES.START;
 const isSchedulerRunning = () => schedulerTimer.isRunning();

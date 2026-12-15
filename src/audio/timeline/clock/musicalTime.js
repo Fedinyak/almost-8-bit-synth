@@ -1,4 +1,4 @@
-import { STEP_DURATION_NOTATION } from '../../constants/constants';
+import { STEP_DURATION_NOTATION } from '../../../constants/constants';
 import {
   NOTE_DECIMAL_RADIX,
   TIME_VALID_COORDINATES_COUNT,
@@ -8,15 +8,15 @@ import {
   TIME_FALLBACK_SECONDS_VALUE,
   TIME_FALLBACK_COORDINATE_VALUE,
   TIME_STRING_SPLIT_CHAR,
-} from '../../constants/audioEngineConfig';
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+} from '../../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
 import {
   calculateSecondsPerBeat,
   calculateSecondsPerTick,
   calculateSecondsPerMeasure,
   calculateExactAudioTime,
 } from './timeMathCore';
-import { advanceRepeaterLoop } from './repeaterSchedulerMath';
+import { advanceRepeaterLoop } from '../scheduler/repeaterSchedulerMath';
 
 export {
   calculateSecondsPerBeat,

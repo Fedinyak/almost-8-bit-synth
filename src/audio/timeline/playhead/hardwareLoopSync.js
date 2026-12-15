@@ -1,6 +1,6 @@
-import { updateHardwareLoopState } from './scheduler';
-import { isHardwareStateUnchanged } from './hardwareStatePredicates';
-import { writeRefValue } from '../../utils/system/refUtils';
+import { updateHardwareLoopState } from '../scheduler/scheduler';
+import { isHardwareStateUnchanged } from '../sync/hardwareStatePredicates';
+import { writeRefValue } from '../../../utils/system/refUtils';
 
 const calculateEffectiveLoopTarget = (
   isLooping,

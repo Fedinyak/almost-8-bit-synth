@@ -1,11 +1,11 @@
 import {
   SCHEDULER_LOOKAHEAD_WINDOW_SEC,
   TIME_FALLBACK_SECONDS_VALUE,
-} from '../../constants/audioEngineConfig';
-import { transport } from './transport';
-import { getNativeContext } from '../context/nativeContext';
-import { schedulerPlayhead } from './schedulerPlayhead';
-import { getStepsPerPattern } from '../../utils/math/audioMathUtils';
+} from '../../../constants/audioEngineConfig';
+import { transport } from '../clock/transport';
+import { getNativeContext } from '../../context/nativeContext';
+import { schedulerPlayhead } from '../sync/schedulerPlayhead';
+import { getStepsPerPattern } from '../../../utils/math/audioMathUtils';
 import {
   dispatchAudioStepToTracks,
   dispatchVisualStepToInterface,

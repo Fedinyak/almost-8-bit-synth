@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { transport } from '../audio/timeline/transport';
-import { scheduler } from '../audio/timeline/scheduler';
+import { transport } from '../audio/timeline/clock/transport';
+import { scheduler } from '../audio/timeline/scheduler/scheduler';
 import {
   selectBpm,
   selectSequencerPlayState,

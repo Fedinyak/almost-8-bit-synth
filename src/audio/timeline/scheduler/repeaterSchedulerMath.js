@@ -1,9 +1,9 @@
-import { STEP_DURATION_NOTATION } from '../../constants/constants';
-import { TIME_FALLBACK_SECONDS_VALUE } from '../../constants/audioEngineConfig';
+import { STEP_DURATION_NOTATION } from '../../../constants/constants';
+import { TIME_FALLBACK_SECONDS_VALUE } from '../../../constants/audioEngineConfig';
 import {
   calculateSecondsPerTick,
   calculateExactAudioTime,
-} from './timeMathCore';
+} from '../clock/timeMathCore';
 
 const isSixteenthNoteRate = (rate) => rate === STEP_DURATION_NOTATION;
 const isInvalidInterval = (interval) =>

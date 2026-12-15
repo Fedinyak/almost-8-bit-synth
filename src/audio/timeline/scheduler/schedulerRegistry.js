@@ -1,4 +1,4 @@
-import { STEP_DURATION_NOTATION } from '../../constants/constants';
+import { STEP_DURATION_NOTATION } from '../../../constants/constants';
 
 const activeTracks = new Set();
 const drawingCallbacks = new Map();

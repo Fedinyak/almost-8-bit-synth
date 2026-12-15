@@ -1,8 +1,8 @@
-import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { transport } from './transport';
-import { schedulerPlayhead } from './schedulerPlayhead';
-import { syncNextStepAudioTime } from './schedulerCore';
-import { getStepsPerPattern } from '../../utils/math/audioMathUtils';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
+import { transport } from '../clock/transport';
+import { schedulerPlayhead } from '../sync/schedulerPlayhead';
+import { syncNextStepAudioTime } from '../scheduler/schedulerCore';
+import { getStepsPerPattern } from '../../../utils/math/audioMathUtils';
 
 const calculateStepDurationSec = () => {
   const secondsPerMeasure = transport.getSecondsPerMeasure();
