@@ -3,87 +3,50 @@ import {
   isValidVolumeNumber,
   isValidDetuneNumber,
   isValidFilterQ,
-  extractNativeAudioContext,
   isSynthReadyForPlayback,
   ensureAudioContextIsActive,
   calculateTimelineTimes,
   isAudioEngineContextMissing,
   shouldUpdateActiveAudioHardware,
-  DEFAULT_PLAYBACK_DURATION_SEC,
-  SYNTH_HARDWARE_DEFAULTS,
 } from './synthHardware';
 import {
   createInitialSynthState,
   updateHardwareSynthVolume,
   updateHardwareFilterQ,
   executeFilterDisconnect,
-  assembleNativeSynthGraph,
+  executeVcaDisconnect,
 } from './synthEngineModel';
-import {
-  applyOscillatorParameters,
-  executeMonoVoiceTrigger,
-  executePolyVoiceTrigger,
-} from './synthSynthesis';
-import {
-  isMonoSynthEngine,
-  isOscillatorActive,
-  hasValidDuration,
-} from '../bridge/envelope/synthEnvelopeGuards';
-
-// Импортируем наш выделенный низкоуровневый модуль манипуляций графа
 import {
   applyInstantDetune,
   safelyStopHardwareOscillator,
-  buildMonoOscillatorTrack,
 } from './synthAudioGraph';
+import {
+  initializeNativeSynthGraph,
+  setupEternalMonoOscillator,
+  triggerMonoSynthVoice,
+  triggerPolySynthVoice,
+} from './synthVoiceController';
+import {
+  SYNTH_DEFAULTS,
+  isMonoSynthPreset,
+  hasActiveMonoOscillator,
+  canUpdateActiveMonoDetune,
+  resolvePlaybackDuration,
+} from './synthAdapterConfig';
 
-// --- САМОДОКУМЕНТИРОВАННЫЕ СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ ---
-const isHardwareActive = (isInitialized, osc) => Boolean(isInitialized && osc);
-
-const shouldUpdateMonoOscillatorDetune = (isMonoEngine, state) =>
-  Boolean(
-    isMonoEngine && isHardwareActive(state.isInitialized, state.nativeOsc),
-  );
-
-const hasActiveMonoOscillator = (isMonoEngine, state) =>
-  Boolean(isMonoEngine && isOscillatorActive(state.nativeOsc));
-
-// --- СЕЛЕКТОРЫ И ЧИСТЫЕ ВЫЧИСЛЕНИЯ ---
-const resolvePlaybackDuration = (duration) =>
-  hasValidDuration(duration) ? duration : DEFAULT_PLAYBACK_DURATION_SEC;
-
-const resolveEnvelopeTargetNode = (state) =>
-  state.envelopeNode || state.outputNode;
-
-// --- ДЕКЛАРАТИВНЫЕ СТРОИТЕЛИ ВНУТРЕННЕГО ТРАКТА ---
-const initializeNativeGraph = (state, pannerNode) => {
-  state.ctx = extractNativeAudioContext(pannerNode);
-  const nativeGraph = assembleNativeSynthGraph(state, pannerNode);
-  state.outputNode = nativeGraph.outputNode;
-  state.nativeBiquad = nativeGraph.nativeBiquad;
-  state.isInitialized = true;
-};
-
-const setupMonoOscillatorIfRequired = (state, presetConfig, isMonoEngine) => {
-  if (!isMonoEngine) return;
-
-  state.nativeOsc = buildMonoOscillatorTrack(
-    state,
-    presetConfig,
-    applyOscillatorParameters,
-  );
-  console.log('   └─> [🎯 ВЕЧНЫЙ МОНОФОНИЧЕСКИЙ ОСЦИЛЛЯТОР ИНИЦИАЛИЗИРОВАН]');
-};
-
-// --- ОСНОВНАЯ ФАБРИКА СИНТ-АДАПТЕРA ---
-
-export const createNativeMonoSynthAdapter = (presetConfig) => {
+const logSynthCreationWarning = (presetConfig) => {
   console.warn(
     `[🛠️ СИНТ СОЗДАН ЗАНОВО]: Фабрика сработала. Громкость пресета = ${presetConfig?.volume}`,
   );
+};
 
-  const state = createInitialSynthState(presetConfig, SYNTH_HARDWARE_DEFAULTS);
-  const isMonoEngine = isMonoSynthEngine(presetConfig?.engineType);
+// --- ОСНОВНАЯ ФАБРИКА АДАПТЕРА СИНТЕЗАТОРА ---
+
+export const createNativeMonoSynthAdapter = (presetConfig) => {
+  logSynthCreationWarning(presetConfig);
+
+  const state = createInitialSynthState(presetConfig, SYNTH_DEFAULTS);
+  const isMonoEngine = isMonoSynthPreset(presetConfig);
 
   const adapter = {
     presetConfig,
@@ -109,7 +72,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       if (!isValidDetuneNumber(val)) return;
       state.detuneValue = val;
 
-      if (shouldUpdateMonoOscillatorDetune(isMonoEngine, state)) {
+      if (canUpdateActiveMonoDetune(isMonoEngine, state)) {
         applyInstantDetune(state.nativeOsc, val, state.ctx.currentTime);
       }
     },
@@ -128,8 +91,12 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
 
     connectInternal(pannerNode) {
       if (isAudioEngineContextMissing(state)) {
-        initializeNativeGraph(state, pannerNode);
-        setupMonoOscillatorIfRequired(state, presetConfig, isMonoEngine);
+        initializeNativeSynthGraph(state, pannerNode);
+
+        if (isMonoEngine) {
+          setupEternalMonoOscillator(state, presetConfig);
+        }
+
         console.log('   └─> [🎯 ВНУТРЕННЯЯ НАТИВНАЯ ИНИЦИАЛИЗАЦИЯ ЗАВЕРШЕНА]');
       }
 
@@ -146,26 +113,23 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       const targetFrequency = noteToFrequency(note);
 
       if (hasActiveMonoOscillator(isMonoEngine, state)) {
-        // Направляем автоматизацию ADSR на выделенный узел огибающей ноты
-        const targetGainNode = resolveEnvelopeTargetNode(state);
-        executeMonoVoiceTrigger(
+        triggerMonoSynthVoice(
           state,
           targetFrequency,
           ctxTime,
           parsedDuration,
-          SYNTH_HARDWARE_DEFAULTS,
-          targetGainNode, // Передаем выделенный провод огибающей
+          SYNTH_DEFAULTS,
         );
         return;
       }
 
-      executePolyVoiceTrigger(
+      triggerPolySynthVoice(
         state,
+        presetConfig,
         targetFrequency,
         ctxTime,
         parsedDuration,
-        presetConfig,
-        SYNTH_HARDWARE_DEFAULTS,
+        SYNTH_DEFAULTS,
       );
     },
 
@@ -178,6 +142,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         state.nativeOsc = null;
       }
       executeFilterDisconnect(state);
+      executeVcaDisconnect(state);
     },
   };
 

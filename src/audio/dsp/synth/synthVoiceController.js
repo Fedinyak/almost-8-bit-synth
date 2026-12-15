@@ -7,10 +7,13 @@ import {
 } from './synthSynthesis';
 import { applyPitchSmoothingRamp } from './synthAudioGraph';
 
+const UNITY_ENVELOPE_DECIBELS = 0;
+
 export const initializeNativeSynthGraph = (state, pannerNode) => {
   state.ctx = extractNativeAudioContext(pannerNode);
 
   const nativeGraph = assembleNativeSynthGraph(state, pannerNode);
+  state.vcaNode = nativeGraph.vcaNode;
   state.outputNode = nativeGraph.outputNode;
   state.nativeBiquad = nativeGraph.nativeBiquad;
   state.isInitialized = true;
@@ -46,10 +49,10 @@ export const triggerMonoSynthVoice = (
 
   // Передаем пинок экспоненциальной огибающей громкости, которая сработает синхронно
   applyEnvelopeAutomations(
-    state.outputNode.gain,
+    state.vcaNode.gain,
     ctxTime,
     parsedDuration,
-    state.volumeValue,
+    UNITY_ENVELOPE_DECIBELS,
     state,
     synthDefaults,
   );
@@ -75,10 +78,10 @@ export const triggerPolySynthVoice = (
   );
 
   applyEnvelopeAutomations(
-    state.outputNode.gain,
+    state.vcaNode.gain,
     ctxTime,
     parsedDuration,
-    state.volumeValue,
+    UNITY_ENVELOPE_DECIBELS,
     state,
     synthDefaults,
   );

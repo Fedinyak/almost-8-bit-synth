@@ -4,6 +4,7 @@ import {
   isNodeMissing,
   FILTER_TYPE_LOWPASS,
   isNumberValue,
+  ZERO_AUDIO_AMPLITUDE,
 } from './synthHardware';
 
 export {
@@ -29,6 +30,13 @@ const resolveDefaultParamValue = (mapping, defaults) =>
 
 const applyBiquadResonanceQ = (state, value) => {
   state.nativeBiquad.Q.setValueAtTime(value, state.ctx.currentTime);
+};
+
+const disconnectAudioNodeSafely = (node) => {
+  if (isNodeMissing(node)) return;
+  try {
+    node.disconnect();
+  } catch (e) {}
 };
 
 // --- СБОРЩИКИ ПАРАМЕТРОВ ---
@@ -61,10 +69,11 @@ export const updateHardwareFilterQ = (state, value) => {
 };
 
 export const executeFilterDisconnect = ({ nativeBiquad }) => {
-  if (isNodeMissing(nativeBiquad)) return;
-  try {
-    nativeBiquad.disconnect();
-  } catch (e) {}
+  disconnectAudioNodeSafely(nativeBiquad);
+};
+
+export const executeVcaDisconnect = ({ vcaNode }) => {
+  disconnectAudioNodeSafely(vcaNode);
 };
 
 export const createInitialSynthState = (presetConfig, defaults) => {
@@ -80,12 +89,16 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     isInitialized: false,
     isConnectedToHardware: false,
     ctx: null,
+    vcaNode: null,
     outputNode: null,
     nativeBiquad: null,
   };
 };
 
 export const assembleNativeSynthGraph = (state, pannerNode) => {
+  const vcaNode = state.ctx.createGain();
+  vcaNode.gain.value = ZERO_AUDIO_AMPLITUDE;
+
   const outputNode = state.ctx.createGain();
   outputNode.gain.value = dbToLinearGain(state.volumeValue);
 
@@ -94,8 +107,9 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
   nativeBiquad.frequency.value = state.filterCutoffValue;
   nativeBiquad.Q.value = state.filterQValue;
 
-  nativeBiquad.connect(outputNode);
+  nativeBiquad.connect(vcaNode);
+  vcaNode.connect(outputNode);
   outputNode.connect(pannerNode);
 
-  return { outputNode, nativeBiquad };
+  return { vcaNode, outputNode, nativeBiquad };
 };
