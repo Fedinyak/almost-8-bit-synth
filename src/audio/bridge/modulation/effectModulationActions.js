@@ -8,13 +8,13 @@ import { nativeRampTo } from '../../dsp/audioGraphUtils';
 import {
   findParamConfig,
   getDictionaryAudioValue,
-} from '../../graph/effectParamRouter';
+} from '../../graph/effects/effectParamRouter';
 
 export {
   logBypassTransition,
   toggleNodeBypass,
   applyDynamicBypass,
-} from '../../graph/effectBypassActions';
+} from '../../graph/effects/effectBypassActions';
 
 const isMissing = (target) => !target;
 const isWetParam = (param) => param === WET_PARAM_KEY;

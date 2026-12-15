@@ -2,8 +2,8 @@ import {
   dbToLinearGain,
   linearGainToDb,
   isParamChangeSignificant,
-} from '../../utils/math/audioMathUtils';
-import { getNativeContext } from '../context/nativeContext';
+} from '../../../utils/math/audioMathUtils';
+import { getNativeContext } from '../../context/nativeContext';
 
 const isNodeMissing = (node) => !node;
 

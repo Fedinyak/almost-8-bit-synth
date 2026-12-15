@@ -1,13 +1,13 @@
 import { DRUM_KIT_LIST } from '../../constants/constants';
 import { audioCore } from '../context/nativeEngineRegistry';
-import { writeToRegistry } from '../graph/audioRoutingActions';
+import { writeToRegistry } from '../graph/mixer/audioRoutingActions';
 
 // Реэкспорты для сохранения работоспособности внешних импортов приложения
 export { cleanupAudioResources, stopAllAudio } from './audioCleanupActions';
 export {
   initializeAudioRouting,
   buildAndConnectInstrumentChannel,
-} from '../graph/audioRoutingActions';
+} from '../graph/mixer/audioRoutingActions';
 
 const isMissing = (target) => !target;
 const hasRefStructure = (ref) => ref && ref.current !== undefined;

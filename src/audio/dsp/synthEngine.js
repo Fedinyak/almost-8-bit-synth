@@ -3,7 +3,7 @@ import {
   EFFECT_DEVICES,
   SYNTH_PRESETS,
 } from '../../constants/soundParamsConfig';
-import { wrapInstrumentWithEffects } from '../graph/effectsRack';
+import { wrapInstrumentWithEffects } from '../graph/effects/effectsRack';
 import { createNativeMonoSynthAdapter } from './synthSynthCore';
 import {
   injectSynthMethodsToRackFacade,

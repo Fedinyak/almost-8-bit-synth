@@ -1,11 +1,11 @@
-import { TEXT_PARAM_DICTIONARIES } from '../../constants/soundParamsConfig';
+import { TEXT_PARAM_DICTIONARIES } from '../../../constants/soundParamsConfig';
 import {
   buildCacheKey,
   paramConfigCache,
   wetParamCache,
 } from './paramCacheBuilder';
 
-export { applyEffectSettings } from '../bridge/modulation/effectSettingsApplier';
+export { applyEffectSettings } from '../../bridge/modulation/effectSettingsApplier';
 
 const isNodeIdentifierMissing = (nodeKey) => !nodeKey;
 const extractNodeIdentifier = (fxNode) => fxNode?.name || fxNode?.label;

@@ -1,4 +1,4 @@
-import { getNativeContext } from '../context/nativeContext';
+import { getNativeContext } from '../../context/nativeContext';
 
 const isOutputNodeMissing = (instance) => !instance || !instance.output;
 

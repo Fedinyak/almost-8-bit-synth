@@ -1,5 +1,5 @@
-import { ANALYSER_SIZE } from '../../constants/audioEngineConfig';
-import { getNativeContext } from '../context/nativeContext';
+import { ANALYSER_SIZE } from '../../../constants/audioEngineConfig';
+import { getNativeContext } from '../../context/nativeContext';
 
 export const createAudioAnalyser = () => {
   const ctx = getNativeContext();

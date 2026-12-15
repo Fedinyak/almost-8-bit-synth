@@ -1,7 +1,7 @@
 import createSynth from '../dsp/synthEngine';
 import createDrums from '../dsp/drumEngine';
 import { SYNTH_LIST } from '../../constants/constants';
-import { buildVirtualHardwareRegistry } from '../graph/effectsRackStubs';
+import { buildVirtualHardwareRegistry } from '../graph/effects/effectsRackStubs';
 
 // --- ВНУТРЕННЕЕ ИЗОЛИРОВАННОЕ СОСТОЯНИЕ МОДУЛЯ ---
 let synthsRegistry = {};

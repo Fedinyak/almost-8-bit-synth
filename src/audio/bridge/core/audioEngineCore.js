@@ -8,7 +8,7 @@ import { draw } from '../../timeline/draw';
 import { musicalTime } from '../../timeline/musicalTime';
 
 // Реэкспортируем конвейер сборки эффектов для фабрик синтов и драм-машины
-import { wrapInstrumentWithEffects } from '../../graph/effectsRack';
+import { wrapInstrumentWithEffects } from '../../graph/effects/effectsRack';
 
 // --- КОНСТАНТЫ ЛОКАЛЬНОГО МОДУЛЯ ---
 const TIMELINE_START_THRESHOLD_SEC = 0;

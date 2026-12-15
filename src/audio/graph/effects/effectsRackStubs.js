@@ -1,10 +1,10 @@
-import { EFFECT_DEVICES } from '../../constants/soundParamsConfig';
+import { EFFECT_DEVICES } from '../../../constants/soundParamsConfig';
 import {
   ZERO_AUDIO_AMPLITUDE,
   LFO_DEFAULT_RATE_HZ,
   SIGNAL_MAX_AMPLITUDE,
   BYPASS_WET_VALUE,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 const INITIAL_LOOP_INDEX = 0;
 

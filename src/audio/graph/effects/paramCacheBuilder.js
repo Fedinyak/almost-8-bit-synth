@@ -1,5 +1,5 @@
-import { WET_PARAM_KEY } from '../../constants/audioEngineConfig';
-import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
+import { WET_PARAM_KEY } from '../../../constants/audioEngineConfig';
+import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
 
 const hasHardwareNodeKey = (config) => Boolean(config && config.nodeKey);
 const hasCustomLabel = (config) => Boolean(config && config.label);

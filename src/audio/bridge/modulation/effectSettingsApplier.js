@@ -8,7 +8,7 @@ import {
   EFFECT_DEVICES,
 } from '../../../constants/soundParamsConfig';
 import { updateEffectParam, toggleNodeBypass } from './effectModulationActions';
-import { findMainWetParamName } from '../../graph/effectParamRouter';
+import { findMainWetParamName } from '../../graph/effects/effectParamRouter';
 
 const DEFAULT_PARAM_VALUE = 0;
 

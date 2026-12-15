@@ -4,7 +4,7 @@ import {
   EFFECT_DEVICES,
   DRUM_TYPE_MAP,
 } from '../../constants/soundParamsConfig';
-import { wrapInstrumentWithEffects } from '../graph/effectsRack';
+import { wrapInstrumentWithEffects } from '../graph/effects/effectsRack';
 import { hasDisposeMethod } from './drumEngineModel';
 import {
   injectSynthMethodsToRackFacade,

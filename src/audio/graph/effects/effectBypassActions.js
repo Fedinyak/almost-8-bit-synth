@@ -1,6 +1,6 @@
-import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
+import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
 import { applyEffectSettings } from './effectParamRouter';
-import { isPropertyDifferent, updateNodeProperty } from './nodePropertyUtils';
+import { isPropertyDifferent, updateNodeProperty } from '../nodes/nodePropertyUtils';
 
 const DEFAULT_PARAM_VALUE = 0;
 const BYPASS_PROPERTY_KEY = 'bypassed';

@@ -2,7 +2,7 @@ import {
   SIGNAL_MAX_AMPLITUDE,
   INITIAL_PANNER_CENTER_VALUE,
   AUDIO_CHAIN_LOOP_OFFSET,
-} from '../../constants/audioEngineConfig';
+} from '../../../constants/audioEngineConfig';
 
 const isNativeNodeConnectable = (node) =>
   Boolean(node && typeof node.connect === 'function');

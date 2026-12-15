@@ -1,4 +1,4 @@
-import { getNativeContext } from '../context/nativeContext';
+import { getNativeContext } from '../../context/nativeContext';
 import {
   buildVirtualHardwareRegistry,
   buildVirtualModulationStubs,
@@ -10,7 +10,7 @@ import {
   safelyDisconnectNode,
   safelyDisposeNode,
   connectAudioChainPipeline,
-} from './nativeNodeBuilders';
+} from '../nodes/nativeNodeBuilders';
 
 const isContextMissing = (ctx) => !ctx;
 const hasInternalConnectMethod = (node) =>
