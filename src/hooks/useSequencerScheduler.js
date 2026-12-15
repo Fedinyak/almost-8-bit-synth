@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { updateHardwarePatternBounds } from '../audio/timeline/scheduler';
-import { writeRefValue } from '../utils/refUtils';
+import { writeRefValue } from '../utils/system/refUtils';
 import { useSyncedRef } from './useSyncedRef';
 import { useSequencerPlayerState } from './useSequencerPlayerState';
 import { useHardwareLoopCache } from './useHardwareLoopCache';

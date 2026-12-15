@@ -27,7 +27,7 @@ export {
   ensureAudioContextIsActive,
   calculateTimelineTimes,
   dbToLinearGain,
-} from '../../utils/audioMathUtils';
+} from '../../utils/math/audioMathUtils';
 
 export { updateHardwareVolume } from './audioNodeLifecycle';
 

@@ -15,14 +15,14 @@ export {
   calculateCurrentPlayPattern,
 } from './sequencerGridMath';
 
-export { calculateNextHardwareCoordinates } from './playheadStateMachine';
+export { calculateNextHardwareCoordinates } from '../system/playheadStateMachine';
 
 export {
   compensateLatency,
   extractNativeAudioContext,
   ensureAudioContextIsActive,
   calculateTimelineTimes,
-} from './audioContextHelpers';
+} from '../system/audioContextHelpers';
 
 export {
   microTimingOffset,

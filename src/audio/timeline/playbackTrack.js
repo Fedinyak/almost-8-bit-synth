@@ -2,7 +2,7 @@ import { TIME_FALLBACK_SECONDS_VALUE } from '../../constants/audioEngineConfig';
 import {
   calculateMeasureIndex,
   calculateStepIndexInMeasure,
-} from '../../utils/audioMathUtils';
+} from '../../utils/math/audioMathUtils';
 import { writeEventToMatrix, readEventFromMatrix } from './playbackTrackModel';
 
 const INITIAL_CELL_INDEX = 0;

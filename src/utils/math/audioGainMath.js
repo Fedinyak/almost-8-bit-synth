@@ -4,8 +4,8 @@ import {
   DB_CONVERSION_DIVISOR,
   ABSOLUTE_SILENCE_THRESHOLD_DB,
   LINEAR_ZERO_AMPLITUDE,
-} from '../constants/audioEngineConfig';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
+} from '../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 
 const isBelowSilenceFloor = (dbValue) =>
   dbValue <= ABSOLUTE_SILENCE_THRESHOLD_DB;

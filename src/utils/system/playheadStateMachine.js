@@ -1,5 +1,5 @@
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
-import { getStepsPerPattern } from './sequencerGridMath';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { getStepsPerPattern } from '../math/sequencerGridMath';
 
 const isLastStepOfPattern = (stepIndex) =>
   stepIndex ===

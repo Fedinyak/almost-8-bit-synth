@@ -1,17 +1,17 @@
-import { getCurrentEngineBpm } from '../audio/bridge/audioEngineCore';
+import { getCurrentEngineBpm } from '../../audio/bridge/audioEngineCore';
 import {
   calculateSecondsPerBeat,
   calculateSecondsPerMeasure,
   calculateSecondsPerTick,
-} from '../audio/timeline/timeMathCore';
+} from '../../audio/timeline/timeMathCore';
 import {
   INFRA_DRUM_PHASE_OFFSET,
   TIME_FALLBACK_SECONDS_VALUE,
-} from '../constants/audioEngineConfig';
+} from '../../constants/audioEngineConfig';
 import {
   parseTrackerCoordinates,
   isParsedCoordinatesMissing,
-} from './trackerTimeParser';
+} from '../music/trackerTimeParser';
 
 const isTimeString = (value) => typeof value === 'string';
 const resolveActiveBpm = (bpm) => bpm || getCurrentEngineBpm();

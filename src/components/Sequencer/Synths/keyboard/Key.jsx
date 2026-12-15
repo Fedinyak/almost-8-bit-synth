@@ -1,7 +1,7 @@
 import cn from 'classnames';
 import { useDispatch } from 'react-redux';
 import { setActiveNote } from '../../../../store/slices/noteSlice';
-import getNote from '../../../../utils/getNote';
+import getNote from '../../../../utils/music/getNote';
 import noteAndKeyMap from '../../../../constants/noteAndKeyMap';
 
 const Key = ({ keyboardLetter, octave, activeNote }) => {

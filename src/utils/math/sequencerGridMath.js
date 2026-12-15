@@ -1,9 +1,9 @@
-import { STEPS_PER_BEAT, STEPS_IN_MEASURE } from '../constants/constants';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
+import { STEPS_PER_BEAT, STEPS_IN_MEASURE } from '../../constants/constants';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import {
   parseTrackerCoordinates,
   isParsedCoordinatesMissing,
-} from './trackerTimeParser';
+} from '../music/trackerTimeParser';
 
 export const getStepsPerPattern = () =>
   SEQUENCER_CONFIG.SEQUENCER_STEP || STEPS_IN_MEASURE;

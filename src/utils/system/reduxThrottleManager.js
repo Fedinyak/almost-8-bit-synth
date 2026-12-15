@@ -1,4 +1,4 @@
-import { REDUX_DISPATCH_THROTTLE_MS } from '../constants/constants';
+import { REDUX_DISPATCH_THROTTLE_MS } from '../../constants/constants';
 
 const activeTimers = new Map();
 const lastPendingValues = new Map();

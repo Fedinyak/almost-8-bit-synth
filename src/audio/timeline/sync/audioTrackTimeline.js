@@ -2,7 +2,7 @@ import { INFRA_DRUM_PHASE_OFFSET } from '../../../constants/audioEngineConfig';
 import {
   calculateMeasureIndex,
   calculateStepIndexInMeasure,
-} from '../../../utils/audioMathUtils';
+} from '../../../utils/math/audioMathUtils';
 
 const isMeasureSlotMissing = (patternsMap, measureIndex) =>
   !patternsMap[measureIndex];

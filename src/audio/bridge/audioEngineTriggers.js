@@ -1,5 +1,5 @@
 import { triggerDrumVisualLevel } from '../bridge/audioEngineCore';
-import { compensateLatency } from '../../utils/audioMathUtils';
+import { compensateLatency } from '../../utils/math/audioMathUtils';
 
 const isSynthInvalid = (synth) => !synth || !synth.instrument;
 const isDrumMissing = (engine, instrumentName) =>

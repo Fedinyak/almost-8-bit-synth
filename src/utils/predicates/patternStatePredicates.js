@@ -1,5 +1,5 @@
-import { PLAYBACK_STATES } from '../constants/audioEngineConfig';
-import { SEQUENCER_CONFIG } from '../constants/sequencerConfig';
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 
 const isFirstPatternIndex = (index) =>
   index === SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;

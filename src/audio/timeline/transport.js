@@ -1,6 +1,6 @@
 import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
-import { getStepsPerPattern } from '../../utils/audioMathUtils';
+import { getStepsPerPattern } from '../../utils/math/audioMathUtils';
 import { calculateSecondsPerTick } from './timeMathCore';
 
 const MIN_VALID_BPM = 0;

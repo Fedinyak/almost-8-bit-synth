@@ -1,8 +1,8 @@
-import { getNativeContext } from '../audio/context/nativeContext';
+import { getNativeContext } from '../../audio/context/nativeContext';
 import {
   INFRA_SCHEDULING_LOOKAHEAD_SEC,
   CONTEXT_SUSPENDED_STATE,
-} from '../constants/audioEngineConfig';
+} from '../../constants/audioEngineConfig';
 
 const isContextSuspended = (ctx) =>
   Boolean(ctx && ctx.state === CONTEXT_SUSPENDED_STATE);

@@ -1,4 +1,4 @@
-import { parseSynthTimeToAbsoluteTick } from '../../../utils/audioMathUtils';
+import { parseSynthTimeToAbsoluteTick } from '../../../utils/math/audioMathUtils';
 import { appendNoteToTimeline } from './audioTrackTimeline';
 
 const INITIAL_LOOP_INDEX = 0;

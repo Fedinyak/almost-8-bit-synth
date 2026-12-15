@@ -10,7 +10,7 @@ import {
   setFollowModeTrue,
   setFollowModeFalse,
 } from '../../store/slices/playerSlice';
-import { getPatternVisualFlags } from '../../utils/patternStatusSelectors';
+import { getPatternVisualFlags } from '../../utils/predicates/patternStatusSelectors';
 import { getNativeContext } from '../../audio/context/nativeContext';
 import { scheduler } from '../../audio/timeline/scheduler';
 import { PatternItem } from './PatternItem';

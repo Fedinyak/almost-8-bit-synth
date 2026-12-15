@@ -6,7 +6,7 @@ import {
   TIME_SIXTEENTHS_INDEX,
   TIME_FALLBACK_COORDINATE_VALUE,
   TIME_STRING_SPLIT_CHAR,
-} from '../constants/audioEngineConfig';
+} from '../../constants/audioEngineConfig';
 
 export const isParsedCoordinatesMissing = (coordinates) => coordinates === null;
 

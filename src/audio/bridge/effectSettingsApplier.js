@@ -2,7 +2,7 @@ import {
   WET_PARAM_KEY,
   BYPASS_WET_VALUE,
 } from '../../constants/audioEngineConfig';
-import { checkBypassCondition } from '../../utils/audioMathUtils';
+import { checkBypassCondition } from '../../utils/math/audioMathUtils';
 import {
   SOUND_PARAMS,
   EFFECT_DEVICES,

@@ -18,7 +18,7 @@ import {
   defineProxyValueProperty,
   buildNestedProxyNode,
   executeCoreAccessorsInjection,
-} from '../../utils/audioFacadeMetaprogramming';
+} from '../../utils/system/audioFacadeMetaprogramming';
 import { createRackRoutingMethods } from './rackRoutingFacade';
 
 const applyBiquadFilterCutoff = (state, frequencyValue) => {

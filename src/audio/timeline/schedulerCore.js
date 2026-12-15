@@ -5,7 +5,7 @@ import {
 import { transport } from './transport';
 import { getNativeContext } from '../context/nativeContext';
 import { schedulerPlayhead } from './schedulerPlayhead';
-import { getStepsPerPattern } from '../../utils/audioMathUtils';
+import { getStepsPerPattern } from '../../utils/math/audioMathUtils';
 import {
   dispatchAudioStepToTracks,
   dispatchVisualStepToInterface,

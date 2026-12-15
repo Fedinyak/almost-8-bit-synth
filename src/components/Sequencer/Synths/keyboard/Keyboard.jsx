@@ -9,7 +9,7 @@ import {
 // import playSound from "../../utils/playSound";
 import { synthEnginesRegistry } from '../../../../audio/timeline/sync/visualizerState.js';
 import noteAndKeyMap from '../../../../constants/noteAndKeyMap.js';
-import getNote from '../../../../utils/getNote.js';
+import getNote from '../../../../utils/music/getNote.js';
 import Key from './Key.jsx';
 
 const OctaveSelector = () => {

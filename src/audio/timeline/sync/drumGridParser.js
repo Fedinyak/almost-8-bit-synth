@@ -1,4 +1,4 @@
-import { getStepsPerPattern } from '../../../utils/audioMathUtils';
+import { getStepsPerPattern } from '../../../utils/math/audioMathUtils';
 import {
   calculateAbsoluteStepTick,
   calculateDrumPhaseOffset,
