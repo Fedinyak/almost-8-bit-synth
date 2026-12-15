@@ -44,13 +44,15 @@ export const calculateAdsrTimeline = (ctxTime, durationSeconds, config) => {
   const newAttackStartTime = ctxTime + DECLICK_SAFETY_GAP_SEC;
   const attackEndTime = newAttackStartTime + config.attack;
   const decayEndTime = attackEndTime + config.decay;
-  const releaseStartTime = ctxTime + durationSeconds;
+  const noteReleaseTime = ctxTime + durationSeconds;
+  const releaseStartTime = Math.max(noteReleaseTime, decayEndTime);
   const releaseEndTime = releaseStartTime + config.release;
 
   return {
     newAttackStartTime,
     attackEndTime,
     decayEndTime,
+    releaseStartTime,
     releaseEndTime,
   };
 };
