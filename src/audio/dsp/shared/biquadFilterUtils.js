@@ -10,6 +10,7 @@ const isAudioNodePresent = (node) => Boolean(node);
 const hasActiveFilterNode = (filterNode, ctx) => Boolean(filterNode && ctx);
 
 const scheduleAudioParamValue = (audioParam, value, time) => {
+  audioParam.cancelScheduledValues(time);
   audioParam.setValueAtTime(value, time);
 };
 

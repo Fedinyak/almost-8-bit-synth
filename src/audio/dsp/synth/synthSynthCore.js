@@ -117,6 +117,14 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       }
     },
 
+    getFilterEnvOctaves() {
+      return state.filterEnvOctavesValue;
+    },
+    setFilterEnvOctaves(val) {
+      if (!isValidAdsrParam(val)) return;
+      state.filterEnvOctavesValue = val;
+    },
+
     getGlide() {
       return state.portamentoTime;
     },

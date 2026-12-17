@@ -42,6 +42,7 @@ export const RANGE_MIX_WET = { min: 0.0, max: 1.0, step: 0.05 };
 export const RANGE_FILTER_HZ = { min: 20, max: 10000, step: 10 };
 export const FILTER_MIN_FREQUENCY_HZ = 20;
 export const FILTER_MAX_FREQUENCY_HZ = 10000;
+export const FILTER_ENV_MAX_SWEEP_HZ = 18000;
 
 // --- ДЕФОЛТНЫЕ ПАРАМЕТРЫ СИСТЕМЫ МОДУЛЯЦИИ LFO ---
 export const LFO_DEFAULT_PAN_VALUE = 0.0;
@@ -187,6 +188,7 @@ export const MIXER_CACHE_PREFIX = {
   FILTER_CUTOFF: 'cutoff_',
   FILTER_HIGHPASS_CUTOFF: 'hp_cutoff_',
   FILTER_Q: 'filter_q_',
+  FILTER_ENV_OCTAVES: 'filter_env_',
   GLIDE: 'glide_',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
@@ -215,6 +217,7 @@ export const SYNTH_ATOMIC_PARAM_KEYS = Object.freeze({
   FILTER_CUTOFF: 'filterLowpassCutoff',
   FILTER_HIGHPASS_CUTOFF: 'filterHighpassCutoff',
   FILTER_Q: 'filterQ',
+  FILTER_ENV_OCTAVES: 'filterEnvOctaves',
   GLIDE: 'synthGlide',
 });
 
@@ -370,5 +373,12 @@ export const CHANNEL_PARAM_ROUTES = Object.freeze([
     defaultValue: DEFAULT_PORTAMENTO_SEC,
     bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
     setterName: 'setGlide',
+  }),
+  Object.freeze({
+    paramKey: 'filterEnvOctaves',
+    cachePrefix: MIXER_CACHE_PREFIX.FILTER_ENV_OCTAVES,
+    defaultValue: DEFAULT_FILTER_ENV_OCTAVES,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setFilterEnvOctaves',
   }),
 ]);

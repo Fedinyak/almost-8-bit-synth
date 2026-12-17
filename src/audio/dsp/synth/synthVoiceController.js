@@ -4,6 +4,7 @@ import { assembleNativeSynthGraph } from './synthEngineModel';
 import {
   applyOscillatorParameters,
   applyEnvelopeAutomations,
+  applyFilterEnvelopeAutomations,
 } from './synthSynthesis';
 import { applyPitchSmoothingRamp } from './synthAudioGraph';
 
@@ -50,6 +51,15 @@ export const triggerMonoSynthVoice = (
     targetFrequency,
     ctxTime,
     state.portamentoTime,
+  );
+
+  // Запускаем огибающую среза фильтра (если ENV MOD > 0)
+  applyFilterEnvelopeAutomations(
+    state.nativeBiquad,
+    ctxTime,
+    parsedDuration,
+    state,
+    synthDefaults,
   );
 
   // Передаем пинок экспоненциальной огибающей громкости, которая сработает синхронно

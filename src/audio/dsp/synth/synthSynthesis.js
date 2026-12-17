@@ -1,7 +1,12 @@
 import {
   EPSILON_GAIN_FLOOR,
   ABSOLUTE_SILENCE_DELAY_SEC,
+  EQUAL_TEMPERAMENT_RATIO_BASE,
+  FILTER_MIN_FREQUENCY_HZ,
+  FILTER_ENV_MAX_SWEEP_HZ,
+  DEFAULT_FILTER_ENV_OCTAVES,
 } from '../../../constants/audioEngineConfig';
+import { mapLinearSliderToLogFrequency } from '../../../utils/math/audioMathUtils';
 import { ZERO_AUDIO_AMPLITUDE, dbToLinearGain } from './synthHardware';
 import {
   calculateSafeGain,
@@ -18,6 +23,14 @@ const isValidAudioParam = (param) =>
 
 const supportsCancelAndHold = (param) =>
   Boolean(param && typeof param.cancelAndHoldAtTime === 'function');
+
+const hasActiveFilterEnvelope = (filterNode, octaves) =>
+  Boolean(
+    filterNode &&
+    isValidAudioParam(filterNode.frequency) &&
+    typeof octaves === 'number' &&
+    octaves > DEFAULT_FILTER_ENV_OCTAVES,
+  );
 
 // --- ОБЁРТКИ НАД МЕТОДАМИ AUDIO PARAM ---
 const resetAudioSchedule = (param, startTime) => {
@@ -39,6 +52,17 @@ const applyLinearRamp = (param, value, time) => {
 const applyExponentialRamp = (param, value, time) => {
   param.exponentialRampToValueAtTime(value, time);
 };
+
+const clampFilterSweepFrequency = (frequencyHz) =>
+  Math.min(
+    FILTER_ENV_MAX_SWEEP_HZ,
+    Math.max(FILTER_MIN_FREQUENCY_HZ, frequencyHz),
+  );
+
+const calculateOctaveShiftedFrequency = (baseFrequency, octaves) =>
+  clampFilterSweepFrequency(
+    baseFrequency * Math.pow(EQUAL_TEMPERAMENT_RATIO_BASE, octaves),
+  );
 
 // --- ОСНОВНАЯ ЛОГИКА АВТОМАТИЗАЦИИ ---
 
@@ -141,4 +165,43 @@ export const applyEnvelopeAutomations = (
       targetGain,
     );
   }
+};
+
+export const applyFilterEnvelopeAutomations = (
+  filterNode,
+  ctxTime,
+  durationSeconds,
+  state,
+  defaults,
+) => {
+  const octaves =
+    state?.filterEnvOctavesValue ?? defaults.DEFAULT_FILTER_ENV_OCTAVES;
+
+  if (!hasActiveFilterEnvelope(filterNode, octaves)) return;
+
+  const config = getEnvelopeConfig(state, defaults);
+  const {
+    newAttackStartTime,
+    attackEndTime,
+    decayEndTime,
+    releaseStartTime,
+    releaseEndTime,
+  } = calculateAdsrTimeline(ctxTime, durationSeconds, config);
+
+  const baseFreq = clampFilterSweepFrequency(
+    mapLinearSliderToLogFrequency(state.filterCutoffValue),
+  );
+  const peakFreq = calculateOctaveShiftedFrequency(baseFreq, octaves);
+  const sustainFreq = calculateOctaveShiftedFrequency(
+    baseFreq,
+    octaves * config.sustainMultiplier,
+  );
+
+  const freqParam = filterNode.frequency;
+  resetAudioSchedule(freqParam, ctxTime);
+  applyInstantGain(freqParam, baseFreq, newAttackStartTime);
+  applyExponentialRamp(freqParam, peakFreq, attackEndTime);
+  applyExponentialRamp(freqParam, sustainFreq, decayEndTime);
+  applyInstantGain(freqParam, sustainFreq, releaseStartTime);
+  applyExponentialRamp(freqParam, baseFreq, releaseEndTime);
 };
