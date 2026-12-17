@@ -5,6 +5,7 @@ import {
   PARAM_SMOOTHING_RAMP_SEC,
   CHANNEL_PARAM_BINDING_TYPES,
   CHANNEL_PARAM_ROUTES,
+  SYNTH_ATOMIC_PARAM_KEYS,
 } from '../../../constants/audioEngineConfig';
 import { nativeRampTo } from '../../dsp/shared/audioGraphUtils';
 
@@ -36,6 +37,9 @@ const isSetterMethodBinding = (bindingType) =>
   bindingType === CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD;
 
 const resolvePannerAudioParam = (pannerNode) => pannerNode.pan || pannerNode;
+
+const findRouteByParamKey = (paramKey) =>
+  CHANNEL_PARAM_ROUTES.find((route) => route.paramKey === paramKey);
 
 export const updateInstrumentVolume = (instrument, volumeValue) => {
   if (!isPresent(instrument)) return;
@@ -71,7 +75,11 @@ export const updateInstrumentDetune = (instrument, detuneValue) => {
 };
 
 export const applyChannelParamRoute = (instance, settings, route) => {
-  if (!isPresent(instance) || !hasDefinedParam(settings, route.paramKey)) {
+  if (
+    !isPresent(route) ||
+    !isPresent(instance) ||
+    !hasDefinedParam(settings, route.paramKey)
+  ) {
     return;
   }
 
@@ -109,20 +117,19 @@ export const applyAllChannelParamRoutes = (
   }
 };
 
+const applyChannelParamByKey = (instance, settings, paramKey) => {
+  const route = findRouteByParamKey(paramKey);
+  applyChannelParamRoute(instance, settings, route);
+};
+
 export const applyVolumeTrack = (instance, settings) => {
-  if (hasAudioInstrument(instance) && hasDefinedParam(settings, 'volume')) {
-    updateInstrumentVolume(instance.instrument, settings.volume);
-  }
+  applyChannelParamByKey(instance, settings, SYNTH_ATOMIC_PARAM_KEYS.VOLUME);
 };
 
 export const applyPanTrack = (instance, settings) => {
-  if (hasPannerNode(instance) && hasDefinedParam(settings, 'pan')) {
-    updateInstrumentPan(instance.panner, settings.pan);
-  }
+  applyChannelParamByKey(instance, settings, SYNTH_ATOMIC_PARAM_KEYS.PAN);
 };
 
 export const applyDetuneTrack = (instance, settings) => {
-  if (hasAudioInstrument(instance) && hasDefinedParam(settings, 'detune')) {
-    updateInstrumentDetune(instance.instrument, settings.detune);
-  }
+  applyChannelParamByKey(instance, settings, SYNTH_ATOMIC_PARAM_KEYS.DETUNE);
 };

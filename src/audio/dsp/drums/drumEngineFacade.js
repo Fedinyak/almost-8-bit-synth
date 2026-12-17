@@ -1,3 +1,5 @@
+import { SYNTH_FACADE_ROUTING } from '../../../constants/soundParamsConfig';
+import { executeCoreAccessorsInjection } from '../../../utils/system/audioFacadeMetaprogramming';
 import { executeHardwareDisconnect } from './drumEngineModel';
 import { canDisconnectFromHardware } from './drumHardware';
 import { createRackRoutingMethods } from '../shared/rackRoutingFacade';
@@ -9,16 +11,13 @@ export const injectSynthMethodsToRackFacade = (rack, adapter) => {
   rack.drumName = adapter.drumName;
   rack.typeString = adapter.typeString;
   rack.envelope = adapter.envelope;
-  rack.getVolume = () => adapter.getVolume();
-  rack.setVolume = (val) => adapter.setVolume(val);
-  rack.getDetune = () => adapter.getDetune();
-  rack.setDetune = (val) => adapter.setDetune(val);
-  rack.getCutoff = () => adapter.getCutoff();
-  rack.setCutoff = (val) => adapter.setCutoff(val);
-  rack.getHighpassCutoff = () => adapter.getHighpassCutoff();
-  rack.setHighpassCutoff = (val) => adapter.setHighpassCutoff(val);
-  rack.getFilterQ = () => adapter.getFilterQ();
-  rack.setFilterQ = (val) => adapter.setFilterQ(val);
+
+  executeCoreAccessorsInjection(
+    rack,
+    adapter,
+    SYNTH_FACADE_ROUTING.coreAccessors,
+  );
+
   rack.triggerAttackRelease = (note, dur, time) =>
     adapter.triggerAttackRelease(note, dur, time);
 };

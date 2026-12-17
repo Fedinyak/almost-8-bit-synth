@@ -1,4 +1,7 @@
-import { CHANNEL_PARAM_ROUTES } from '../../../constants/audioEngineConfig';
+import {
+  CHANNEL_PARAM_ROUTES,
+  SYNTH_ATOMIC_PARAM_KEYS,
+} from '../../../constants/audioEngineConfig';
 import {
   updateInstrumentVolume,
   updateInstrumentPan,
@@ -33,6 +36,8 @@ const buildRouteSnapshotExtractor = (route) => (settings) => ({
 });
 
 const syncSingleChannelRoute = (syncPayload, route) => {
+  if (!route) return;
+
   const {
     synthEngines,
     drumsEngine,
@@ -64,6 +69,13 @@ const syncSingleChannelRoute = (syncPayload, route) => {
   });
 };
 
+const syncChannelParamByKey = (syncPayload, paramKey) => {
+  const targetRoute = CHANNEL_PARAM_ROUTES.find(
+    (route) => route.paramKey === paramKey,
+  );
+  syncSingleChannelRoute(syncPayload, targetRoute);
+};
+
 export const syncAllChannelParams = (
   syncPayload,
   routes = CHANNEL_PARAM_ROUTES,
@@ -76,28 +88,13 @@ export const syncAllChannelParams = (
 };
 
 export const syncAllVolumes = (syncPayload) => {
-  const volumeRoute = CHANNEL_PARAM_ROUTES.find(
-    (route) => route.paramKey === 'volume',
-  );
-  if (volumeRoute) {
-    syncSingleChannelRoute(syncPayload, volumeRoute);
-  }
+  syncChannelParamByKey(syncPayload, SYNTH_ATOMIC_PARAM_KEYS.VOLUME);
 };
 
 export const syncAllPans = (syncPayload) => {
-  const panRoute = CHANNEL_PARAM_ROUTES.find(
-    (route) => route.paramKey === 'pan',
-  );
-  if (panRoute) {
-    syncSingleChannelRoute(syncPayload, panRoute);
-  }
+  syncChannelParamByKey(syncPayload, SYNTH_ATOMIC_PARAM_KEYS.PAN);
 };
 
 export const syncAllDetunes = (syncPayload) => {
-  const detuneRoute = CHANNEL_PARAM_ROUTES.find(
-    (route) => route.paramKey === 'detune',
-  );
-  if (detuneRoute) {
-    syncSingleChannelRoute(syncPayload, detuneRoute);
-  }
+  syncChannelParamByKey(syncPayload, SYNTH_ATOMIC_PARAM_KEYS.DETUNE);
 };

@@ -25,6 +25,26 @@ const hasActiveHighpassContext = (state) =>
 const scaleDrumFilterResonanceQ = (qValue) =>
   qValue * FILTER_Q_RESONANCE_MULTIPLIER;
 
+const createConfiguredDrumBiquadFilter = (
+  ctx,
+  filterType,
+  sliderCutoffHz,
+  qValue,
+) => {
+  const filterNode = ctx.createBiquadFilter();
+  filterNode.type = filterType;
+  filterNode.frequency.value = mapLinearSliderToLogFrequency(sliderCutoffHz);
+  filterNode.Q.value = qValue;
+  return filterNode;
+};
+
+const disconnectDrumNodeSafely = (node) => {
+  if (isNodeMissing(node)) return;
+  try {
+    node.disconnect();
+  } catch (e) {}
+};
+
 export const updateHardwareDrumCutoff = (state, frequencyValue) => {
   if (hasActiveFilterContext(state)) {
     const logFrequency = mapLinearSliderToLogFrequency(frequencyValue);
@@ -61,19 +81,19 @@ export const updateHardwareDrumFilterQ = (state, qValue) => {
 export const assembleNativeDrumGraph = (state) => {
   const scaledQ = scaleDrumFilterResonanceQ(state.filterQValue);
 
-  const nativeBiquad = state.ctx.createBiquadFilter();
-  nativeBiquad.type = FILTER_TYPE_LOWPASS;
-  nativeBiquad.frequency.value = mapLinearSliderToLogFrequency(
+  const nativeBiquad = createConfiguredDrumBiquadFilter(
+    state.ctx,
+    FILTER_TYPE_LOWPASS,
     state.filterCutoffValue,
+    scaledQ,
   );
-  nativeBiquad.Q.value = scaledQ;
 
-  const nativeHighpassBiquad = state.ctx.createBiquadFilter();
-  nativeHighpassBiquad.type = FILTER_TYPE_HIGHPASS;
-  nativeHighpassBiquad.frequency.value = mapLinearSliderToLogFrequency(
+  const nativeHighpassBiquad = createConfiguredDrumBiquadFilter(
+    state.ctx,
+    FILTER_TYPE_HIGHPASS,
     state.filterHighpassCutoffValue,
+    scaledQ,
   );
-  nativeHighpassBiquad.Q.value = scaledQ;
 
   const outputNode = state.ctx.createGain();
   outputNode.gain.value = dbToLinearGain(state.volumeValue);
@@ -88,17 +108,8 @@ export const executeDrumFilterDisconnect = ({
   nativeBiquad,
   nativeHighpassBiquad,
 }) => {
-  if (!isNodeMissing(nativeBiquad)) {
-    try {
-      nativeBiquad.disconnect();
-    } catch (e) {}
-  }
-
-  if (!isNodeMissing(nativeHighpassBiquad)) {
-    try {
-      nativeHighpassBiquad.disconnect();
-    } catch (e) {}
-  }
+  disconnectDrumNodeSafely(nativeBiquad);
+  disconnectDrumNodeSafely(nativeHighpassBiquad);
 };
 
 export const dispatchDrumSynthesis = (

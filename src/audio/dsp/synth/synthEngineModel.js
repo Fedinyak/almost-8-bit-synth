@@ -38,6 +38,19 @@ const resolveDefaultParamValue = (mapping, defaults) =>
 
 const scaleFilterResonanceQ = (value) => value * FILTER_Q_RESONANCE_MULTIPLIER;
 
+const createConfiguredBiquadFilter = (
+  ctx,
+  filterType,
+  sliderCutoffHz,
+  qValue,
+) => {
+  const filterNode = ctx.createBiquadFilter();
+  filterNode.type = filterType;
+  filterNode.frequency.value = mapLinearSliderToLogFrequency(sliderCutoffHz);
+  filterNode.Q.value = qValue;
+  return filterNode;
+};
+
 const applyBiquadResonanceQ = (state, value) => {
   const scaledQ = scaleFilterResonanceQ(value);
   const currentTime = state.ctx.currentTime;
@@ -146,19 +159,19 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
   const outputNode = state.ctx.createGain();
   outputNode.gain.value = dbToLinearGain(state.volumeValue);
 
-  const nativeBiquad = state.ctx.createBiquadFilter();
-  nativeBiquad.type = FILTER_TYPE_LOWPASS;
-  nativeBiquad.frequency.value = mapLinearSliderToLogFrequency(
+  const nativeBiquad = createConfiguredBiquadFilter(
+    state.ctx,
+    FILTER_TYPE_LOWPASS,
     state.filterCutoffValue,
+    scaledQ,
   );
-  nativeBiquad.Q.value = scaledQ;
 
-  const nativeHighpassBiquad = state.ctx.createBiquadFilter();
-  nativeHighpassBiquad.type = FILTER_TYPE_HIGHPASS;
-  nativeHighpassBiquad.frequency.value = mapLinearSliderToLogFrequency(
+  const nativeHighpassBiquad = createConfiguredBiquadFilter(
+    state.ctx,
+    FILTER_TYPE_HIGHPASS,
     state.filterHighpassCutoffValue,
+    scaledQ,
   );
-  nativeHighpassBiquad.Q.value = scaledQ;
 
   nativeBiquad.connect(nativeHighpassBiquad);
   nativeHighpassBiquad.connect(vcaNode);
