@@ -8,7 +8,10 @@ import {
 } from '../../context/audioLifecycleActions';
 import { setupDrumsPlayback, setupSynthPlayback } from './audioPlaybackActions';
 import { initializeAudioRouting } from '../modulation/audioModulationActions';
-import { synthEnginesRegistry } from '../../timeline/sync/visualizerState';
+import {
+  synthEnginesRegistry,
+  drumsEngineRegistry,
+} from '../../timeline/sync/visualizerState';
 
 const DRUM_NOTE_MAP = noteAndKeyMap.drumNoteMap;
 
@@ -29,6 +32,7 @@ export const mountAudioGraphEngines = ({
   initializeSynths(SYNTH_LIST, synthEnginesRef.current);
   initializeDrums(drumsEngineRef);
   synthEnginesRegistry.current = synthEnginesRef.current;
+  drumsEngineRegistry.current = drumsEngineRef.current;
 
   initializeAudioRouting(
     SYNTH_LIST,
@@ -70,4 +74,7 @@ export const unmountAudioResources = ({
     synthAnalysersRef,
     synthChannelsRef,
   });
+
+  synthEnginesRegistry.current = null;
+  drumsEngineRegistry.current = null;
 };

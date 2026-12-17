@@ -5,7 +5,10 @@ import {
   CHANNEL_PARAM_ROUTES,
 } from '../../../constants/audioEngineConfig';
 import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
-import { synthEnginesRegistry } from '../../timeline/sync/visualizerState';
+import {
+  synthEnginesRegistry,
+  drumsEngineRegistry,
+} from '../../timeline/sync/visualizerState';
 import { applyChannelParamRoute } from '../sync/instrumentChannelActions';
 
 const isPresent = (target) => Boolean(target);
@@ -15,20 +18,22 @@ const isConfigurableEffect = (config) =>
   Boolean(config.isEffect && config.nodeKey);
 const isTextEffectParam = (config) => Boolean(config.isTextParam);
 
-const hasNativeDetuneSetter = (synthInstance) =>
-  typeof synthInstance.setDetune === 'function';
+const hasNativeDetuneSetter = (instrumentInstance) =>
+  typeof instrumentInstance.setDetune === 'function';
 
 const canApplyEffectBatchSetter = (fxNode, config) =>
   typeof fxNode.set === 'function' && Boolean(config.targetParam);
 
-const resolveSynthInstance = (synthName) =>
-  synthEnginesRegistry.current ? synthEnginesRegistry.current[synthName] : null;
+const resolveInstrumentInstance = (instrumentName) =>
+  synthEnginesRegistry.current?.[instrumentName] ??
+  drumsEngineRegistry.current?.[instrumentName] ??
+  null;
 
 const findChannelParamRoute = (paramName) =>
   CHANNEL_PARAM_ROUTES.find((route) => route.paramKey === paramName);
 
-const applyEnvelopeParamCommand = (synthInstance, paramName, value) => {
-  const envelopeState = synthInstance.instrument?.envelope;
+const applyEnvelopeParamCommand = (instrumentInstance, paramName, value) => {
+  const envelopeState = instrumentInstance.instrument?.envelope;
   if (!isPresent(envelopeState)) return;
 
   const targetField = ENVELOPE_PARAM_TO_FACADE_FIELD_MAP[paramName];
@@ -37,13 +42,13 @@ const applyEnvelopeParamCommand = (synthInstance, paramName, value) => {
     return;
   }
 
-  if (isGlideParam(paramName) && hasNativeDetuneSetter(synthInstance)) {
+  if (isGlideParam(paramName) && hasNativeDetuneSetter(instrumentInstance)) {
     // Заглушка под glide/portamento, если прокинут через coreAccessors
   }
 };
 
-const applyEffectParamCommand = (synthInstance, config, value) => {
-  const fxNode = synthInstance[config.nodeKey];
+const applyEffectParamCommand = (instrumentInstance, config, value) => {
+  const fxNode = instrumentInstance[config.nodeKey];
   if (!isPresent(fxNode)) return;
 
   // Если параметр текстовый (нотная нотация Delay), маппинг идет на уровне handleChange
@@ -57,13 +62,17 @@ const applyEffectParamCommand = (synthInstance, config, value) => {
 };
 
 export const dispatchAtomicParameterCommand = (synthName, paramName, value) => {
-  const synthInstance = resolveSynthInstance(synthName);
-  if (!isPresent(synthInstance)) return;
+  const instrumentInstance = resolveInstrumentInstance(synthName);
+  if (!isPresent(instrumentInstance)) return;
 
-  // 1. Единый реестр маршрутов канала (volume, pan, detune, filterLowpassCutoff, filterQ)
+  // 1. Единый реестр маршрутов канала (volume, pan, detune, filterLowpassCutoff, filterHighpassCutoff, filterQ)
   const channelRoute = findChannelParamRoute(paramName);
   if (isPresent(channelRoute)) {
-    applyChannelParamRoute(synthInstance, { [paramName]: value }, channelRoute);
+    applyChannelParamRoute(
+      instrumentInstance,
+      { [paramName]: value },
+      channelRoute,
+    );
     return;
   }
 
@@ -72,12 +81,12 @@ export const dispatchAtomicParameterCommand = (synthName, paramName, value) => {
 
   // 2. Обработка параметров огибающих ADSR через прокси-фасады рэка
   if (isEnvelopeGroup(config)) {
-    applyEnvelopeParamCommand(synthInstance, paramName, value);
+    applyEnvelopeParamCommand(instrumentInstance, paramName, value);
     return;
   }
 
   // 3. Обработка фильтров и динамических эффектов рэка (Saturator, Crusher, Distortion и т.д.)
   if (isConfigurableEffect(config)) {
-    applyEffectParamCommand(synthInstance, config, value);
+    applyEffectParamCommand(instrumentInstance, config, value);
   }
 };
