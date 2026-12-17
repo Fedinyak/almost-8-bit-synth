@@ -1,3 +1,7 @@
+import {
+  ZERO_AUDIO_AMPLITUDE,
+  ANALYSER_SIZE,
+} from '../../../constants/audioEngineConfig';
 import { SYNTH_PARAM_STATE_MAP } from '../../../constants/soundParamsConfig';
 import {
   buildDualBiquadFilterChain,
@@ -5,12 +9,7 @@ import {
   updateDualBiquadResonanceQ,
   disconnectDualBiquadChain,
 } from '../shared/biquadFilterUtils';
-import {
-  dbToLinearGain,
-  isNodeMissing,
-  isNumberValue,
-  ZERO_AUDIO_AMPLITUDE,
-} from './synthHardware';
+import { dbToLinearGain, isNodeMissing, isNumberValue } from './synthHardware';
 
 export {
   hasDisposeMethod,
@@ -34,6 +33,14 @@ const disconnectAudioNodeSafely = (node) => {
   if (isNodeMissing(node)) return;
   try {
     node.disconnect();
+  } catch (e) {}
+};
+
+const safelyStopConstantSource = (sourceNode) => {
+  if (isNodeMissing(sourceNode)) return;
+  try {
+    sourceNode.stop();
+    sourceNode.disconnect();
   } catch (e) {}
 };
 
@@ -80,8 +87,12 @@ export const updateHardwareFilterQ = (state, value) => {
 export const executeFilterDisconnect = ({
   nativeBiquad,
   nativeHighpassBiquad,
+  filterEnvModSource,
+  filterEnvModAnalyser,
 }) => {
   disconnectDualBiquadChain(nativeBiquad, nativeHighpassBiquad);
+  safelyStopConstantSource(filterEnvModSource);
+  disconnectAudioNodeSafely(filterEnvModAnalyser);
 };
 
 export const executeVcaDisconnect = ({ vcaNode }) => {
@@ -105,6 +116,9 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     outputNode: null,
     nativeBiquad: null,
     nativeHighpassBiquad: null,
+    filterEnvModSource: null,
+    filterEnvModAnalyser: null,
+    filterEnvModBuffer: null,
   };
 };
 
@@ -114,6 +128,16 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
 
   const outputNode = state.ctx.createGain();
   outputNode.gain.value = dbToLinearGain(state.volumeValue);
+
+  const filterEnvModSource = state.ctx.createConstantSource();
+  filterEnvModSource.offset.value = ZERO_AUDIO_AMPLITUDE;
+
+  const filterEnvModAnalyser = state.ctx.createAnalyser();
+  filterEnvModAnalyser.fftSize = ANALYSER_SIZE;
+  const filterEnvModBuffer = new Float32Array(filterEnvModAnalyser.fftSize);
+
+  filterEnvModSource.connect(filterEnvModAnalyser);
+  filterEnvModSource.start(state.ctx.currentTime);
 
   const { nativeBiquad, nativeHighpassBiquad } = buildDualBiquadFilterChain(
     state.ctx,
@@ -126,5 +150,13 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
   vcaNode.connect(outputNode);
   outputNode.connect(pannerNode);
 
-  return { vcaNode, outputNode, nativeBiquad, nativeHighpassBiquad };
+  return {
+    vcaNode,
+    outputNode,
+    nativeBiquad,
+    nativeHighpassBiquad,
+    filterEnvModSource,
+    filterEnvModAnalyser,
+    filterEnvModBuffer,
+  };
 };

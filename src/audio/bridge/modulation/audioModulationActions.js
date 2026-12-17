@@ -1,6 +1,12 @@
 import {
   CHANNEL_PARAM_ROUTES,
   SYNTH_ATOMIC_PARAM_KEYS,
+  MIXER_CACHE_PREFIX,
+  LFO_DEFAULT_ACTIVE_STATE,
+  LFO_DEFAULT_RATE_HZ,
+  LFO_DEFAULT_DEPTH_MULTIPLIER,
+  LFO_DEFAULT_WAVEFORM,
+  LFO_DEFAULT_TARGET_PARAM,
 } from '../../../constants/audioEngineConfig';
 import {
   updateInstrumentVolume,
@@ -27,7 +33,36 @@ export {
 export { initializeAudioRouting } from '../../context/audioLifecycleActions';
 export { updateInstrumentVolume, updateInstrumentPan, updateInstrumentDetune };
 
+const LFO_CACHE_MAP = {
+  lfoActive: MIXER_CACHE_PREFIX.LFO_ACTIVE,
+  lfoRate: MIXER_CACHE_PREFIX.LFO_RATE,
+  lfoDepth: MIXER_CACHE_PREFIX.LFO_DEPTH,
+  lfoWaveform: MIXER_CACHE_PREFIX.LFO_WAVEFORM,
+  lfoTarget: MIXER_CACHE_PREFIX.LFO_TARGET,
+};
+
 const isRouteMissing = (route) => !route;
+
+const hasNativeLfoController = (instance) =>
+  Boolean(
+    instance &&
+    instance.lfoController &&
+    typeof instance.lfoController.applySettings === 'function',
+  );
+
+const extractLfoSnapshot = (settings) => ({
+  lfoActive: settings?.lfoActive ?? LFO_DEFAULT_ACTIVE_STATE,
+  lfoRate: settings?.lfoRate ?? LFO_DEFAULT_RATE_HZ,
+  lfoDepth: settings?.lfoDepth ?? LFO_DEFAULT_DEPTH_MULTIPLIER,
+  lfoWaveform: settings?.lfoWaveform ?? LFO_DEFAULT_WAVEFORM,
+  lfoTarget: settings?.lfoTarget ?? LFO_DEFAULT_TARGET_PARAM,
+});
+
+const applyLfoTrack = (instance, settings) => {
+  if (hasNativeLfoController(instance)) {
+    instance.lfoController.applySettings(settings);
+  }
+};
 
 const buildRouteCacheMap = (route) => ({
   [route.paramKey]: route.cachePrefix,
@@ -87,6 +122,35 @@ export const syncAllChannelParams = (
   for (let i = 0; i < totalRoutes; i++) {
     syncSingleChannelRoute(syncPayload, routes[i]);
   }
+};
+
+export const syncAllLfos = ({
+  synthEngines,
+  drumsEngine,
+  soundSettings,
+  SYNTH_LIST,
+  DRUM_KIT_LIST,
+  cache,
+}) => {
+  const sharedConfig = {
+    soundSettings,
+    cache,
+    extractSnapshot: extractLfoSnapshot,
+    cacheKeyMap: LFO_CACHE_MAP,
+    applyToInstance: applyLfoTrack,
+  };
+
+  syncInstrumentGroup({
+    ...sharedConfig,
+    enginesMap: synthEngines,
+    instrumentNames: SYNTH_LIST,
+  });
+
+  syncInstrumentGroup({
+    ...sharedConfig,
+    enginesMap: drumsEngine,
+    instrumentNames: DRUM_KIT_LIST,
+  });
 };
 
 export const syncAllVolumes = (syncPayload) => {

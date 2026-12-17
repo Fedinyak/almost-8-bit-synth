@@ -2,6 +2,8 @@ import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
+import { SUPPORTED_LFO_TARGETS } from '../../constants/audioEngineConfig';
+import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
 import { LfoOscilloscope } from '../visualizers/LfoOscilloscope';
 
 export const LfoModulationPanel = ({ synthName }) => {
@@ -19,9 +21,13 @@ export const LfoModulationPanel = ({ synthName }) => {
   const currentWaveform = instrumentSettings.lfoWaveform ?? 'sine';
   const currentTarget = instrumentSettings.lfoTarget ?? 'filterLowpassCutoff';
 
+  const currentEngineType = instrumentSettings.engineType || 'monoSynth';
+
   const availableTargets = Object.entries(SOUND_PARAMS)
     .filter(([paramKey, paramConfig]) => {
-      const currentEngineType = instrumentSettings.engineType || 'monoSynth';
+      if (!SUPPORTED_LFO_TARGETS.includes(paramKey)) {
+        return false;
+      }
       if (
         paramConfig.supportedEngines &&
         !paramConfig.supportedEngines.includes(currentEngineType)
@@ -37,6 +43,12 @@ export const LfoModulationPanel = ({ synthName }) => {
 
   const handleParamChange = (paramName, value) => {
     dispatch(updateSynthParam({ synthName, paramName, value }));
+    dispatchAtomicParameterCommand(
+      synthName,
+      paramName,
+      value,
+      instrumentSettings,
+    );
   };
 
   return (

@@ -68,6 +68,13 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
     presetConfig,
     envelope,
 
+    getModulationNodes() {
+      return {
+        nativeBiquad: state.nativeBiquad,
+        nativeHighpassBiquad: state.nativeHighpassBiquad,
+      };
+    },
+
     getVolume() {
       return state.volumeValue;
     },

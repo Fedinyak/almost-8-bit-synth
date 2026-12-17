@@ -18,6 +18,9 @@ export const initializeNativeSynthGraph = (state, pannerNode) => {
   state.outputNode = nativeGraph.outputNode;
   state.nativeBiquad = nativeGraph.nativeBiquad;
   state.nativeHighpassBiquad = nativeGraph.nativeHighpassBiquad;
+  state.filterEnvModSource = nativeGraph.filterEnvModSource;
+  state.filterEnvModAnalyser = nativeGraph.filterEnvModAnalyser;
+  state.filterEnvModBuffer = nativeGraph.filterEnvModBuffer;
   state.isInitialized = true;
 };
 
@@ -53,7 +56,7 @@ export const triggerMonoSynthVoice = (
     state.portamentoTime,
   );
 
-  // Запускаем огибающую среза фильтра (если ENV MOD > 0)
+  // Запускаем огибающую среза фильтра (если ENV MOD > 0 или модулируется через LFO)
   applyFilterEnvelopeAutomations(
     state.nativeBiquad,
     ctxTime,

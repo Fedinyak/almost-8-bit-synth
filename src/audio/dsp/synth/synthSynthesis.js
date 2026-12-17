@@ -5,6 +5,7 @@ import {
   FILTER_MIN_FREQUENCY_HZ,
   FILTER_ENV_MAX_SWEEP_HZ,
   DEFAULT_FILTER_ENV_OCTAVES,
+  DSP_PRIMARY_CHANNEL_INDEX,
 } from '../../../constants/audioEngineConfig';
 import { mapLinearSliderToLogFrequency } from '../../../utils/math/audioMathUtils';
 import { ZERO_AUDIO_AMPLITUDE, dbToLinearGain } from './synthHardware';
@@ -23,6 +24,9 @@ const isValidAudioParam = (param) =>
 
 const supportsCancelAndHold = (param) =>
   Boolean(param && typeof param.cancelAndHoldAtTime === 'function');
+
+const hasFilterEnvAnalyser = (state) =>
+  Boolean(state && state.filterEnvModAnalyser && state.filterEnvModBuffer);
 
 const hasActiveFilterEnvelope = (filterNode, octaves) =>
   Boolean(
@@ -63,6 +67,23 @@ const calculateOctaveShiftedFrequency = (baseFrequency, octaves) =>
   clampFilterSweepFrequency(
     baseFrequency * Math.pow(EQUAL_TEMPERAMENT_RATIO_BASE, octaves),
   );
+
+const readCurrentLfoEnvOffset = (state) => {
+  if (!hasFilterEnvAnalyser(state)) return ZERO_AUDIO_AMPLITUDE;
+
+  state.filterEnvModAnalyser.getFloatTimeDomainData(state.filterEnvModBuffer);
+  return (
+    state.filterEnvModBuffer[DSP_PRIMARY_CHANNEL_INDEX] ?? ZERO_AUDIO_AMPLITUDE
+  );
+};
+
+const resolveModulatedFilterOctaves = (state, defaults) => {
+  const baseOctaves =
+    state?.filterEnvOctavesValue ?? defaults.DEFAULT_FILTER_ENV_OCTAVES;
+  const lfoOffset = readCurrentLfoEnvOffset(state);
+
+  return Math.max(DEFAULT_FILTER_ENV_OCTAVES, baseOctaves + lfoOffset);
+};
 
 // --- ОСНОВНАЯ ЛОГИКА АВТОМАТИЗАЦИИ ---
 
@@ -174,8 +195,7 @@ export const applyFilterEnvelopeAutomations = (
   state,
   defaults,
 ) => {
-  const octaves =
-    state?.filterEnvOctavesValue ?? defaults.DEFAULT_FILTER_ENV_OCTAVES;
+  const octaves = resolveModulatedFilterOctaves(state, defaults);
 
   if (!hasActiveFilterEnvelope(filterNode, octaves)) return;
 

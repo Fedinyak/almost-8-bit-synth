@@ -190,6 +190,11 @@ export const MIXER_CACHE_PREFIX = {
   FILTER_Q: 'filter_q_',
   FILTER_ENV_OCTAVES: 'filter_env_',
   GLIDE: 'glide_',
+  LFO_ACTIVE: 'lfo_act_',
+  LFO_RATE: 'lfo_rate_',
+  LFO_DEPTH: 'lfo_depth_',
+  LFO_WAVEFORM: 'lfo_wave_',
+  LFO_TARGET: 'lfo_target_',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
   ENVELOPE_SUSTAIN: 'env_sus_',
@@ -381,4 +386,27 @@ export const CHANNEL_PARAM_ROUTES = Object.freeze([
     bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
     setterName: 'setFilterEnvOctaves',
   }),
+]);
+
+export const LFO_MODULATION_SPAN_RATIO = 0.5;
+export const LFO_VOLUME_MAX_GAIN_OFFSET = 0.4;
+export const LFO_SMOOTHING_CUTOFF_HZ = 45;
+export const LFO_MIN_SAFE_Q_FLOOR = 0.5;
+
+export const LFO_PARAM_KEYS = Object.freeze({
+  ACTIVE: 'lfoActive',
+  RATE: 'lfoRate',
+  DEPTH: 'lfoDepth',
+  WAVEFORM: 'lfoWaveform',
+  TARGET: 'lfoTarget',
+});
+
+export const SUPPORTED_LFO_TARGETS = Object.freeze([
+  'filterLowpassCutoff',
+  'filterHighpassCutoff',
+  'filterQ',
+  'filterEnvOctaves',
+  'detune',
+  'pan',
+  'volume',
 ]);

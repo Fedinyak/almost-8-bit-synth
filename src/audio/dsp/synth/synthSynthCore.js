@@ -57,6 +57,15 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
     releaseTime: state.releaseTime,
     envelope: state,
 
+    getModulationNodes() {
+      return {
+        nativeOsc: state.nativeOsc,
+        nativeBiquad: state.nativeBiquad,
+        nativeHighpassBiquad: state.nativeHighpassBiquad,
+        filterEnvModParam: state.filterEnvModSource?.offset ?? null,
+      };
+    },
+
     getVolume() {
       return state.volumeValue;
     },
