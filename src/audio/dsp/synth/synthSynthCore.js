@@ -2,6 +2,7 @@ import { noteToFrequency } from './synthMath';
 import {
   isValidVolumeNumber,
   isValidDetuneNumber,
+  isCutoffParamValid,
   isValidFilterQ,
   isSynthReadyForPlayback,
   ensureAudioContextIsActive,
@@ -12,8 +13,11 @@ import {
 import {
   createInitialSynthState,
   updateHardwareSynthVolume,
+  updateHardwareFilterCutoff,
+  updateHardwareHighpassCutoff,
   updateHardwareFilterQ,
   executeFilterDisconnect,
+  executeVcaDisconnect,
 } from './synthEngineModel';
 import {
   applyInstantDetune,
@@ -73,6 +77,30 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
 
       if (canUpdateActiveMonoDetune(isMonoEngine, state)) {
         applyInstantDetune(state.nativeOsc, val, state.ctx.currentTime);
+      }
+    },
+
+    getCutoff() {
+      return state.filterCutoffValue;
+    },
+    setCutoff(val) {
+      if (!isCutoffParamValid(val)) return;
+      state.filterCutoffValue = val;
+
+      if (shouldUpdateActiveAudioHardware(state)) {
+        updateHardwareFilterCutoff(state, val);
+      }
+    },
+
+    getHighpassCutoff() {
+      return state.filterHighpassCutoffValue;
+    },
+    setHighpassCutoff(val) {
+      if (!isCutoffParamValid(val)) return;
+      state.filterHighpassCutoffValue = val;
+
+      if (shouldUpdateActiveAudioHardware(state)) {
+        updateHardwareHighpassCutoff(state, val);
       }
     },
 
@@ -141,6 +169,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         state.nativeOsc = null;
       }
       executeFilterDisconnect(state);
+      executeVcaDisconnect(state);
     },
   };
 

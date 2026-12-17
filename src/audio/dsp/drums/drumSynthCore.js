@@ -7,6 +7,8 @@ import {
   createInitialDrumState,
   isValidVolumeNumber,
   isValidDetuneNumber,
+  isValidCutoffNumber,
+  isValidFilterQNumber,
   shouldUpdateActiveAudioHardware,
   isAudioEngineContextMissing,
   extractNativeAudioContext,
@@ -19,10 +21,16 @@ import {
 } from './drumHardware';
 import {
   updateHardwareDrumVolume,
+  updateHardwareDrumCutoff,
+  updateHardwareDrumHighpassCutoff,
+  updateHardwareDrumFilterQ,
+  assembleNativeDrumGraph,
   dispatchDrumSynthesis,
 } from './drumEngineModel';
 
 const hasOutputNode = (state) => Boolean(state && state.outputNode);
+
+const resolveDrumInputNode = (state) => state.nativeBiquad || state.outputNode;
 
 const createDrumEnvelopeState = (presetConfig) => {
   const envelopeState = {
@@ -39,8 +47,11 @@ const createDrumEnvelopeState = (presetConfig) => {
 
 const initializeDrumOutputGraph = (state, pannerNode) => {
   state.ctx = extractNativeAudioContext(pannerNode);
-  state.outputNode = state.ctx.createGain();
-  state.outputNode.gain.value = dbToLinearGain(state.volumeValue);
+
+  const nativeGraph = assembleNativeDrumGraph(state);
+  state.nativeBiquad = nativeGraph.nativeBiquad;
+  state.nativeHighpassBiquad = nativeGraph.nativeHighpassBiquad;
+  state.outputNode = nativeGraph.outputNode;
   state.isInitialized = true;
 };
 
@@ -79,6 +90,45 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
       state.detuneValue = val;
     },
 
+    getCutoff() {
+      return state.filterCutoffValue;
+    },
+
+    setCutoff(val) {
+      if (!isValidCutoffNumber(val)) return;
+      state.filterCutoffValue = val;
+
+      if (shouldUpdateActiveAudioHardware(state)) {
+        updateHardwareDrumCutoff(state, val);
+      }
+    },
+
+    getHighpassCutoff() {
+      return state.filterHighpassCutoffValue;
+    },
+
+    setHighpassCutoff(val) {
+      if (!isValidCutoffNumber(val)) return;
+      state.filterHighpassCutoffValue = val;
+
+      if (shouldUpdateActiveAudioHardware(state)) {
+        updateHardwareDrumHighpassCutoff(state, val);
+      }
+    },
+
+    getFilterQ() {
+      return state.filterQValue;
+    },
+
+    setFilterQ(val) {
+      if (!isValidFilterQNumber(val)) return;
+      state.filterQValue = val;
+
+      if (shouldUpdateActiveAudioHardware(state)) {
+        updateHardwareDrumFilterQ(state, val);
+      }
+    },
+
     connectInternal(pannerNode) {
       if (isAudioEngineContextMissing(state)) {
         initializeDrumOutputGraph(state, pannerNode);
@@ -93,8 +143,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
     },
 
     triggerAttackRelease(noteOrDuration, duration, time) {
-      const { isInitialized, ctx, outputNode, lastGainParam, detuneValue } =
-        state;
+      const { isInitialized, ctx, lastGainParam, detuneValue } = state;
 
       if (!isDrumReadyForPlayback(isInitialized, ctx)) return;
       ensureAudioContextIsActive(ctx);
@@ -107,9 +156,10 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         attack,
         decay,
       );
+      const targetInputNode = resolveDrumInputNode(state);
       const drumGain = createDrumSignalChain(
         ctx,
-        outputNode,
+        targetInputNode,
         lastGainParam,
         ctxTime,
       );

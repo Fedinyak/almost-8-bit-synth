@@ -2,18 +2,13 @@ import {
   PARAM_GROUP_ENVELOPE,
   SYNTH_ATOMIC_PARAM_KEYS,
   ENVELOPE_PARAM_TO_FACADE_FIELD_MAP,
+  CHANNEL_PARAM_ROUTES,
 } from '../../../constants/audioEngineConfig';
 import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
 import { synthEnginesRegistry } from '../../timeline/sync/visualizerState';
-import {
-  updateInstrumentVolume,
-  updateInstrumentPan,
-} from '../modulation/audioModulationActions';
+import { applyChannelParamRoute } from '../sync/instrumentChannelActions';
 
 const isPresent = (target) => Boolean(target);
-const isVolumeParam = (paramName) =>
-  paramName === SYNTH_ATOMIC_PARAM_KEYS.VOLUME;
-const isPanParam = (paramName) => paramName === SYNTH_ATOMIC_PARAM_KEYS.PAN;
 const isGlideParam = (paramName) => paramName === SYNTH_ATOMIC_PARAM_KEYS.GLIDE;
 const isEnvelopeGroup = (config) => config.group === PARAM_GROUP_ENVELOPE;
 const isConfigurableEffect = (config) =>
@@ -28,6 +23,9 @@ const canApplyEffectBatchSetter = (fxNode, config) =>
 
 const resolveSynthInstance = (synthName) =>
   synthEnginesRegistry.current ? synthEnginesRegistry.current[synthName] : null;
+
+const findChannelParamRoute = (paramName) =>
+  CHANNEL_PARAM_ROUTES.find((route) => route.paramKey === paramName);
 
 const applyEnvelopeParamCommand = (synthInstance, paramName, value) => {
   const envelopeState = synthInstance.instrument?.envelope;
@@ -62,32 +60,23 @@ export const dispatchAtomicParameterCommand = (synthName, paramName, value) => {
   const synthInstance = resolveSynthInstance(synthName);
   if (!isPresent(synthInstance)) return;
 
+  // 1. Единый реестр маршрутов канала (volume, pan, detune, filterLowpassCutoff, filterQ)
+  const channelRoute = findChannelParamRoute(paramName);
+  if (isPresent(channelRoute)) {
+    applyChannelParamRoute(synthInstance, { [paramName]: value }, channelRoute);
+    return;
+  }
+
   const config = SOUND_PARAMS[paramName];
   if (!isPresent(config)) return;
 
-  // 1. Обработка базового объема (Громкости) канала рэка
-  if (isVolumeParam(paramName)) {
-    if (isPresent(synthInstance.instrument)) {
-      updateInstrumentVolume(synthInstance.instrument, value);
-    }
-    return;
-  }
-
-  // 2. Обработка стерео-панорамы на нативном StereoPannerNode
-  if (isPanParam(paramName)) {
-    if (isPresent(synthInstance.panner)) {
-      updateInstrumentPan(synthInstance.panner, value);
-    }
-    return;
-  }
-
-  // 3. Обработка параметров огибающих ADSR через прокси-фасады рэка
+  // 2. Обработка параметров огибающих ADSR через прокси-фасады рэка
   if (isEnvelopeGroup(config)) {
     applyEnvelopeParamCommand(synthInstance, paramName, value);
     return;
   }
 
-  // 4. Обработка фильтров и динамических эффектов рэка (Saturator, Crusher, Distortion и т.д.)
+  // 3. Обработка фильтров и динамических эффектов рэка (Saturator, Crusher, Distortion и т.д.)
   if (isConfigurableEffect(config)) {
     applyEffectParamCommand(synthInstance, config, value);
   }

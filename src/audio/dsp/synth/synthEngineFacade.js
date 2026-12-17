@@ -6,8 +6,6 @@ import {
 } from './synthEngineModel';
 import {
   canDisconnectFromHardware,
-  shouldUpdateActiveAudioHardware,
-  isCutoffParamValid,
   isNumberValue,
   isStrategyOscillator,
   isStrategyNested,
@@ -20,13 +18,6 @@ import {
   executeCoreAccessorsInjection,
 } from '../../../utils/system/audioFacadeMetaprogramming';
 import { createRackRoutingMethods } from '../shared/rackRoutingFacade';
-
-const applyBiquadFilterCutoff = (state, frequencyValue) => {
-  state.nativeBiquad.frequency.setValueAtTime(
-    frequencyValue,
-    state.ctx.currentTime,
-  );
-};
 
 // --- СБОРЩИКИ ПАЙПЛАЙНА ФАСАДА ---
 
@@ -105,16 +96,6 @@ export const injectSynthMethodsToRackFacade = (rack, adapter, state) => {
     adapter,
     SYNTH_FACADE_ROUTING.envelopeAccessors,
   );
-
-  rack.getCutoff = () => state.filterCutoffValue;
-  rack.setCutoff = (val) => {
-    if (!isCutoffParamValid(val)) return;
-
-    state.filterCutoffValue = val;
-    if (shouldUpdateActiveAudioHardware(state)) {
-      applyBiquadFilterCutoff(state, val);
-    }
-  };
 
   buildToneJsCompatibilityProxies(rack);
 };

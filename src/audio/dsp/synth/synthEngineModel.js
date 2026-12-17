@@ -1,4 +1,9 @@
+import {
+  FILTER_TYPE_HIGHPASS,
+  FILTER_Q_RESONANCE_MULTIPLIER,
+} from '../../../constants/audioEngineConfig';
 import { SYNTH_PARAM_STATE_MAP } from '../../../constants/soundParamsConfig';
+import { mapLinearSliderToLogFrequency } from '../../../utils/math/audioMathUtils';
 import {
   dbToLinearGain,
   isNodeMissing,
@@ -23,13 +28,25 @@ const hasDefaultLookupKey = (mapping) => typeof mapping.defaultKey === 'string';
 const hasActiveFilterContext = (state) =>
   Boolean(state && state.nativeBiquad && state.ctx);
 
+const hasActiveHighpassContext = (state) =>
+  Boolean(state && state.nativeHighpassBiquad && state.ctx);
+
 const resolveDefaultParamValue = (mapping, defaults) =>
   hasDefaultLookupKey(mapping)
     ? defaults[mapping.defaultKey]
     : mapping.defaultFallback;
 
+const scaleFilterResonanceQ = (value) => value * FILTER_Q_RESONANCE_MULTIPLIER;
+
 const applyBiquadResonanceQ = (state, value) => {
-  state.nativeBiquad.Q.setValueAtTime(value, state.ctx.currentTime);
+  const scaledQ = scaleFilterResonanceQ(value);
+  const currentTime = state.ctx.currentTime;
+
+  state.nativeBiquad.Q.setValueAtTime(scaledQ, currentTime);
+
+  if (hasActiveHighpassContext(state)) {
+    state.nativeHighpassBiquad.Q.setValueAtTime(scaledQ, currentTime);
+  }
 };
 
 const disconnectAudioNodeSafely = (node) => {
@@ -62,14 +79,38 @@ const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
 
 // --- СИСТЕМНЫЕ МЕТОДЫ ЖИЗНЕННОГО ЦИКЛА И ГРАФА ---
 
+export const updateHardwareFilterCutoff = (state, value) => {
+  if (hasActiveFilterContext(state)) {
+    const logFrequency = mapLinearSliderToLogFrequency(value);
+    state.nativeBiquad.frequency.setValueAtTime(
+      logFrequency,
+      state.ctx.currentTime,
+    );
+  }
+};
+
+export const updateHardwareHighpassCutoff = (state, value) => {
+  if (hasActiveHighpassContext(state)) {
+    const logFrequency = mapLinearSliderToLogFrequency(value);
+    state.nativeHighpassBiquad.frequency.setValueAtTime(
+      logFrequency,
+      state.ctx.currentTime,
+    );
+  }
+};
+
 export const updateHardwareFilterQ = (state, value) => {
   if (hasActiveFilterContext(state)) {
     applyBiquadResonanceQ(state, value);
   }
 };
 
-export const executeFilterDisconnect = ({ nativeBiquad }) => {
+export const executeFilterDisconnect = ({
+  nativeBiquad,
+  nativeHighpassBiquad,
+}) => {
   disconnectAudioNodeSafely(nativeBiquad);
+  disconnectAudioNodeSafely(nativeHighpassBiquad);
 };
 
 export const executeVcaDisconnect = ({ vcaNode }) => {
@@ -92,10 +133,13 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     vcaNode: null,
     outputNode: null,
     nativeBiquad: null,
+    nativeHighpassBiquad: null,
   };
 };
 
 export const assembleNativeSynthGraph = (state, pannerNode) => {
+  const scaledQ = scaleFilterResonanceQ(state.filterQValue);
+
   const vcaNode = state.ctx.createGain();
   vcaNode.gain.value = ZERO_AUDIO_AMPLITUDE;
 
@@ -104,12 +148,22 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
 
   const nativeBiquad = state.ctx.createBiquadFilter();
   nativeBiquad.type = FILTER_TYPE_LOWPASS;
-  nativeBiquad.frequency.value = state.filterCutoffValue;
-  nativeBiquad.Q.value = state.filterQValue;
+  nativeBiquad.frequency.value = mapLinearSliderToLogFrequency(
+    state.filterCutoffValue,
+  );
+  nativeBiquad.Q.value = scaledQ;
 
-  nativeBiquad.connect(vcaNode);
+  const nativeHighpassBiquad = state.ctx.createBiquadFilter();
+  nativeHighpassBiquad.type = FILTER_TYPE_HIGHPASS;
+  nativeHighpassBiquad.frequency.value = mapLinearSliderToLogFrequency(
+    state.filterHighpassCutoffValue,
+  );
+  nativeHighpassBiquad.Q.value = scaledQ;
+
+  nativeBiquad.connect(nativeHighpassBiquad);
+  nativeHighpassBiquad.connect(vcaNode);
   vcaNode.connect(outputNode);
   outputNode.connect(pannerNode);
 
-  return { vcaNode, outputNode, nativeBiquad };
+  return { vcaNode, outputNode, nativeBiquad, nativeHighpassBiquad };
 };

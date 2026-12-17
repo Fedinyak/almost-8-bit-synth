@@ -16,6 +16,7 @@ export const initializeNativeSynthGraph = (state, pannerNode) => {
   state.vcaNode = nativeGraph.vcaNode;
   state.outputNode = nativeGraph.outputNode;
   state.nativeBiquad = nativeGraph.nativeBiquad;
+  state.nativeHighpassBiquad = nativeGraph.nativeHighpassBiquad;
   state.isInitialized = true;
 };
 

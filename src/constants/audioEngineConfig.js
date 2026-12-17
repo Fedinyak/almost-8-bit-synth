@@ -33,12 +33,15 @@ export const AUDIO_DEFAULT_SUSTAIN = 0.3;
 export const AUDIO_DEFAULT_RELEASE = 0.3;
 export const AUDIO_DEFAULT_VOLUME = -12;
 export const AUDIO_DEFAULT_CUTOFF = 10000;
+export const AUDIO_DEFAULT_HIGHPASS_CUTOFF = 20;
 
 // --- ДИАПАЗОНЫ ОРГАНОВ УПРАВЛЕНИЯ UI ---
 export const RANGE_VOLUME_DB = { min: -60, max: 0, step: 1 };
 export const RANGE_TIME_ADR = { min: 0.01, max: 3.0, step: 0.01 };
 export const RANGE_MIX_WET = { min: 0.0, max: 1.0, step: 0.05 };
 export const RANGE_FILTER_HZ = { min: 20, max: 10000, step: 10 };
+export const FILTER_MIN_FREQUENCY_HZ = 20;
+export const FILTER_MAX_FREQUENCY_HZ = 10000;
 
 // --- ДЕФОЛТНЫЕ ПАРАМЕТРЫ СИСТЕМЫ МОДУЛЯЦИИ LFO ---
 export const LFO_DEFAULT_PAN_VALUE = 0.0;
@@ -181,6 +184,9 @@ export const MIXER_CACHE_PREFIX = {
   VOLUME: 'vol_',
   PAN: 'pan_',
   DETUNE: 'detune_',
+  FILTER_CUTOFF: 'cutoff_',
+  FILTER_HIGHPASS_CUTOFF: 'hp_cutoff_',
+  FILTER_Q: 'filter_q_',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
   ENVELOPE_SUSTAIN: 'env_sus_',
@@ -205,6 +211,9 @@ export const SYNTH_ATOMIC_PARAM_KEYS = Object.freeze({
   VOLUME: 'volume',
   PAN: 'pan',
   DETUNE: 'detune',
+  FILTER_CUTOFF: 'filterLowpassCutoff',
+  FILTER_HIGHPASS_CUTOFF: 'filterHighpassCutoff',
+  FILTER_Q: 'filterQ',
   GLIDE: 'synthGlide',
 });
 
@@ -240,6 +249,8 @@ export const AUDIO_CONTEXT_RUNNING_STATE = 'running';
 
 // --- КОНСТАНТЫ ФИЛЬТРОВ, ПРЕФИКСОВ И ДЕФОЛТОВ СИНТЕЗАТОРА ---
 export const FILTER_TYPE_LOWPASS = 'lowpass';
+export const FILTER_TYPE_HIGHPASS = 'highpass';
+export const FILTER_Q_RESONANCE_MULTIPLIER = 1.8;
 export const GETTER_METHOD_PREFIX = 'get';
 export const DEFAULT_PORTAMENTO_SEC = 0.0;
 export const DEFAULT_FILTER_ENV_OCTAVES = 0.0;
@@ -330,5 +341,26 @@ export const CHANNEL_PARAM_ROUTES = Object.freeze([
     defaultValue: AUDIO_DEFAULT_DETUNE,
     bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
     setterName: 'setDetune',
+  }),
+  Object.freeze({
+    paramKey: 'filterLowpassCutoff',
+    cachePrefix: MIXER_CACHE_PREFIX.FILTER_CUTOFF,
+    defaultValue: AUDIO_DEFAULT_CUTOFF,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setCutoff',
+  }),
+  Object.freeze({
+    paramKey: 'filterQ',
+    cachePrefix: MIXER_CACHE_PREFIX.FILTER_Q,
+    defaultValue: SYNTH_DEFAULT_FILTER_Q_VALUE,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setFilterQ',
+  }),
+  Object.freeze({
+    paramKey: 'filterHighpassCutoff',
+    cachePrefix: MIXER_CACHE_PREFIX.FILTER_HIGHPASS_CUTOFF,
+    defaultValue: AUDIO_DEFAULT_HIGHPASS_CUTOFF,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setHighpassCutoff',
   }),
 ]);

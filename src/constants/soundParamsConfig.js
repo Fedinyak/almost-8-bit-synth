@@ -42,6 +42,8 @@ export const SYNTH_FACADE_ROUTING = {
   coreAccessors: {
     volume: { get: 'getVolume', set: 'setVolume' },
     detune: { get: 'getDetune', set: 'setDetune' },
+    cutoff: { get: 'getCutoff', set: 'setCutoff' },
+    highpassCutoff: { get: 'getHighpassCutoff', set: 'setHighpassCutoff' },
     filterQ: { get: 'getFilterQ', set: 'setFilterQ' },
   },
   envelopeAccessors: {
@@ -91,6 +93,10 @@ export const SYNTH_PARAM_STATE_MAP = {
   filterLowpassCutoff: {
     stateKey: 'filterCutoffValue',
     defaultKey: 'DEFAULT_FILTER_CUTOFF_HZ',
+  },
+  filterHighpassCutoff: {
+    stateKey: 'filterHighpassCutoffValue',
+    defaultFallback: 20,
   },
   filterQ: { stateKey: 'filterQValue', defaultKey: 'DEFAULT_FILTER_Q_VALUE' },
   attack: {

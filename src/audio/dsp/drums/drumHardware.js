@@ -8,6 +8,9 @@ import {
   DRUM_ABSOLUTE_MIN_RAMP_TIME_SEC,
   AUDIO_DEFAULT_VOLUME,
   AUDIO_DEFAULT_DETUNE,
+  AUDIO_DEFAULT_CUTOFF,
+  AUDIO_DEFAULT_HIGHPASS_CUTOFF,
+  SYNTH_DEFAULT_FILTER_Q_VALUE,
   ZERO_AUDIO_AMPLITUDE,
 } from '../../../constants/audioEngineConfig';
 
@@ -26,6 +29,12 @@ export const isValidVolumeNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val);
 
 export const isValidDetuneNumber = (val) =>
+  typeof val === 'number' && !Number.isNaN(val);
+
+export const isValidCutoffNumber = (val) =>
+  typeof val === 'number' && !Number.isNaN(val) && val > ZERO_AUDIO_AMPLITUDE;
+
+export const isValidFilterQNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val);
 
 export const isNodeMissing = (node) => !node;
@@ -51,13 +60,33 @@ const resolveInitialDetune = (presetConfig) =>
     ? presetConfig.detune
     : AUDIO_DEFAULT_DETUNE;
 
+const resolveInitialCutoff = (presetConfig) =>
+  isValidCutoffNumber(presetConfig?.filterLowpassCutoff)
+    ? presetConfig.filterLowpassCutoff
+    : AUDIO_DEFAULT_CUTOFF;
+
+const resolveInitialHighpassCutoff = (presetConfig) =>
+  isValidCutoffNumber(presetConfig?.filterHighpassCutoff)
+    ? presetConfig.filterHighpassCutoff
+    : AUDIO_DEFAULT_HIGHPASS_CUTOFF;
+
+const resolveInitialFilterQ = (presetConfig) =>
+  isValidFilterQNumber(presetConfig?.filterQ)
+    ? presetConfig.filterQ
+    : SYNTH_DEFAULT_FILTER_Q_VALUE;
+
 export const createInitialDrumState = (presetConfig) => ({
   volumeValue: resolveInitialVolume(presetConfig),
   detuneValue: resolveInitialDetune(presetConfig),
+  filterCutoffValue: resolveInitialCutoff(presetConfig),
+  filterHighpassCutoffValue: resolveInitialHighpassCutoff(presetConfig),
+  filterQValue: resolveInitialFilterQ(presetConfig),
   lastGainParam: null,
   isInitialized: false,
   isConnectedToHardware: false,
   ctx: null,
+  nativeBiquad: null,
+  nativeHighpassBiquad: null,
   outputNode: null,
 });
 
@@ -108,20 +137,20 @@ export const calculateTimelineTimes = (ctx, requestedTime, attack, decay) => {
   return { ctxTime, totalDrumDuration };
 };
 
-const assembleGainSignalChain = (drumGain, outputNode) => {
-  drumGain.connect(outputNode);
+const assembleGainSignalChain = (drumGain, targetInputNode) => {
+  drumGain.connect(targetInputNode);
 };
 
 export const createDrumSignalChain = (
   ctx,
-  outputNode,
+  targetInputNode,
   lastGainParam,
   ctxTime,
 ) => {
   safelyCancelGainRamp(lastGainParam, ctxTime);
 
   const drumGain = ctx.createGain();
-  assembleGainSignalChain(drumGain, outputNode);
+  assembleGainSignalChain(drumGain, targetInputNode);
 
   return drumGain;
 };
