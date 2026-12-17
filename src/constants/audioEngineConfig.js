@@ -303,3 +303,32 @@ export const CONTEXT_SUSPENDED_STATE = 'suspended';
 
 export const AUDIO_DEFAULT_DETUNE = 0;
 export const RANGE_DETUNE_CENTS = { min: -100, max: 100, step: 1 };
+
+export const CHANNEL_PARAM_BINDING_TYPES = Object.freeze({
+  AUDIO_PARAM_OR_SETTER: 'audioParamOrSetter',
+  PANNER_AUDIO_PARAM: 'pannerAudioParam',
+  SETTER_METHOD: 'setterMethod',
+});
+
+export const CHANNEL_PARAM_ROUTES = Object.freeze([
+  Object.freeze({
+    paramKey: 'volume',
+    cachePrefix: MIXER_CACHE_PREFIX.VOLUME,
+    defaultValue: AUDIO_DEFAULT_VOLUME,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.AUDIO_PARAM_OR_SETTER,
+    setterName: 'setVolume',
+  }),
+  Object.freeze({
+    paramKey: 'pan',
+    cachePrefix: MIXER_CACHE_PREFIX.PAN,
+    defaultValue: INITIAL_PANNER_CENTER_VALUE,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.PANNER_AUDIO_PARAM,
+  }),
+  Object.freeze({
+    paramKey: 'detune',
+    cachePrefix: MIXER_CACHE_PREFIX.DETUNE,
+    defaultValue: AUDIO_DEFAULT_DETUNE,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setDetune',
+  }),
+]);

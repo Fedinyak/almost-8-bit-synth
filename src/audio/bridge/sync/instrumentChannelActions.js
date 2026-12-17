@@ -3,6 +3,8 @@ import {
   AUDIO_DEFAULT_DETUNE,
   INITIAL_PANNER_CENTER_VALUE,
   PARAM_SMOOTHING_RAMP_SEC,
+  CHANNEL_PARAM_BINDING_TYPES,
+  CHANNEL_PARAM_ROUTES,
 } from '../../../constants/audioEngineConfig';
 import { nativeRampTo } from '../../dsp/shared/audioGraphUtils';
 
@@ -11,34 +13,27 @@ const isPresent = (target) => Boolean(target);
 const hasAudioParamVolume = (instrument) =>
   Boolean(instrument && instrument.volume);
 
-const hasNativeVolumeSetter = (instrument) =>
-  Boolean(instrument && typeof instrument.setVolume === 'function');
-
-const hasNativeDetuneSetter = (instrument) =>
-  Boolean(instrument && typeof instrument.setDetune === 'function');
+const hasNamedSetterMethod = (instrument, setterName) =>
+  Boolean(
+    instrument && setterName && typeof instrument[setterName] === 'function',
+  );
 
 const hasAudioInstrument = (instance) =>
   Boolean(instance && instance.instrument);
 
-const hasDefinedVolume = (settings) =>
-  Boolean(settings && settings.volume !== undefined);
-
-const hasDefinedDetune = (settings) =>
-  Boolean(settings && settings.detune !== undefined);
-
 const hasPannerNode = (instance) => Boolean(instance && instance.panner);
 
-const hasDefinedPan = (settings) =>
-  Boolean(settings && settings.pan !== undefined);
+const hasDefinedParam = (settings, paramKey) =>
+  Boolean(settings && settings[paramKey] !== undefined);
 
-const canUpdateVolumeTrack = (instance, settings) =>
-  hasAudioInstrument(instance) && hasDefinedVolume(settings);
+const isAudioParamOrSetterBinding = (bindingType) =>
+  bindingType === CHANNEL_PARAM_BINDING_TYPES.AUDIO_PARAM_OR_SETTER;
 
-const canUpdatePanTrack = (instance, settings) =>
-  hasPannerNode(instance) && hasDefinedPan(settings);
+const isPannerAudioParamBinding = (bindingType) =>
+  bindingType === CHANNEL_PARAM_BINDING_TYPES.PANNER_AUDIO_PARAM;
 
-const canUpdateDetuneTrack = (instance, settings) =>
-  hasAudioInstrument(instance) && hasDefinedDetune(settings);
+const isSetterMethodBinding = (bindingType) =>
+  bindingType === CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD;
 
 const resolvePannerAudioParam = (pannerNode) => pannerNode.pan || pannerNode;
 
@@ -52,7 +47,7 @@ export const updateInstrumentVolume = (instrument, volumeValue) => {
     return;
   }
 
-  if (hasNativeVolumeSetter(instrument)) {
+  if (hasNamedSetterMethod(instrument, 'setVolume')) {
     instrument.setVolume(targetVolume);
   }
 };
@@ -70,25 +65,64 @@ export const updateInstrumentDetune = (instrument, detuneValue) => {
 
   const targetDetune = detuneValue ?? AUDIO_DEFAULT_DETUNE;
 
-  if (hasNativeDetuneSetter(instrument)) {
+  if (hasNamedSetterMethod(instrument, 'setDetune')) {
     instrument.setDetune(targetDetune);
   }
 };
 
+export const applyChannelParamRoute = (instance, settings, route) => {
+  if (!isPresent(instance) || !hasDefinedParam(settings, route.paramKey)) {
+    return;
+  }
+
+  const targetValue = settings[route.paramKey] ?? route.defaultValue;
+
+  if (isPannerAudioParamBinding(route.bindingType) && hasPannerNode(instance)) {
+    updateInstrumentPan(instance.panner, targetValue);
+    return;
+  }
+
+  if (!hasAudioInstrument(instance)) return;
+
+  if (isAudioParamOrSetterBinding(route.bindingType)) {
+    updateInstrumentVolume(instance.instrument, targetValue);
+    return;
+  }
+
+  if (
+    isSetterMethodBinding(route.bindingType) &&
+    hasNamedSetterMethod(instance.instrument, route.setterName)
+  ) {
+    instance.instrument[route.setterName](targetValue);
+  }
+};
+
+export const applyAllChannelParamRoutes = (
+  instance,
+  settings,
+  routes = CHANNEL_PARAM_ROUTES,
+) => {
+  const totalRoutes = routes.length;
+
+  for (let i = 0; i < totalRoutes; i++) {
+    applyChannelParamRoute(instance, settings, routes[i]);
+  }
+};
+
 export const applyVolumeTrack = (instance, settings) => {
-  if (canUpdateVolumeTrack(instance, settings)) {
+  if (hasAudioInstrument(instance) && hasDefinedParam(settings, 'volume')) {
     updateInstrumentVolume(instance.instrument, settings.volume);
   }
 };
 
 export const applyPanTrack = (instance, settings) => {
-  if (canUpdatePanTrack(instance, settings)) {
+  if (hasPannerNode(instance) && hasDefinedParam(settings, 'pan')) {
     updateInstrumentPan(instance.panner, settings.pan);
   }
 };
 
 export const applyDetuneTrack = (instance, settings) => {
-  if (canUpdateDetuneTrack(instance, settings)) {
+  if (hasAudioInstrument(instance) && hasDefinedParam(settings, 'detune')) {
     updateInstrumentDetune(instance.instrument, settings.detune);
   }
 };

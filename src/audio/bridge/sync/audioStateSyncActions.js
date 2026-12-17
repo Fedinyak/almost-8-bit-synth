@@ -1,11 +1,7 @@
 import { SYNTH_LIST, DRUM_KIT_LIST } from '../../../constants/constants';
 import noteAndKeyMap from '../../../constants/noteAndKeyMap';
 import { syncPatternsToAudioTracks } from '../core/audioPlaybackActions';
-import {
-  syncAllVolumes,
-  syncAllPans,
-  syncAllDetunes,
-} from '../modulation/audioModulationActions';
+import { syncAllChannelParams } from '../modulation/audioModulationActions';
 import { syncAllEnvelopes } from '../envelope/instrumentEnvelopeActions';
 
 const DRUM_NOTE_MAP = noteAndKeyMap.drumNoteMap;
@@ -43,8 +39,6 @@ export const syncTrackMatrices = ({
 export const flushSoundSettingsToEngines = (syncContext) => {
   const syncPayload = buildEngineSyncPayload(syncContext);
 
-  syncAllVolumes(syncPayload);
-  syncAllPans(syncPayload);
-  syncAllDetunes(syncPayload);
+  syncAllChannelParams(syncPayload);
   syncAllEnvelopes(syncPayload);
 };

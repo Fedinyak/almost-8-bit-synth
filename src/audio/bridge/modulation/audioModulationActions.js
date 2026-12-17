@@ -1,9 +1,4 @@
-import {
-  AUDIO_DEFAULT_VOLUME,
-  AUDIO_DEFAULT_DETUNE,
-  INITIAL_PANNER_CENTER_VALUE,
-  MIXER_CACHE_PREFIX,
-} from '../../../constants/audioEngineConfig';
+import { CHANNEL_PARAM_ROUTES } from '../../../constants/audioEngineConfig';
 import {
   updateInstrumentVolume,
   updateInstrumentPan,
@@ -11,6 +6,7 @@ import {
   applyVolumeTrack,
   applyPanTrack,
   applyDetuneTrack,
+  applyChannelParamRoute,
 } from '../sync/instrumentChannelActions';
 import { syncInstrumentGroup } from '../sync/mixerCacheSync';
 
@@ -28,44 +24,31 @@ export {
 export { initializeAudioRouting } from '../../context/audioLifecycleActions';
 export { updateInstrumentVolume, updateInstrumentPan, updateInstrumentDetune };
 
-const VOLUME_CACHE_MAP = {
-  volume: MIXER_CACHE_PREFIX.VOLUME,
-};
-
-const PAN_CACHE_MAP = {
-  pan: MIXER_CACHE_PREFIX.PAN,
-};
-
-const DETUNE_CACHE_MAP = {
-  detune: MIXER_CACHE_PREFIX.DETUNE,
-};
-
-const extractVolumeSnapshot = (settings) => ({
-  volume: settings?.volume ?? AUDIO_DEFAULT_VOLUME,
+const buildRouteCacheMap = (route) => ({
+  [route.paramKey]: route.cachePrefix,
 });
 
-const extractPanSnapshot = (settings) => ({
-  pan: settings?.pan ?? INITIAL_PANNER_CENTER_VALUE,
+const buildRouteSnapshotExtractor = (route) => (settings) => ({
+  [route.paramKey]: settings?.[route.paramKey] ?? route.defaultValue,
 });
 
-const extractDetuneSnapshot = (settings) => ({
-  detune: settings?.detune ?? AUDIO_DEFAULT_DETUNE,
-});
+const syncSingleChannelRoute = (syncPayload, route) => {
+  const {
+    synthEngines,
+    drumsEngine,
+    soundSettings,
+    SYNTH_LIST,
+    DRUM_KIT_LIST,
+    cache,
+  } = syncPayload;
 
-export const syncAllVolumes = ({
-  synthEngines,
-  drumsEngine,
-  soundSettings,
-  SYNTH_LIST,
-  DRUM_KIT_LIST,
-  cache,
-}) => {
   const sharedConfig = {
     soundSettings,
     cache,
-    extractSnapshot: extractVolumeSnapshot,
-    cacheKeyMap: VOLUME_CACHE_MAP,
-    applyToInstance: applyVolumeTrack,
+    extractSnapshot: buildRouteSnapshotExtractor(route),
+    cacheKeyMap: buildRouteCacheMap(route),
+    applyToInstance: (instance, settings) =>
+      applyChannelParamRoute(instance, settings, route),
   };
 
   syncInstrumentGroup({
@@ -81,60 +64,40 @@ export const syncAllVolumes = ({
   });
 };
 
-export const syncAllPans = ({
-  synthEngines,
-  drumsEngine,
-  soundSettings,
-  SYNTH_LIST,
-  DRUM_KIT_LIST,
-  cache,
-}) => {
-  const sharedConfig = {
-    soundSettings,
-    cache,
-    extractSnapshot: extractPanSnapshot,
-    cacheKeyMap: PAN_CACHE_MAP,
-    applyToInstance: applyPanTrack,
-  };
+export const syncAllChannelParams = (
+  syncPayload,
+  routes = CHANNEL_PARAM_ROUTES,
+) => {
+  const totalRoutes = routes.length;
 
-  syncInstrumentGroup({
-    ...sharedConfig,
-    enginesMap: synthEngines,
-    instrumentNames: SYNTH_LIST,
-  });
-
-  syncInstrumentGroup({
-    ...sharedConfig,
-    enginesMap: drumsEngine,
-    instrumentNames: DRUM_KIT_LIST,
-  });
+  for (let i = 0; i < totalRoutes; i++) {
+    syncSingleChannelRoute(syncPayload, routes[i]);
+  }
 };
 
-export const syncAllDetunes = ({
-  synthEngines,
-  drumsEngine,
-  soundSettings,
-  SYNTH_LIST,
-  DRUM_KIT_LIST,
-  cache,
-}) => {
-  const sharedConfig = {
-    soundSettings,
-    cache,
-    extractSnapshot: extractDetuneSnapshot,
-    cacheKeyMap: DETUNE_CACHE_MAP,
-    applyToInstance: applyDetuneTrack,
-  };
+export const syncAllVolumes = (syncPayload) => {
+  const volumeRoute = CHANNEL_PARAM_ROUTES.find(
+    (route) => route.paramKey === 'volume',
+  );
+  if (volumeRoute) {
+    syncSingleChannelRoute(syncPayload, volumeRoute);
+  }
+};
 
-  syncInstrumentGroup({
-    ...sharedConfig,
-    enginesMap: synthEngines,
-    instrumentNames: SYNTH_LIST,
-  });
+export const syncAllPans = (syncPayload) => {
+  const panRoute = CHANNEL_PARAM_ROUTES.find(
+    (route) => route.paramKey === 'pan',
+  );
+  if (panRoute) {
+    syncSingleChannelRoute(syncPayload, panRoute);
+  }
+};
 
-  syncInstrumentGroup({
-    ...sharedConfig,
-    enginesMap: drumsEngine,
-    instrumentNames: DRUM_KIT_LIST,
-  });
+export const syncAllDetunes = (syncPayload) => {
+  const detuneRoute = CHANNEL_PARAM_ROUTES.find(
+    (route) => route.paramKey === 'detune',
+  );
+  if (detuneRoute) {
+    syncSingleChannelRoute(syncPayload, detuneRoute);
+  }
 };
