@@ -14,6 +14,7 @@ import {
   ALL_ENGINES,
   RAW_DRUM_PRESETS,
   STATIC_DRUM_TYPE_MAP,
+  AUDIO_DEFAULT_HIGHPASS_CUTOFF,
 } from './audioEngineConfig';
 
 import {
@@ -96,7 +97,7 @@ export const SYNTH_PARAM_STATE_MAP = {
   },
   filterHighpassCutoff: {
     stateKey: 'filterHighpassCutoffValue',
-    defaultFallback: 20,
+    defaultFallback: AUDIO_DEFAULT_HIGHPASS_CUTOFF,
   },
   filterQ: { stateKey: 'filterQValue', defaultKey: 'DEFAULT_FILTER_Q_VALUE' },
   attack: {

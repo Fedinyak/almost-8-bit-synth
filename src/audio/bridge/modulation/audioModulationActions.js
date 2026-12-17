@@ -27,6 +27,8 @@ export {
 export { initializeAudioRouting } from '../../context/audioLifecycleActions';
 export { updateInstrumentVolume, updateInstrumentPan, updateInstrumentDetune };
 
+const isRouteMissing = (route) => !route;
+
 const buildRouteCacheMap = (route) => ({
   [route.paramKey]: route.cachePrefix,
 });
@@ -36,7 +38,7 @@ const buildRouteSnapshotExtractor = (route) => (settings) => ({
 });
 
 const syncSingleChannelRoute = (syncPayload, route) => {
-  if (!route) return;
+  if (isRouteMissing(route)) return;
 
   const {
     synthEngines,
