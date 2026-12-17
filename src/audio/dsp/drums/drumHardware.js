@@ -7,6 +7,7 @@ import { defineProxyValueProperty } from '../../../utils/system/audioFacadeMetap
 import {
   DRUM_ABSOLUTE_MIN_RAMP_TIME_SEC,
   AUDIO_DEFAULT_VOLUME,
+  AUDIO_DEFAULT_DETUNE,
   ZERO_AUDIO_AMPLITUDE,
 } from '../../../constants/audioEngineConfig';
 
@@ -22,6 +23,9 @@ const VOLUME_GETTER_METHOD_NAME = 'getVolume';
 const VOLUME_SETTER_METHOD_NAME = 'setVolume';
 
 export const isValidVolumeNumber = (val) =>
+  typeof val === 'number' && !Number.isNaN(val);
+
+export const isValidDetuneNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val);
 
 export const isNodeMissing = (node) => !node;
@@ -42,8 +46,14 @@ const resolveInitialVolume = (presetConfig) =>
     ? presetConfig.volume
     : AUDIO_DEFAULT_VOLUME;
 
+const resolveInitialDetune = (presetConfig) =>
+  isValidDetuneNumber(presetConfig?.detune)
+    ? presetConfig.detune
+    : AUDIO_DEFAULT_DETUNE;
+
 export const createInitialDrumState = (presetConfig) => ({
   volumeValue: resolveInitialVolume(presetConfig),
+  detuneValue: resolveInitialDetune(presetConfig),
   lastGainParam: null,
   isInitialized: false,
   isConnectedToHardware: false,

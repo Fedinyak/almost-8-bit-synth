@@ -6,6 +6,7 @@ import {
 import {
   createInitialDrumState,
   isValidVolumeNumber,
+  isValidDetuneNumber,
   shouldUpdateActiveAudioHardware,
   isAudioEngineContextMissing,
   extractNativeAudioContext,
@@ -69,6 +70,15 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
       }
     },
 
+    getDetune() {
+      return state.detuneValue;
+    },
+
+    setDetune(val) {
+      if (!isValidDetuneNumber(val)) return;
+      state.detuneValue = val;
+    },
+
     connectInternal(pannerNode) {
       if (isAudioEngineContextMissing(state)) {
         initializeDrumOutputGraph(state, pannerNode);
@@ -83,7 +93,8 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
     },
 
     triggerAttackRelease(noteOrDuration, duration, time) {
-      const { isInitialized, ctx, outputNode, lastGainParam } = state;
+      const { isInitialized, ctx, outputNode, lastGainParam, detuneValue } =
+        state;
 
       if (!isDrumReadyForPlayback(isInitialized, ctx)) return;
       ensureAudioContextIsActive(ctx);
@@ -120,6 +131,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         drumName,
         ctxTime,
         totalDrumDuration,
+        detuneValue,
       );
     },
   };

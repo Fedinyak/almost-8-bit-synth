@@ -16,11 +16,25 @@ export const dispatchDrumSynthesis = (
   drumName,
   ctxTime,
   totalDrumDuration,
+  detuneValue,
 ) => {
   if (isMembraneSynth(typeString)) {
-    synthesisMembraneDrum(ctx, drumGain, ctxTime, totalDrumDuration);
+    synthesisMembraneDrum(
+      ctx,
+      drumGain,
+      ctxTime,
+      totalDrumDuration,
+      detuneValue,
+    );
     return;
   }
 
-  synthesisNoiseDrum(ctx, drumGain, drumName, ctxTime, totalDrumDuration);
+  synthesisNoiseDrum(
+    ctx,
+    drumGain,
+    drumName,
+    ctxTime,
+    totalDrumDuration,
+    detuneValue,
+  );
 };

@@ -11,6 +11,8 @@ export const injectSynthMethodsToRackFacade = (rack, adapter) => {
   rack.envelope = adapter.envelope;
   rack.getVolume = () => adapter.getVolume();
   rack.setVolume = (val) => adapter.setVolume(val);
+  rack.getDetune = () => adapter.getDetune();
+  rack.setDetune = (val) => adapter.setDetune(val);
   rack.triggerAttackRelease = (note, dur, time) =>
     adapter.triggerAttackRelease(note, dur, time);
 };
