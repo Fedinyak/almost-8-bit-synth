@@ -187,6 +187,7 @@ export const MIXER_CACHE_PREFIX = {
   FILTER_CUTOFF: 'cutoff_',
   FILTER_HIGHPASS_CUTOFF: 'hp_cutoff_',
   FILTER_Q: 'filter_q_',
+  GLIDE: 'glide_',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
   ENVELOPE_SUSTAIN: 'env_sus_',
@@ -362,5 +363,12 @@ export const CHANNEL_PARAM_ROUTES = Object.freeze([
     defaultValue: AUDIO_DEFAULT_HIGHPASS_CUTOFF,
     bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
     setterName: 'setHighpassCutoff',
+  }),
+  Object.freeze({
+    paramKey: 'synthGlide',
+    cachePrefix: MIXER_CACHE_PREFIX.GLIDE,
+    defaultValue: DEFAULT_PORTAMENTO_SEC,
+    bindingType: CHANNEL_PARAM_BINDING_TYPES.SETTER_METHOD,
+    setterName: 'setGlide',
   }),
 ]);

@@ -46,6 +46,7 @@ export const SYNTH_FACADE_ROUTING = {
     cutoff: { get: 'getCutoff', set: 'setCutoff' },
     highpassCutoff: { get: 'getHighpassCutoff', set: 'setHighpassCutoff' },
     filterQ: { get: 'getFilterQ', set: 'setFilterQ' },
+    glide: { get: 'getGlide', set: 'setGlide' },
   },
   envelopeAccessors: {
     getAttack: 'attackTime',
@@ -112,6 +113,10 @@ export const SYNTH_PARAM_STATE_MAP = {
   release: {
     stateKey: 'releaseTime',
     defaultKey: 'DEFAULT_RELEASE_RAMP_TIME_SEC',
+  },
+  synthGlide: {
+    stateKey: 'portamentoTime',
+    defaultKey: 'DEFAULT_PORTAMENTO_SEC',
   },
 };
 // ============================================================================

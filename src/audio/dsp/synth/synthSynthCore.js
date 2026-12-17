@@ -4,6 +4,7 @@ import {
   isValidDetuneNumber,
   isCutoffParamValid,
   isValidFilterQ,
+  isValidAdsrParam,
   isSynthReadyForPlayback,
   ensureAudioContextIsActive,
   calculateTimelineTimes,
@@ -114,6 +115,14 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       if (shouldUpdateActiveAudioHardware(state)) {
         updateHardwareFilterQ(state, val);
       }
+    },
+
+    getGlide() {
+      return state.portamentoTime;
+    },
+    setGlide(val) {
+      if (!isValidAdsrParam(val)) return;
+      state.portamentoTime = val;
     },
 
     connectInternal(pannerNode) {

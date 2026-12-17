@@ -44,9 +44,13 @@ export const triggerMonoSynthVoice = (
   // СТРАТЕГИЯ А: Жесткое нативное моно (Note Stealing / Phase Restart)
   // АНТИ-СЛЭП ЧАСТОТЫ (Pitch De-clicking): Полностью убран ступенчатый setValueAtTime для частоты.
   // Заставляем частоту вечного осциллятора плавно перетечь к новой ноте за ультра-короткий
-  // интервал в 2 миллисекунды (0.002s). Это воссоздает работу Control Voltage в аналоговом железе
-  // и сглаживает фазовый излом волны на средних тонах, полностью убирая «шлепок» перед нотой.
-  applyPitchSmoothingRamp(state.nativeOsc, targetFrequency, ctxTime);
+  // интервал в 2 миллисекунды (0.002s) или за время портаменто, если оно включено.
+  applyPitchSmoothingRamp(
+    state.nativeOsc,
+    targetFrequency,
+    ctxTime,
+    state.portamentoTime,
+  );
 
   // Передаем пинок экспоненциальной огибающей громкости, которая сработает синхронно
   applyEnvelopeAutomations(

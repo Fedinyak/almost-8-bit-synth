@@ -3,6 +3,8 @@ import {
   DSP_PITCH_SMOOTHING_DURATION_SEC,
   DSP_IMMEDIATE_START_TIME_SEC,
   AUDIO_CONTEXT_RUNNING_STATE,
+  DEFAULT_PORTAMENTO_SEC,
+  EPSILON_GAIN_FLOOR,
 } from '../../../constants/audioEngineConfig';
 import { getOscillatorType } from './synthHardware';
 
@@ -11,6 +13,20 @@ const isOscillatorNodeActive = (osc) => Boolean(osc);
 
 const isAudioContextRunning = (ctx) =>
   Boolean(ctx && ctx.state === AUDIO_CONTEXT_RUNNING_STATE);
+
+const hasActivePortamento = (glideTimeSec) =>
+  typeof glideTimeSec === 'number' && glideTimeSec > DEFAULT_PORTAMENTO_SEC;
+
+const hasAudibleCurrentPitch = (osc) =>
+  osc.frequency.value > DSP_SILENT_INITIAL_FREQUENCY_HZ;
+
+const isValidPositiveFrequency = (freq) =>
+  typeof freq === 'number' && freq > EPSILON_GAIN_FLOOR;
+
+const shouldApplyGlideRamp = (osc, glideTimeSec, targetFrequency) =>
+  hasActivePortamento(glideTimeSec) &&
+  hasAudibleCurrentPitch(osc) &&
+  isValidPositiveFrequency(targetFrequency);
 
 const resolveOscillatorStartTime = (ctx) =>
   isAudioContextRunning(ctx) ? ctx.currentTime : DSP_IMMEDIATE_START_TIME_SEC;
@@ -21,14 +37,31 @@ export const applyInstantDetune = (osc, val, time) => {
   }
 };
 
-export const applyPitchSmoothingRamp = (osc, targetFrequency, startTime) => {
-  if (isOscillatorNodeActive(osc)) {
-    osc.frequency.cancelScheduledValues(startTime);
-    osc.frequency.linearRampToValueAtTime(
+export const applyPitchSmoothingRamp = (
+  osc,
+  targetFrequency,
+  startTime,
+  glideTimeSec = DEFAULT_PORTAMENTO_SEC,
+) => {
+  if (!isOscillatorNodeActive(osc)) return;
+
+  const currentFreq = osc.frequency.value;
+  osc.frequency.cancelScheduledValues(startTime);
+
+  if (shouldApplyGlideRamp(osc, glideTimeSec, targetFrequency)) {
+    const safeStartFreq = Math.max(EPSILON_GAIN_FLOOR, currentFreq);
+    osc.frequency.setValueAtTime(safeStartFreq, startTime);
+    osc.frequency.exponentialRampToValueAtTime(
       targetFrequency,
-      startTime + DSP_PITCH_SMOOTHING_DURATION_SEC,
+      startTime + glideTimeSec,
     );
+    return;
   }
+
+  osc.frequency.linearRampToValueAtTime(
+    targetFrequency,
+    startTime + DSP_PITCH_SMOOTHING_DURATION_SEC,
+  );
 };
 
 export const executeHardwareOscillatorStart = (osc, time) => {
