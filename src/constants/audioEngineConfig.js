@@ -179,6 +179,7 @@ export const DEFAULT_SYNTH_ENGINE_TYPE = 'monoSynth';
 export const MIXER_CACHE_PREFIX = {
   VOLUME: 'vol_',
   PAN: 'pan_',
+  DETUNE: 'detune_',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
   ENVELOPE_SUSTAIN: 'env_sus_',
@@ -202,6 +203,7 @@ export const PARAM_GROUP_ENVELOPE = 'envelope';
 export const SYNTH_ATOMIC_PARAM_KEYS = Object.freeze({
   VOLUME: 'volume',
   PAN: 'pan',
+  DETUNE: 'detune',
   GLIDE: 'synthGlide',
 });
 
@@ -297,3 +299,6 @@ export const DB_CONVERSION_DIVISOR = 20;
 export const ABSOLUTE_SILENCE_THRESHOLD_DB = -59.9;
 export const LINEAR_ZERO_AMPLITUDE = 0.0;
 export const CONTEXT_SUSPENDED_STATE = 'suspended';
+
+export const AUDIO_DEFAULT_DETUNE = 0;
+export const RANGE_DETUNE_CENTS = { min: -100, max: 100, step: 1 };

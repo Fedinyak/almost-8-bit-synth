@@ -1,4 +1,3 @@
-// import * as Tone from 'tone';
 import {
   AUDIO_DEFAULT_ATTACK,
   AUDIO_DEFAULT_DECAY,
@@ -6,14 +5,17 @@ import {
   AUDIO_DEFAULT_RELEASE,
   AUDIO_DEFAULT_VOLUME,
   AUDIO_DEFAULT_CUTOFF,
+  AUDIO_DEFAULT_DETUNE,
   RANGE_VOLUME_DB,
   RANGE_TIME_ADR,
   RANGE_MIX_WET,
   RANGE_FILTER_HZ,
+  RANGE_DETUNE_CENTS,
   ALL_ENGINES,
   RAW_DRUM_PRESETS,
   STATIC_DRUM_TYPE_MAP,
 } from './audioEngineConfig';
+
 import {
   STRATEGY_TYPE_OSCILLATOR,
   STRATEGY_TYPE_NESTED,
@@ -313,14 +315,12 @@ export const SOUND_PARAMS = {
     hasLFO: true,
   },
   detune: {
-    min: -100,
-    max: 100,
-    step: 1,
-    default: 0,
+    ...RANGE_DETUNE_CENTS,
+    default: AUDIO_DEFAULT_DETUNE,
     label: 'DETUNE (OSC CENT)',
     group: 'envelope',
     supportedEngines: ALL_ENGINES,
-  }, // 🆕 Расстройка для жира баса
+  },
   synthGlide: {
     min: 0.0,
     max: 0.5,
