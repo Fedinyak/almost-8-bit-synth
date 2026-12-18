@@ -17,6 +17,7 @@ import {
   applyDetuneTrack,
   applyChannelParamRoute,
 } from '../sync/instrumentChannelActions';
+import { applyDynamicBypass } from './effectModulationActions';
 import { syncInstrumentGroup } from '../sync/mixerCacheSync';
 
 export {
@@ -41,6 +42,7 @@ const LFO_CACHE_MAP = {
   lfoTarget: MIXER_CACHE_PREFIX.LFO_TARGET,
 };
 
+const isPresent = (target) => Boolean(target);
 const isRouteMissing = (route) => !route;
 
 const hasNativeLfoController = (instance) =>
@@ -61,6 +63,21 @@ const extractLfoSnapshot = (settings) => ({
 const applyLfoTrack = (instance, settings) => {
   if (hasNativeLfoController(instance)) {
     instance.lfoController.applySettings(settings);
+  }
+};
+
+const syncGroupEffects = (enginesMap, instrumentNames, soundSettings) => {
+  if (!isPresent(enginesMap) || !isPresent(soundSettings)) return;
+
+  const totalNames = instrumentNames.length;
+  for (let i = 0; i < totalNames; i++) {
+    const name = instrumentNames[i];
+    const instance = enginesMap[name];
+    const settings = soundSettings[name];
+
+    if (isPresent(instance) && isPresent(settings)) {
+      applyDynamicBypass(name, instance, settings);
+    }
   }
 };
 
@@ -151,6 +168,17 @@ export const syncAllLfos = ({
     enginesMap: drumsEngine,
     instrumentNames: DRUM_KIT_LIST,
   });
+};
+
+export const syncAllEffects = ({
+  synthEngines,
+  drumsEngine,
+  soundSettings,
+  SYNTH_LIST,
+  DRUM_KIT_LIST,
+}) => {
+  syncGroupEffects(synthEngines, SYNTH_LIST, soundSettings);
+  syncGroupEffects(drumsEngine, DRUM_KIT_LIST, soundSettings);
 };
 
 export const syncAllVolumes = (syncPayload) => {

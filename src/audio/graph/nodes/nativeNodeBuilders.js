@@ -13,6 +13,8 @@ const hasDisconnectMethod = (node) =>
 const hasDisposeMethod = (node) =>
   Boolean(node && typeof node.dispose === 'function');
 
+const resolveAudioDestination = (target) => target?.input || target;
+
 export const createUnityGainNode = (ctx) => {
   const gainNode = ctx.createGain();
   gainNode.gain.value = SIGNAL_MAX_AMPLITUDE;
@@ -26,8 +28,9 @@ export const createCenterPannerNode = (ctx) => {
 };
 
 export const establishAudioConnection = (source, target) => {
-  if (isNativeNodeConnectable(source)) {
-    source.connect(target);
+  const destination = resolveAudioDestination(target);
+  if (isNativeNodeConnectable(source) && destination) {
+    source.connect(destination);
   }
 };
 

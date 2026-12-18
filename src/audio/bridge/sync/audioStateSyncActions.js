@@ -4,6 +4,7 @@ import { syncPatternsToAudioTracks } from '../core/audioPlaybackActions';
 import {
   syncAllChannelParams,
   syncAllLfos,
+  syncAllEffects,
 } from '../modulation/audioModulationActions';
 import { syncAllEnvelopes } from '../envelope/instrumentEnvelopeActions';
 
@@ -45,4 +46,5 @@ export const flushSoundSettingsToEngines = (syncContext) => {
   syncAllChannelParams(syncPayload);
   syncAllEnvelopes(syncPayload);
   syncAllLfos(syncPayload);
+  syncAllEffects(syncPayload);
 };
