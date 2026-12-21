@@ -18,12 +18,14 @@ import {
   createNativeBitcrusherDevice,
 } from '../../dsp/shared/nativeWaveShaperEffects';
 import { createNativeChorusDevice } from '../../dsp/shared/nativeChorusEffect';
+import { createNativeDelayDevice } from '../../dsp/shared/nativeDelayEffect';
 
 const NATIVE_DEVICE_FACTORIES = Object.freeze({
   saturator: createNativeSaturatorDevice,
   crusher: createNativeBitcrusherDevice,
   distortion: createNativeDistortionDevice,
   chorus: createNativeChorusDevice,
+  delay: createNativeDelayDevice,
 });
 
 const EMPTY_EFFECTS_CHAIN = Object.freeze([]);
