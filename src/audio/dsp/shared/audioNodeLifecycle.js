@@ -1,16 +1,22 @@
 import { dbToLinearGain } from '../../../utils/math/audioMathUtils';
 
-const hasActiveAudioOutput = (outputNode, ctx) => Boolean(outputNode && ctx);
+const hasActiveAudioOutput = (gainNode, ctx) => Boolean(gainNode && ctx);
 
 const canDisconnectOutputNode = (state) =>
   Boolean(state && state.outputNode && state.isConnectedToHardware);
 
+const resolveVolumeGainNode = (state) =>
+  state?.rackOutputNode || state?.outputNode;
+
 export const hasDisposeMethod = (container) =>
   Boolean(container && typeof container.dispose === 'function');
 
-export const updateHardwareVolume = ({ outputNode, ctx }, decibelsValue) => {
-  if (hasActiveAudioOutput(outputNode, ctx)) {
-    outputNode.gain.setValueAtTime(
+export const updateHardwareVolume = (state, decibelsValue) => {
+  const targetGainNode = resolveVolumeGainNode(state);
+  const ctx = state?.ctx;
+
+  if (hasActiveAudioOutput(targetGainNode, ctx)) {
+    targetGainNode.gain.setValueAtTime(
       dbToLinearGain(decibelsValue),
       ctx.currentTime,
     );

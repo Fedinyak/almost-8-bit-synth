@@ -18,9 +18,22 @@ import {
   createNativeBitcrusherDevice,
 } from '../../dsp/shared/nativeWaveShaperEffects';
 
+const NATIVE_DEVICE_FACTORIES = Object.freeze({
+  saturator: createNativeSaturatorDevice,
+  crusher: createNativeBitcrusherDevice,
+  distortion: createNativeDistortionDevice,
+});
+
+const EMPTY_EFFECTS_CHAIN = Object.freeze([]);
+const EMPTY_EFFECT_DEVICES = Object.freeze({});
+
 const isContextMissing = (ctx) => !ctx;
+
 const hasInternalConnectMethod = (node) =>
   Boolean(node && typeof node.connectInternal === 'function');
+
+const hasDeviceFactory = (deviceKey) =>
+  Boolean(NATIVE_DEVICE_FACTORIES[deviceKey]);
 
 const routeSourceToRack = (rawSynth, pannerNode) => {
   if (hasInternalConnectMethod(rawSynth)) {
@@ -32,30 +45,52 @@ const routeSourceToRack = (rawSynth, pannerNode) => {
 };
 
 const buildNativeWaveShaperDevices = (ctx, effectDevices) => {
-  const devices = {};
+  const devicesMap = effectDevices ?? EMPTY_EFFECT_DEVICES;
+  const nativeDevices = {};
 
-  if (effectDevices?.saturator) {
-    devices[effectDevices.saturator.nodeKey] = createNativeSaturatorDevice(
-      ctx,
-      effectDevices.saturator,
-    );
-  }
+  Object.entries(NATIVE_DEVICE_FACTORIES).forEach(([deviceKey, createFn]) => {
+    const deviceConfig = devicesMap[deviceKey];
+    if (deviceConfig?.nodeKey) {
+      nativeDevices[deviceConfig.nodeKey] = createFn(ctx, deviceConfig);
+    }
+  });
 
-  if (effectDevices?.crusher) {
-    devices[effectDevices.crusher.nodeKey] = createNativeBitcrusherDevice(
-      ctx,
-      effectDevices.crusher,
-    );
-  }
+  return nativeDevices;
+};
 
-  if (effectDevices?.distortion) {
-    devices[effectDevices.distortion.nodeKey] = createNativeDistortionDevice(
-      ctx,
-      effectDevices.distortion,
-    );
-  }
+const resolveOrderedChainNodes = (
+  pannerNode,
+  outputGainNode,
+  effectsChain,
+  effectDevices,
+  nativeDevices,
+) => {
+  const chainKeys = Array.isArray(effectsChain)
+    ? effectsChain
+    : EMPTY_EFFECTS_CHAIN;
+  const devicesMap = effectDevices ?? EMPTY_EFFECT_DEVICES;
 
-  return devices;
+  const activeEffectNodes = chainKeys
+    .filter((deviceKey) => hasDeviceFactory(deviceKey))
+    .map((deviceKey) => devicesMap[deviceKey]?.nodeKey)
+    .map((nodeKey) => (nodeKey ? nativeDevices[nodeKey] : null))
+    .filter(Boolean);
+
+  return [pannerNode, ...activeEffectNodes, outputGainNode];
+};
+
+const disposeRackResources = (
+  lfoController,
+  nativeDevices,
+  pannerNode,
+  outputGainNode,
+  rawSynth,
+) => {
+  safelyDisposeNode(lfoController);
+  Object.values(nativeDevices).forEach((device) => safelyDisposeNode(device));
+  safelyDisconnectNode(pannerNode);
+  safelyDisconnectNode(outputGainNode);
+  safelyDisposeNode(rawSynth);
 };
 
 export const wrapInstrumentWithEffects = (
@@ -71,13 +106,13 @@ export const wrapInstrumentWithEffects = (
   const outputGainNode = createUnityGainNode(ctx);
   const nativeDevices = buildNativeWaveShaperDevices(ctx, effectDevices);
 
-  const orderedActiveNodes = [
+  const orderedActiveNodes = resolveOrderedChainNodes(
     pannerNode,
-    nativeDevices.fxSaturator,
-    nativeDevices.fxBitcrusher,
-    nativeDevices.fxDistortion,
     outputGainNode,
-  ].filter(Boolean);
+    effectsChain,
+    effectDevices,
+    nativeDevices,
+  );
 
   connectAudioChainPipeline(orderedActiveNodes);
   outputGainNode.connect(ctx.destination);
@@ -93,13 +128,13 @@ export const wrapInstrumentWithEffects = (
     lfoController: null,
 
     dispose() {
-      safelyDisposeNode(rack.lfoController);
-      Object.values(nativeDevices).forEach((device) =>
-        safelyDisposeNode(device),
+      disposeRackResources(
+        rack.lfoController,
+        nativeDevices,
+        pannerNode,
+        outputGainNode,
+        rawSynth,
       );
-      safelyDisconnectNode(pannerNode);
-      safelyDisconnectNode(outputGainNode);
-      safelyDisposeNode(rawSynth);
     },
   };
 

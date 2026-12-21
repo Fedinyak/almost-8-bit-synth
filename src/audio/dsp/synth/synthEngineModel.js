@@ -1,5 +1,6 @@
 import {
   ZERO_AUDIO_AMPLITUDE,
+  SIGNAL_MAX_AMPLITUDE,
   ANALYSER_SIZE,
 } from '../../../constants/audioEngineConfig';
 import { SYNTH_PARAM_STATE_MAP } from '../../../constants/soundParamsConfig';
@@ -9,7 +10,7 @@ import {
   updateDualBiquadResonanceQ,
   disconnectDualBiquadChain,
 } from '../shared/biquadFilterUtils';
-import { dbToLinearGain, isNodeMissing, isNumberValue } from './synthHardware';
+import { isNodeMissing, isNumberValue } from './synthHardware';
 
 export {
   hasDisposeMethod,
@@ -44,8 +45,6 @@ const safelyStopConstantSource = (sourceNode) => {
   } catch (e) {}
 };
 
-// --- СБОРЩИКИ ПАРАМЕТРОВ ---
-
 const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
   const result = {};
   const keys = Object.keys(mapDefinition);
@@ -64,8 +63,6 @@ const reduceConfigParameters = (presetConfig, defaults, mapDefinition) => {
 
   return result;
 };
-
-// --- СИСТЕМНЫЕ МЕТОДЫ ЖИЗНЕННОГО ЦИКЛА И ГРАФА ---
 
 export const updateHardwareFilterCutoff = (state, value) => {
   updateBiquadFilterFrequency(state.nativeBiquad, state.ctx, value);
@@ -100,7 +97,6 @@ export const executeVcaDisconnect = ({ vcaNode }) => {
 };
 
 export const createInitialSynthState = (presetConfig, defaults) => {
-  // Унифицированно собираем все физические параметры и ADSR в один проход
   const coreAndEnvelopeParams = reduceConfigParameters(
     presetConfig,
     defaults,
@@ -114,6 +110,7 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     ctx: null,
     vcaNode: null,
     outputNode: null,
+    rackOutputNode: null,
     nativeBiquad: null,
     nativeHighpassBiquad: null,
     filterEnvModSource: null,
@@ -127,7 +124,7 @@ export const assembleNativeSynthGraph = (state, pannerNode) => {
   vcaNode.gain.value = ZERO_AUDIO_AMPLITUDE;
 
   const outputNode = state.ctx.createGain();
-  outputNode.gain.value = dbToLinearGain(state.volumeValue);
+  outputNode.gain.value = SIGNAL_MAX_AMPLITUDE;
 
   const filterEnvModSource = state.ctx.createConstantSource();
   filterEnvModSource.offset.value = ZERO_AUDIO_AMPLITUDE;

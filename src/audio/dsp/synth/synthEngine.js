@@ -9,31 +9,26 @@ import {
   injectSynthMethodsToRackFacade,
   injectRoutingMethodsToRackFacade,
 } from './synthEngineFacade';
+import { updateHardwareSynthVolume } from './synthEngineModel';
+import { logSynthInstantiationTrace } from './synthDiagnostics';
 
-const logSynthInstantiationTrace = (synthName, presetConfig) => {
-  // ============================================================================
-  // ЖЕСТКИЙ АУДИТОР ПЕРЕСОЗДАНИЯ АУДИО-ГРАФА (ЖИВОЙ ТРЕЙСИНГ ЯДРА)
-  // ============================================================================
-  console.group(
-    `%c[АЛАРМ — КРАШ СИГНАЛЬНОГО ТРАКТА]: ПЕРЕПИСЫВАНИЕ ЧИПА "${synthName}"`,
-    'color: red; font-weight: bold;',
-  );
-  console.warn(
-    `[КОРЕНЬ ЛАГА]: Звуковой движок ФИЗИЧЕСКИ ВЫЗВАЛ createSynth для инструмента: "${synthName}"!`,
-  );
-  console.log(
-    `[ДАННЫЕ]: Текущий пресет громкости инструмента: ${presetConfig?.volume} дБ`,
-  );
-  console.log(
-    '%c[СТЭК ВЫЗОВОВ]: Смотри ниже, какой именно React-компонент или хук уничтожил старый синт и вызвал эту сборку:',
-    'color: #999; font-style: italic;',
-  );
-  console.trace();
-  console.groupEnd();
+const EMPTY_PRESET_CONFIG = Object.freeze({});
+
+const resolveSynthPresetConfig = (synthName) =>
+  SYNTH_PRESETS[synthName] ?? EMPTY_PRESET_CONFIG;
+
+const bindPostFxOutputGain = (state, rack) => {
+  state.rackOutputNode = rack.output;
+  updateHardwareSynthVolume(state, state.volumeValue);
+};
+
+const bindSynthFacades = (rack, adapter, state) => {
+  injectSynthMethodsToRackFacade(rack, adapter, state);
+  injectRoutingMethodsToRackFacade(rack, adapter, state);
 };
 
 const createSynth = (synthName) => {
-  const presetConfig = SYNTH_PRESETS[synthName] || {};
+  const presetConfig = resolveSynthPresetConfig(synthName);
 
   logSynthInstantiationTrace(synthName, presetConfig);
 
@@ -47,9 +42,8 @@ const createSynth = (synthName) => {
   );
 
   adapter.connectInternal(rack.panner);
-
-  injectSynthMethodsToRackFacade(rack, adapter, state);
-  injectRoutingMethodsToRackFacade(rack, adapter, state);
+  bindPostFxOutputGain(state, rack);
+  bindSynthFacades(rack, adapter, state);
 
   return rack;
 };
