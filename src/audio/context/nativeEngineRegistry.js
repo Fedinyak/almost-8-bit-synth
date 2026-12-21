@@ -1,44 +1,27 @@
 import createSynth from '../dsp/synth/synthEngine';
 import createDrums from '../dsp/drums/drumEngine';
 import { SYNTH_LIST } from '../../constants/constants';
-import { buildVirtualHardwareRegistry } from '../graph/effects/effectsRackStubs';
 
-// --- ВНУТРЕННЕЕ ИЗОЛИРОВАННОЕ СОСТОЯНИЕ МОДУЛЯ ---
 let synthsRegistry = {};
 let drumsRegistry = null;
 let isInitialized = false;
 
-// --- ВНУТРЕННИЕ ПРЕДИКАТЫ И ВАЛИДАТОРЫ ---
-const hasDisposeMethod = (node) => node && typeof node.dispose === 'function';
+const INITIAL_INDEX = 0;
 
-// --- ЧИСТЫЕ ФУНКЦИОНАЛЬНЫЕ СБОРЩИКИ (PURE FP CONSTRUCTORS) ---
+const hasDisposeMethod = (node) =>
+  Boolean(node && typeof node.dispose === 'function');
 
-/**
- * Инициализирует инстанс конкретного синтезатора и маскирует его UI-заглушками
- */
-const buildSingleSynth = (synthName) => {
-  const synthInstance = createSynth(synthName);
-  const virtualFxRegistry = buildVirtualHardwareRegistry();
-
-  return Object.assign(synthInstance, virtualFxRegistry);
-};
-
-/**
- * Декларативно собирает полную карту синтезаторов на основе глобального списка констант
- */
 const buildSynthsMap = (synthNamesList) => {
   const synthsMap = {};
   const totalSynths = synthNamesList.length;
 
-  for (let i = 0; i < totalSynths; i++) {
-    const name = synthNamesList[i];
-    synthsMap[name] = buildSingleSynth(name);
+  for (let i = INITIAL_INDEX; i < totalSynths; i++) {
+    const synthName = synthNamesList[i];
+    synthsMap[synthName] = createSynth(synthName);
   }
 
   return synthsMap;
 };
-
-// --- СИСТЕМНЫЕ ОПЕРАЦИИ ОЧИСТКИ ПАМЯТИ ---
 
 const safelyDisposeNode = (node) => {
   if (hasDisposeMethod(node)) {
@@ -50,12 +33,10 @@ const disposeAllSynthsInRegistry = (registry) => {
   const synthInstances = Object.values(registry);
   const totalSynths = synthInstances.length;
 
-  for (let i = 0; i < totalSynths; i++) {
+  for (let i = INITIAL_INDEX; i < totalSynths; i++) {
     safelyDisposeNode(synthInstances[i]);
   }
 };
-
-// --- ОРКЕСТРАЦИЯ ЖИЗНЕННОГО ЦИКЛА ЯДРА ---
 
 const ensureInitialized = () => {
   if (isInitialized) return;
@@ -64,8 +45,6 @@ const ensureInitialized = () => {
   drumsRegistry = createDrums();
   isInitialized = true;
 };
-
-// --- ПУБЛИЧНЫЙ API АУДИО-ПРОВОДНИКА (FACADE) ---
 
 export const audioCore = {
   get synths() {
@@ -78,9 +57,6 @@ export const audioCore = {
     return drumsRegistry;
   },
 
-  /**
-   * Тотальный сброс памяти — выгрузка нативных аудио-узлов из ОЗУ
-   */
   forceDisposeAll() {
     disposeAllSynthsInRegistry(synthsRegistry);
     safelyDisposeNode(drumsRegistry);
