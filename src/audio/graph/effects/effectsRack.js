@@ -17,11 +17,13 @@ import {
   createNativeDistortionDevice,
   createNativeBitcrusherDevice,
 } from '../../dsp/shared/nativeWaveShaperEffects';
+import { createNativeChorusDevice } from '../../dsp/shared/nativeChorusEffect';
 
 const NATIVE_DEVICE_FACTORIES = Object.freeze({
   saturator: createNativeSaturatorDevice,
   crusher: createNativeBitcrusherDevice,
   distortion: createNativeDistortionDevice,
+  chorus: createNativeChorusDevice,
 });
 
 const EMPTY_EFFECTS_CHAIN = Object.freeze([]);
@@ -44,7 +46,7 @@ const routeSourceToRack = (rawSynth, pannerNode) => {
   establishAudioConnection(rawSynth, pannerNode);
 };
 
-const buildNativeWaveShaperDevices = (ctx, effectDevices) => {
+const buildNativeEffectDevices = (ctx, effectDevices) => {
   const devicesMap = effectDevices ?? EMPTY_EFFECT_DEVICES;
   const nativeDevices = {};
 
@@ -104,7 +106,7 @@ export const wrapInstrumentWithEffects = (
 
   const pannerNode = createCenterPannerNode(ctx);
   const outputGainNode = createUnityGainNode(ctx);
-  const nativeDevices = buildNativeWaveShaperDevices(ctx, effectDevices);
+  const nativeDevices = buildNativeEffectDevices(ctx, effectDevices);
 
   const orderedActiveNodes = resolveOrderedChainNodes(
     pannerNode,
