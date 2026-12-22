@@ -1,6 +1,6 @@
 import {
   EPSILON_GAIN_FLOOR,
-  ABSOLUTE_SILENCE_DELAY_SEC,
+  ENVELOPE_ZERO_TAIL_FADE_SEC,
   EQUAL_TEMPERAMENT_RATIO_BASE,
   FILTER_MIN_FREQUENCY_HZ,
   FILTER_ENV_MAX_SWEEP_HZ,
@@ -16,7 +16,6 @@ import {
   calculateAdsrTimeline,
 } from './synthEnvelopeMath';
 
-// --- СЕМАНТИЧЕСКИЕ ПРЕДИКАТЫ ---
 const hasGainParameter = (param) => Boolean(param);
 
 const isValidAudioParam = (param) =>
@@ -26,17 +25,22 @@ const supportsCancelAndHold = (param) =>
   Boolean(param && typeof param.cancelAndHoldAtTime === 'function');
 
 const hasFilterEnvAnalyser = (state) =>
-  Boolean(state && state.filterEnvModAnalyser && state.filterEnvModBuffer);
+  Boolean(state?.filterEnvModAnalyser && state?.filterEnvModBuffer);
+
+const isPositiveOctaveDepth = (octaves) =>
+  typeof octaves === 'number' && octaves > DEFAULT_FILTER_ENV_OCTAVES;
 
 const hasActiveFilterEnvelope = (filterNode, octaves) =>
   Boolean(
     filterNode &&
     isValidAudioParam(filterNode.frequency) &&
-    typeof octaves === 'number' &&
-    octaves > DEFAULT_FILTER_ENV_OCTAVES,
+    isPositiveOctaveDepth(octaves),
   );
 
-// --- ОБЁРТКИ НАД МЕТОДАМИ AUDIO PARAM ---
+const readOscillatorContextTime = (osc) => osc.context.currentTime;
+
+const readCurrentParamValue = (param) => param.value;
+
 const resetAudioSchedule = (param, startTime) => {
   if (supportsCancelAndHold(param)) {
     param.cancelAndHoldAtTime(startTime);
@@ -45,8 +49,12 @@ const resetAudioSchedule = (param, startTime) => {
   param.cancelScheduledValues(startTime);
 };
 
-const applyInstantGain = (param, value, time) => {
+const applyInstantValue = (param, value, time) => {
   param.setValueAtTime(value, time);
+};
+
+const anchorCurrentParamValue = (param, anchorTime) => {
+  applyInstantValue(param, readCurrentParamValue(param), anchorTime);
 };
 
 const applyLinearRamp = (param, value, time) => {
@@ -85,8 +93,6 @@ const resolveModulatedFilterOctaves = (state, defaults) => {
   return Math.max(DEFAULT_FILTER_ENV_OCTAVES, baseOctaves + lfoOffset);
 };
 
-// --- ОСНОВНАЯ ЛОГИКА АВТОМАТИЗАЦИИ ---
-
 export const applyOscillatorParameters = (
   osc,
   oscillatorType,
@@ -94,11 +100,11 @@ export const applyOscillatorParameters = (
   detuneValue,
   targetInputNode,
 ) => {
-  const currentTime = osc.context.currentTime;
+  const currentTime = readOscillatorContextTime(osc);
 
   osc.type = oscillatorType;
-  applyInstantGain(osc.frequency, frequencyHz, currentTime);
-  applyInstantGain(osc.detune, detuneValue, currentTime);
+  applyInstantValue(osc.frequency, frequencyHz, currentTime);
+  applyInstantValue(osc.detune, detuneValue, currentTime);
   osc.connect(targetInputNode);
 };
 
@@ -121,29 +127,16 @@ const executeAdsrPipeline = (
     releaseStartTime,
     releaseEndTime,
   } = calculateAdsrTimeline(ctxTime, durationSeconds, config);
+  const silenceEndTime = releaseEndTime + ENVELOPE_ZERO_TAIL_FADE_SEC;
 
-  // 1. Стадия декликинга и инициализации новой ноты
   resetAudioSchedule(gainParam, ctxTime);
+  anchorCurrentParamValue(gainParam, ctxTime);
   applyLinearRamp(gainParam, EPSILON_GAIN_FLOOR, newAttackStartTime);
-
-  // 2. Стадия атаки (Линейный взлет для 8-битного транзиента)
   applyLinearRamp(gainParam, safeTargetGain, attackEndTime);
-
-  // 3. Стадия спада (Экспоненциальный спуск до сустейна)
   applyExponentialRamp(gainParam, sustainGain, decayEndTime);
-
-  // 4. Якорная точка удержания сустейна до начала релиза
-  applyInstantGain(gainParam, sustainGain, releaseStartTime);
-
-  // 5. Стадия релиза (Экспоненциальное затухание)
+  applyInstantValue(gainParam, sustainGain, releaseStartTime);
   applyExponentialRamp(gainParam, EPSILON_GAIN_FLOOR, releaseEndTime);
-
-  // 6. Полная отсечка сигнала в абсолютный ноль
-  applyInstantGain(
-    gainParam,
-    ZERO_AUDIO_AMPLITUDE,
-    releaseEndTime + ABSOLUTE_SILENCE_DELAY_SEC,
-  );
+  applyLinearRamp(gainParam, ZERO_AUDIO_AMPLITUDE, silenceEndTime);
 };
 
 const executeFallbackGatePipeline = (
@@ -152,8 +145,8 @@ const executeFallbackGatePipeline = (
   durationSeconds,
   targetGain,
 ) => {
-  applyInstantGain(gainParam, targetGain, ctxTime);
-  applyInstantGain(gainParam, ZERO_AUDIO_AMPLITUDE, ctxTime + durationSeconds);
+  applyInstantValue(gainParam, targetGain, ctxTime);
+  applyInstantValue(gainParam, ZERO_AUDIO_AMPLITUDE, ctxTime + durationSeconds);
 };
 
 export const applyEnvelopeAutomations = (
@@ -219,9 +212,10 @@ export const applyFilterEnvelopeAutomations = (
 
   const freqParam = filterNode.frequency;
   resetAudioSchedule(freqParam, ctxTime);
-  applyInstantGain(freqParam, baseFreq, newAttackStartTime);
+  anchorCurrentParamValue(freqParam, ctxTime);
+  applyLinearRamp(freqParam, baseFreq, newAttackStartTime);
   applyExponentialRamp(freqParam, peakFreq, attackEndTime);
   applyExponentialRamp(freqParam, sustainFreq, decayEndTime);
-  applyInstantGain(freqParam, sustainFreq, releaseStartTime);
+  applyInstantValue(freqParam, sustainFreq, releaseStartTime);
   applyExponentialRamp(freqParam, baseFreq, releaseEndTime);
 };

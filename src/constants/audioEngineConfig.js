@@ -303,6 +303,8 @@ export const EPSILON_GAIN_FLOOR = 0.0001;
 export const DECLICK_TIME_CONSTANT_SEC = 0.001;
 export const DECLICK_SAFETY_GAP_SEC = 0.003;
 export const ABSOLUTE_SILENCE_DELAY_SEC = 0.001;
+export const ENVELOPE_MIN_SEGMENT_SEC = 0.004;
+export const ENVELOPE_ZERO_TAIL_FADE_SEC = 0.005;
 
 export const ENVELOPE_STATE_KEYS = Object.freeze({
   ATTACK: 'attackTime',
