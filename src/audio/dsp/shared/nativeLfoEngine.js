@@ -29,6 +29,8 @@ const isTargetChanged = (currentTarget, nextTarget) =>
 const isLfoInactive = (isActive, depth) =>
   !isActive || depth === ZERO_AUDIO_AMPLITUDE;
 
+const isNegativeMultiplier = (multiplier) => multiplier < ZERO_AUDIO_AMPLITUDE;
+
 const isLowpassTarget = (targetKey) => targetKey === 'filterLowpassCutoff';
 const isHighpassTarget = (targetKey) => targetKey === 'filterHighpassCutoff';
 const isFilterQTarget = (targetKey) => targetKey === 'filterQ';
@@ -41,12 +43,18 @@ const isVolumeTarget = (targetKey) => targetKey === 'volume';
 const isDrumInstrument = (instrument) =>
   Boolean(instrument && typeof instrument.drumName === 'string');
 
-const resolveDestinationAudioParam = (rack, targetKey) => {
+const hasModulationNodesGetter = (instrument) =>
+  typeof instrument?.getModulationNodes === 'function';
+
+const resolveModulationNodes = (rack) => {
   const instrument = rack?.instrument;
-  const nodes =
-    typeof instrument?.getModulationNodes === 'function'
-      ? instrument.getModulationNodes()
-      : null;
+  return hasModulationNodesGetter(instrument)
+    ? instrument.getModulationNodes()
+    : null;
+};
+
+const resolveDestinationAudioParam = (rack, targetKey) => {
+  const nodes = resolveModulationNodes(rack);
 
   if (isPanTarget(targetKey)) {
     return rack?.panner?.pan ?? null;
@@ -97,11 +105,17 @@ const calculateLogFilterModulationDepth = (
   const upperSlider = Math.min(maxSlider, baseSliderValue + halfSwing);
   const lowerSlider = Math.max(minSlider, baseSliderValue - halfSwing);
 
+  const baseHz = mapLinearSliderToLogFrequency(baseSliderValue);
   const upperHz = mapLinearSliderToLogFrequency(upperSlider);
   const lowerHz = mapLinearSliderToLogFrequency(lowerSlider);
-  const halfHzSwing = (upperHz - lowerHz) * LFO_MODULATION_SPAN_RATIO;
+  const rawHalfHzSwing = (upperHz - lowerHz) * LFO_MODULATION_SPAN_RATIO;
+  const maxDownwardHeadroomHz = Math.max(
+    ZERO_AUDIO_AMPLITUDE,
+    baseHz - FILTER_MIN_FREQUENCY_HZ,
+  );
+  const safeHzSwing = Math.min(rawHalfHzSwing, maxDownwardHeadroomHz);
 
-  return depthMultiplier < ZERO_AUDIO_AMPLITUDE ? -halfHzSwing : halfHzSwing;
+  return isNegativeMultiplier(depthMultiplier) ? -safeHzSwing : safeHzSwing;
 };
 
 const calculateSafeFilterQModulation = (settings, depthMultiplier) => {
@@ -110,7 +124,9 @@ const calculateSafeFilterQModulation = (settings, depthMultiplier) => {
     settings?.filterQ ?? paramConfig?.default ?? SYNTH_DEFAULT_FILTER_Q_VALUE;
   const activeScaledQ = baseQSlider * FILTER_Q_RESONANCE_MULTIPLIER;
 
-  const fullRange = (paramConfig?.max ?? 15) - (paramConfig?.min ?? 1);
+  const fullRange =
+    (paramConfig?.max ?? FILTER_MIN_FREQUENCY_HZ) -
+    (paramConfig?.min ?? LFO_MIN_SAFE_Q_FLOOR);
   const requestedSwing =
     fullRange *
     LFO_MODULATION_SPAN_RATIO *
@@ -123,7 +139,7 @@ const calculateSafeFilterQModulation = (settings, depthMultiplier) => {
   );
   const clampedSwing = Math.min(requestedSwing, maxSafeSwing);
 
-  return depthMultiplier < ZERO_AUDIO_AMPLITUDE ? -clampedSwing : clampedSwing;
+  return isNegativeMultiplier(depthMultiplier) ? -clampedSwing : clampedSwing;
 };
 
 const calculateModulationGain = (
@@ -151,7 +167,9 @@ const calculateModulationGain = (
     return LFO_VOLUME_MAX_GAIN_OFFSET * depthMultiplier;
   }
 
-  const fullRange = (paramConfig.max ?? 1) - (paramConfig.min ?? 0);
+  const fullRange =
+    (paramConfig.max ?? ZERO_AUDIO_AMPLITUDE) -
+    (paramConfig.min ?? ZERO_AUDIO_AMPLITUDE);
   const rawAmplitude = fullRange * LFO_MODULATION_SPAN_RATIO * depthMultiplier;
 
   if (isDetuneTarget(targetKey) && isDrumInstrument(rack?.instrument)) {

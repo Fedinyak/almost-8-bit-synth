@@ -2,16 +2,21 @@ import {
   FILTER_TYPE_LOWPASS,
   FILTER_TYPE_HIGHPASS,
   FILTER_Q_RESONANCE_MULTIPLIER,
+  PARAM_SMOOTHING_RAMP_SEC,
 } from '../../../constants/audioEngineConfig';
 import { mapLinearSliderToLogFrequency } from '../../../utils/math/audioMathUtils';
+import { nativeRampTo } from './audioGraphUtils';
 
 const isAudioNodePresent = (node) => Boolean(node);
 
 const hasActiveFilterNode = (filterNode, ctx) => Boolean(filterNode && ctx);
 
-const scheduleAudioParamValue = (audioParam, value, time) => {
-  audioParam.cancelScheduledValues(time);
-  audioParam.setValueAtTime(value, time);
+const readFilterFrequencyParam = (filterNode) => filterNode.frequency;
+
+const readFilterResonanceParam = (filterNode) => filterNode.Q;
+
+const smoothAudioParamValue = (audioParam, value) => {
+  nativeRampTo(audioParam, value, PARAM_SMOOTHING_RAMP_SEC);
 };
 
 export const scaleFilterResonanceQ = (qValue) =>
@@ -25,8 +30,9 @@ export const createConfiguredBiquadFilter = (
 ) => {
   const filterNode = ctx.createBiquadFilter();
   filterNode.type = filterType;
-  filterNode.frequency.value = mapLinearSliderToLogFrequency(sliderCutoffHz);
-  filterNode.Q.value = scaledQValue;
+  readFilterFrequencyParam(filterNode).value =
+    mapLinearSliderToLogFrequency(sliderCutoffHz);
+  readFilterResonanceParam(filterNode).value = scaledQValue;
   return filterNode;
 };
 
@@ -62,14 +68,10 @@ export const updateBiquadFilterFrequency = (
   ctx,
   sliderCutoffHz,
 ) => {
-  if (hasActiveFilterNode(filterNode, ctx)) {
-    const logFrequency = mapLinearSliderToLogFrequency(sliderCutoffHz);
-    scheduleAudioParamValue(
-      filterNode.frequency,
-      logFrequency,
-      ctx.currentTime,
-    );
-  }
+  if (!hasActiveFilterNode(filterNode, ctx)) return;
+
+  const logFrequency = mapLinearSliderToLogFrequency(sliderCutoffHz);
+  smoothAudioParamValue(readFilterFrequencyParam(filterNode), logFrequency);
 };
 
 export const updateDualBiquadResonanceQ = (
@@ -81,12 +83,10 @@ export const updateDualBiquadResonanceQ = (
   if (!hasActiveFilterNode(lowpassNode, ctx)) return;
 
   const scaledQ = scaleFilterResonanceQ(rawQValue);
-  const currentTime = ctx.currentTime;
-
-  scheduleAudioParamValue(lowpassNode.Q, scaledQ, currentTime);
+  smoothAudioParamValue(readFilterResonanceParam(lowpassNode), scaledQ);
 
   if (isAudioNodePresent(highpassNode)) {
-    scheduleAudioParamValue(highpassNode.Q, scaledQ, currentTime);
+    smoothAudioParamValue(readFilterResonanceParam(highpassNode), scaledQ);
   }
 };
 
