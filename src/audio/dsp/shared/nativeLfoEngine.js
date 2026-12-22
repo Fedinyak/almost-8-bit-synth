@@ -20,6 +20,7 @@ import {
 import { SOUND_PARAMS } from '../../../constants/soundParamsConfig';
 import { mapLinearSliderToLogFrequency } from '../../../utils/math/audioMathUtils';
 import { nativeRampTo } from './audioGraphUtils';
+import { resolveEffectiveLfoRateHz } from './lfoRateUtils';
 
 const isPresent = (target) => Boolean(target);
 
@@ -235,7 +236,7 @@ export const createNativeLfoController = (ctx, rack) => {
       if (!isPresent(settings)) return;
 
       const isActive = settings.lfoActive ?? LFO_DEFAULT_ACTIVE_STATE;
-      const rate = settings.lfoRate ?? LFO_DEFAULT_RATE_HZ;
+      const effectiveRateHz = resolveEffectiveLfoRateHz(settings);
       const depth = settings.lfoDepth ?? LFO_DEFAULT_DEPTH_MULTIPLIER;
       const waveform = settings.lfoWaveform ?? LFO_DEFAULT_WAVEFORM;
       const targetKey = settings.lfoTarget ?? LFO_DEFAULT_TARGET_PARAM;
@@ -244,7 +245,7 @@ export const createNativeLfoController = (ctx, rack) => {
         lfoOsc.type = waveform;
       }
 
-      nativeRampTo(lfoOsc.frequency, rate, PARAM_SMOOTHING_RAMP_SEC);
+      nativeRampTo(lfoOsc.frequency, effectiveRateHz, PARAM_SMOOTHING_RAMP_SEC);
       reconnectTargetIfNeeded(targetKey);
 
       const targetGain = isLfoInactive(isActive, depth)

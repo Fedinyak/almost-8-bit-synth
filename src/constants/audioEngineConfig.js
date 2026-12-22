@@ -46,6 +46,8 @@ export const FILTER_ENV_MAX_SWEEP_HZ = 18000;
 
 // --- ДЕФОЛТНЫЕ ПАРАМЕТРЫ СИСТЕМЫ МОДУЛЯЦИИ LFO ---
 export const LFO_DEFAULT_PAN_VALUE = 0.0;
+export const LFO_DEFAULT_SYNC_NOTE_INDEX = 2;
+export const LFO_DEFAULT_SYNC_STATE = false;
 export const LFO_DEFAULT_ACTIVE_STATE = false;
 export const LFO_DEFAULT_RATE_HZ = 5.0;
 export const LFO_DEFAULT_DEPTH_MULTIPLIER = 0.5;
@@ -195,6 +197,8 @@ export const MIXER_CACHE_PREFIX = {
   LFO_DEPTH: 'lfo_depth_',
   LFO_WAVEFORM: 'lfo_wave_',
   LFO_TARGET: 'lfo_target_',
+  LFO_SYNC: 'lfoSync',
+  LFO_SYNC_NOTE: 'lfoSyncNote',
   ENVELOPE_ATTACK: 'env_atk_',
   ENVELOPE_DECAY: 'env_dec_',
   ENVELOPE_SUSTAIN: 'env_sus_',
@@ -401,6 +405,8 @@ export const LFO_PARAM_KEYS = Object.freeze({
   DEPTH: 'lfoDepth',
   WAVEFORM: 'lfoWaveform',
   TARGET: 'lfoTarget',
+  SYNC: 'lfoSync',
+  SYNC_NOTE: 'lfoSyncNote',
 });
 
 export const SUPPORTED_LFO_TARGETS = Object.freeze([

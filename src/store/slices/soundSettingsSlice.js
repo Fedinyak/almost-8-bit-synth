@@ -4,6 +4,8 @@ import {
   LFO_DEFAULT_PAN_VALUE,
   LFO_DEFAULT_ACTIVE_STATE,
   LFO_DEFAULT_RATE_HZ,
+  LFO_DEFAULT_SYNC_STATE,
+  LFO_DEFAULT_SYNC_NOTE_INDEX,
   LFO_DEFAULT_DEPTH_MULTIPLIER,
   LFO_DEFAULT_WAVEFORM,
   LFO_DEFAULT_TARGET_PARAM,
@@ -15,7 +17,6 @@ const allInstrumentsPayload = { ...DRUM_PRESETS, ...SYNTH_PRESETS };
 const instrumentEntries = Object.entries(allInstrumentsPayload);
 const totalInstruments = instrumentEntries.length;
 
-// Накатываем структуру LFO с заряженной по умолчанию слышимой глубиной модуляции из конфига
 for (let i = 0; i < totalInstruments; i++) {
   const [name, config] = instrumentEntries[i];
 
@@ -24,6 +25,8 @@ for (let i = 0; i < totalInstruments; i++) {
     pan: LFO_DEFAULT_PAN_VALUE,
     lfoActive: LFO_DEFAULT_ACTIVE_STATE,
     lfoRate: LFO_DEFAULT_RATE_HZ,
+    lfoSync: LFO_DEFAULT_SYNC_STATE,
+    lfoSyncNote: LFO_DEFAULT_SYNC_NOTE_INDEX,
     lfoDepth: LFO_DEFAULT_DEPTH_MULTIPLIER,
     lfoWaveform: LFO_DEFAULT_WAVEFORM,
     lfoTarget: LFO_DEFAULT_TARGET_PARAM,

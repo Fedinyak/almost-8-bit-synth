@@ -4,6 +4,8 @@ import {
   MIXER_CACHE_PREFIX,
   LFO_DEFAULT_ACTIVE_STATE,
   LFO_DEFAULT_RATE_HZ,
+  LFO_DEFAULT_SYNC_STATE,
+  LFO_DEFAULT_SYNC_NOTE_INDEX,
   LFO_DEFAULT_DEPTH_MULTIPLIER,
   LFO_DEFAULT_WAVEFORM,
   LFO_DEFAULT_TARGET_PARAM,
@@ -12,9 +14,6 @@ import {
   updateInstrumentVolume,
   updateInstrumentPan,
   updateInstrumentDetune,
-  applyVolumeTrack,
-  applyPanTrack,
-  applyDetuneTrack,
   applyChannelParamRoute,
 } from '../sync/instrumentChannelActions';
 import { applyDynamicBypass } from './effectModulationActions';
@@ -37,6 +36,8 @@ export { updateInstrumentVolume, updateInstrumentPan, updateInstrumentDetune };
 const LFO_CACHE_MAP = {
   lfoActive: MIXER_CACHE_PREFIX.LFO_ACTIVE,
   lfoRate: MIXER_CACHE_PREFIX.LFO_RATE,
+  lfoSync: MIXER_CACHE_PREFIX.LFO_SYNC,
+  lfoSyncNote: MIXER_CACHE_PREFIX.LFO_SYNC_NOTE,
   lfoDepth: MIXER_CACHE_PREFIX.LFO_DEPTH,
   lfoWaveform: MIXER_CACHE_PREFIX.LFO_WAVEFORM,
   lfoTarget: MIXER_CACHE_PREFIX.LFO_TARGET,
@@ -55,6 +56,8 @@ const hasNativeLfoController = (instance) =>
 const extractLfoSnapshot = (settings) => ({
   lfoActive: settings?.lfoActive ?? LFO_DEFAULT_ACTIVE_STATE,
   lfoRate: settings?.lfoRate ?? LFO_DEFAULT_RATE_HZ,
+  lfoSync: settings?.lfoSync ?? LFO_DEFAULT_SYNC_STATE,
+  lfoSyncNote: settings?.lfoSyncNote ?? LFO_DEFAULT_SYNC_NOTE_INDEX,
   lfoDepth: settings?.lfoDepth ?? LFO_DEFAULT_DEPTH_MULTIPLIER,
   lfoWaveform: settings?.lfoWaveform ?? LFO_DEFAULT_WAVEFORM,
   lfoTarget: settings?.lfoTarget ?? LFO_DEFAULT_TARGET_PARAM,

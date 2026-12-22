@@ -2,9 +2,49 @@ import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
-import { SUPPORTED_LFO_TARGETS } from '../../constants/audioEngineConfig';
+import {
+  SUPPORTED_LFO_TARGETS,
+  LFO_DEFAULT_ACTIVE_STATE,
+  LFO_DEFAULT_RATE_HZ,
+  LFO_DEFAULT_SYNC_STATE,
+  LFO_DEFAULT_SYNC_NOTE_INDEX,
+  LFO_DEFAULT_DEPTH_MULTIPLIER,
+  LFO_DEFAULT_WAVEFORM,
+  LFO_DEFAULT_TARGET_PARAM,
+  LFO_PARAM_KEYS,
+} from '../../constants/audioEngineConfig';
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
+import {
+  getNoteSyncOptions,
+  clampSyncNoteIndex,
+  resolveSyncNoteLabel,
+  resolveEffectiveLfoRateHz,
+} from '../../audio/dsp/shared/lfoRateUtils';
 import { LfoOscilloscope } from '../visualizers/LfoOscilloscope';
+
+const RATE_SLIDER_MIN_HZ = 0.1;
+const RATE_SLIDER_MAX_HZ = 20.0;
+const RATE_SLIDER_STEP_HZ = 0.1;
+const SYNC_SLIDER_MIN_INDEX = 0;
+const SYNC_SLIDER_STEP_INDEX = 1;
+const LAST_ITEM_OFFSET = 1;
+const PERCENT_MULTIPLIER = 100;
+const RATE_DECIMAL_PLACES = 1;
+
+const isTargetAvailableForEngine = (paramKey, paramConfig, engineType) => {
+  if (!SUPPORTED_LFO_TARGETS.includes(paramKey)) {
+    return false;
+  }
+
+  if (
+    paramConfig.supportedEngines &&
+    !paramConfig.supportedEngines.includes(engineType)
+  ) {
+    return false;
+  }
+
+  return true;
+};
 
 export const LfoModulationPanel = ({ synthName }) => {
   const dispatch = useDispatch();
@@ -15,27 +55,34 @@ export const LfoModulationPanel = ({ synthName }) => {
 
   if (!instrumentSettings) return null;
 
-  const isActive = instrumentSettings.lfoActive ?? false;
-  const currentRate = instrumentSettings.lfoRate ?? 5.0;
-  const currentDepth = instrumentSettings.lfoDepth ?? 0.0;
-  const currentWaveform = instrumentSettings.lfoWaveform ?? 'sine';
-  const currentTarget = instrumentSettings.lfoTarget ?? 'filterLowpassCutoff';
-
+  const isActive = instrumentSettings.lfoActive ?? LFO_DEFAULT_ACTIVE_STATE;
+  const currentRate = instrumentSettings.lfoRate ?? LFO_DEFAULT_RATE_HZ;
+  const isSync = instrumentSettings.lfoSync ?? LFO_DEFAULT_SYNC_STATE;
+  const currentSyncNote = clampSyncNoteIndex(
+    instrumentSettings.lfoSyncNote ?? LFO_DEFAULT_SYNC_NOTE_INDEX,
+  );
+  const currentDepth =
+    instrumentSettings.lfoDepth ?? LFO_DEFAULT_DEPTH_MULTIPLIER;
+  const currentWaveform =
+    instrumentSettings.lfoWaveform ?? LFO_DEFAULT_WAVEFORM;
+  const currentTarget =
+    instrumentSettings.lfoTarget ?? LFO_DEFAULT_TARGET_PARAM;
   const currentEngineType = instrumentSettings.engineType || 'monoSynth';
 
+  const noteOptions = getNoteSyncOptions();
+  const maxSyncIndex = Math.max(
+    SYNC_SLIDER_MIN_INDEX,
+    noteOptions.length - LAST_ITEM_OFFSET,
+  );
+  const effectiveRateHz = resolveEffectiveLfoRateHz(instrumentSettings);
+  const rateDisplayLabel = isSync
+    ? resolveSyncNoteLabel(currentSyncNote)
+    : `${currentRate.toFixed(RATE_DECIMAL_PLACES)} Hz`;
+
   const availableTargets = Object.entries(SOUND_PARAMS)
-    .filter(([paramKey, paramConfig]) => {
-      if (!SUPPORTED_LFO_TARGETS.includes(paramKey)) {
-        return false;
-      }
-      if (
-        paramConfig.supportedEngines &&
-        !paramConfig.supportedEngines.includes(currentEngineType)
-      ) {
-        return false;
-      }
-      return true;
-    })
+    .filter(([paramKey, paramConfig]) =>
+      isTargetAvailableForEngine(paramKey, paramConfig, currentEngineType),
+    )
     .map(([paramKey, paramConfig]) => ({
       key: paramKey,
       label: paramConfig.label || paramKey,
@@ -59,7 +106,7 @@ export const LfoModulationPanel = ({ synthName }) => {
           isActive={isActive}
           depth={currentDepth}
           waveform={currentWaveform}
-          rate={currentRate}
+          rate={effectiveRateHz}
         />
       </div>
 
@@ -67,14 +114,14 @@ export const LfoModulationPanel = ({ synthName }) => {
         <button
           type="button"
           disabled={isActive}
-          onClick={() => handleParamChange('lfoActive', true)}
+          onClick={() => handleParamChange(LFO_PARAM_KEYS.ACTIVE, true)}
         >
           ON
         </button>
         <button
           type="button"
           disabled={!isActive}
-          onClick={() => handleParamChange('lfoActive', false)}
+          onClick={() => handleParamChange(LFO_PARAM_KEYS.ACTIVE, false)}
         >
           OFF
         </button>
@@ -84,7 +131,9 @@ export const LfoModulationPanel = ({ synthName }) => {
         <label>SHAPE:</label>
         <select
           value={currentWaveform}
-          onChange={(e) => handleParamChange('lfoWaveform', e.target.value)}
+          onChange={(e) =>
+            handleParamChange(LFO_PARAM_KEYS.WAVEFORM, e.target.value)
+          }
         >
           <option value="sine">SINE</option>
           <option value="square">SQUARE</option>
@@ -95,20 +144,38 @@ export const LfoModulationPanel = ({ synthName }) => {
 
       <div>
         <label>RATE:</label>
+        <button
+          type="button"
+          disabled={!isSync}
+          onClick={() => handleParamChange(LFO_PARAM_KEYS.SYNC, false)}
+        >
+          HZ
+        </button>
+        <button
+          type="button"
+          disabled={isSync}
+          onClick={() => handleParamChange(LFO_PARAM_KEYS.SYNC, true)}
+        >
+          SYNC
+        </button>
         <input
           type="range"
-          min="0.1"
-          max="20.0"
-          step="0.1"
-          value={currentRate}
-          onChange={(e) => handleParamChange('lfoRate', Number(e.target.value))}
+          min={isSync ? SYNC_SLIDER_MIN_INDEX : RATE_SLIDER_MIN_HZ}
+          max={isSync ? maxSyncIndex : RATE_SLIDER_MAX_HZ}
+          step={isSync ? SYNC_SLIDER_STEP_INDEX : RATE_SLIDER_STEP_HZ}
+          value={isSync ? currentSyncNote : currentRate}
+          onChange={(e) =>
+            handleParamChange(
+              isSync ? LFO_PARAM_KEYS.SYNC_NOTE : LFO_PARAM_KEYS.RATE,
+              Number(e.target.value),
+            )
+          }
         />
-        <span>{currentRate.toFixed(1)} Hz</span>
+        <span>{rateDisplayLabel}</span>
       </div>
 
       <div>
         <label>DEPTH:</label>
-        {/* БИПОЛЯРНЫЙ СЛАЙДЕР: от -1.0 до +1.0, дефолт в середине (0.0) */}
         <input
           type="range"
           min="-1.0"
@@ -116,17 +183,19 @@ export const LfoModulationPanel = ({ synthName }) => {
           step="0.05"
           value={currentDepth}
           onChange={(e) =>
-            handleParamChange('lfoDepth', Number(e.target.value))
+            handleParamChange(LFO_PARAM_KEYS.DEPTH, Number(e.target.value))
           }
         />
-        <span>{Math.round(currentDepth * 100)}%</span>
+        <span>{Math.round(currentDepth * PERCENT_MULTIPLIER)}%</span>
       </div>
 
       <div>
         <label>TARGET:</label>
         <select
           value={currentTarget}
-          onChange={(e) => handleParamChange('lfoTarget', e.target.value)}
+          onChange={(e) =>
+            handleParamChange(LFO_PARAM_KEYS.TARGET, e.target.value)
+          }
         >
           {availableTargets.map((target) => (
             <option key={target.key} value={target.key}>
