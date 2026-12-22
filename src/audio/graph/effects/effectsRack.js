@@ -20,6 +20,7 @@ import {
 import { createNativeChorusDevice } from '../../dsp/shared/nativeChorusEffect';
 import { createNativeDelayDevice } from '../../dsp/shared/nativeDelayEffect';
 import { createNativePingPongDevice } from '../../dsp/shared/nativePingPongEffect';
+import { createNativeReverbDevice } from '../../dsp/shared/nativeReverbEffect';
 
 const NATIVE_DEVICE_FACTORIES = Object.freeze({
   saturator: createNativeSaturatorDevice,
@@ -28,6 +29,7 @@ const NATIVE_DEVICE_FACTORIES = Object.freeze({
   chorus: createNativeChorusDevice,
   delay: createNativeDelayDevice,
   pingpong: createNativePingPongDevice,
+  reverb: createNativeReverbDevice,
 });
 
 const EMPTY_EFFECTS_CHAIN = Object.freeze([]);
