@@ -10,6 +10,7 @@ import {
   createDryWetEffectWrapper,
   safelyDisconnectAudioNode,
 } from './nativeEffectWrapper';
+import { createEffectRateTracker } from './lfoRateUtils';
 
 const DEFAULT_PANNER_FREQUENCY_HZ = 1.0;
 const DEFAULT_PANNER_DEPTH = 0.8;
@@ -18,7 +19,6 @@ const MIN_PANNER_FREQUENCY_HZ = 0.05;
 const isFiniteNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val) && Number.isFinite(val);
 
-const isFrequencyParamPresent = (params) => isFiniteNumber(params?.frequency);
 const isDepthParamPresent = (params) => isFiniteNumber(params?.depth);
 
 const resolveSafeFrequencyHz = (frequencyHz) =>
@@ -36,19 +36,20 @@ const safelyStopLfoOscillator = (oscNode) => {
 
 export const createNativeAutoPannerDevice = (ctx, deviceConfig) => {
   const defaultParams = deviceConfig?.defaultParams ?? {};
-  const initialFrequencyHz = resolveSafeFrequencyHz(
+  const defaultFrequencyHz = resolveSafeFrequencyHz(
     defaultParams.frequency ?? DEFAULT_PANNER_FREQUENCY_HZ,
   );
   const initialDepth = resolveSafePanDepth(
     defaultParams.depth ?? DEFAULT_PANNER_DEPTH,
   );
+  const rateTracker = createEffectRateTracker(defaultFrequencyHz);
 
   const stereoPanner = ctx.createStereoPanner();
   stereoPanner.pan.value = INITIAL_PANNER_CENTER_VALUE;
 
   const lfoOscillator = ctx.createOscillator();
   lfoOscillator.type = LFO_DEFAULT_WAVEFORM;
-  lfoOscillator.frequency.value = initialFrequencyHz;
+  lfoOscillator.frequency.value = defaultFrequencyHz;
 
   const lfoDepthGain = ctx.createGain();
   lfoDepthGain.gain.value = initialDepth;
@@ -58,10 +59,10 @@ export const createNativeAutoPannerDevice = (ctx, deviceConfig) => {
   lfoOscillator.start(ctx.currentTime);
 
   const applyAutoPannerParams = (params) => {
-    if (isFrequencyParamPresent(params)) {
+    if (rateTracker.applyParams(params)) {
       nativeRampTo(
         lfoOscillator.frequency,
-        resolveSafeFrequencyHz(params.frequency),
+        resolveSafeFrequencyHz(rateTracker.resolveFrequencyHz()),
         PARAM_SMOOTHING_RAMP_SEC,
       );
     }

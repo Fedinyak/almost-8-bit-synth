@@ -176,6 +176,8 @@ export const EFFECT_DEVICES = {
     label: 'CHORUS / FLANGER',
     groupKey: 'chorus',
     activeKey: 'chorusActive',
+    syncKey: 'chorusSync',
+    syncNoteKey: 'chorusSyncNote',
   }, // СТЕРЕО-ХОРУС ДЛЯ ОБЪЕМА
   delay: {
     nodeKey: 'fxDelay',
@@ -208,6 +210,8 @@ export const EFFECT_DEVICES = {
     label: 'AUTO PANNER',
     groupKey: 'panner',
     activeKey: 'pannerActive',
+    syncKey: 'pannerSync',
+    syncNoteKey: 'pannerSyncNote',
   },
   phaser: {
     nodeKey: 'fxPhaser',
@@ -216,6 +220,8 @@ export const EFFECT_DEVICES = {
     label: 'PHASER',
     groupKey: 'phaser',
     activeKey: 'phaserActive',
+    syncKey: 'phaserSync',
+    syncNoteKey: 'phaserSyncNote',
   },
   tremolo: {
     nodeKey: 'fxTremolo',
@@ -224,6 +230,8 @@ export const EFFECT_DEVICES = {
     label: 'TREMOLO',
     groupKey: 'tremolo',
     activeKey: 'tremoloActive',
+    syncKey: 'tremoloSync',
+    syncNoteKey: 'tremoloSyncNote',
   },
   freqShifter: {
     nodeKey: 'fxFreqShifter',
@@ -716,6 +724,62 @@ export const SOUND_PARAMS = {
     targetParam: 'pitch',
     group: 'pitchShifter',
     supportedEngines: ALL_ENGINES,
+  },
+  chorusSync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxChorus',
+    targetParam: 'sync',
+    defaultValue: false,
+  },
+  chorusSyncNote: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxChorus',
+    targetParam: 'syncNote',
+    defaultValue: 2,
+  },
+  pannerSync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPanner',
+    targetParam: 'sync',
+    defaultValue: false,
+  },
+  pannerSyncNote: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPanner',
+    targetParam: 'syncNote',
+    defaultValue: 2,
+  },
+  phaserSync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPhaser',
+    targetParam: 'sync',
+    defaultValue: false,
+  },
+  phaserSyncNote: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPhaser',
+    targetParam: 'syncNote',
+    defaultValue: 2,
+  },
+  tremoloSync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxTremolo',
+    targetParam: 'sync',
+    defaultValue: false,
+  },
+  tremoloSyncNote: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxTremolo',
+    targetParam: 'syncNote',
+    defaultValue: 2,
   },
 };
 

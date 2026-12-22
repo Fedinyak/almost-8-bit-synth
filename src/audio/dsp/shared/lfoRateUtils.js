@@ -13,13 +13,16 @@ const PERIOD_TO_FREQUENCY_NUMERATOR = 1;
 const LAST_ELEMENT_OFFSET = 1;
 const MIN_INDEX = 0;
 
+const isFiniteNumber = (val) =>
+  typeof val === 'number' && !Number.isNaN(val) && Number.isFinite(val);
+
+const isBooleanValue = (val) => typeof val === 'boolean';
+
 const isSyncEnabled = (settings) =>
   Boolean(settings?.lfoSync ?? LFO_DEFAULT_SYNC_STATE);
 
 const isPositivePeriod = (periodSeconds) =>
-  typeof periodSeconds === 'number' &&
-  !Number.isNaN(periodSeconds) &&
-  periodSeconds > ZERO_AUDIO_AMPLITUDE;
+  isFiniteNumber(periodSeconds) && periodSeconds > ZERO_AUDIO_AMPLITUDE;
 
 const getNoteDictionary = () => TEXT_PARAM_DICTIONARIES[NOTE_DICTIONARY_KEY];
 
@@ -32,10 +35,9 @@ export const clampSyncNoteIndex = (rawIndex) => {
   const options = getNoteSyncOptions();
   if (options.length === MIN_INDEX) return MIN_INDEX;
 
-  const numericIndex =
-    typeof rawIndex === 'number' && !Number.isNaN(rawIndex)
-      ? Math.round(rawIndex)
-      : LFO_DEFAULT_SYNC_NOTE_INDEX;
+  const numericIndex = isFiniteNumber(rawIndex)
+    ? Math.round(rawIndex)
+    : LFO_DEFAULT_SYNC_NOTE_INDEX;
   const maxIndex = options.length - LAST_ELEMENT_OFFSET;
 
   return Math.min(maxIndex, Math.max(MIN_INDEX, numericIndex));
@@ -47,14 +49,17 @@ export const resolveSyncNoteLabel = (rawIndex) => {
   return options[safeIndex] ?? '';
 };
 
-const resolveSyncNoteFrequencyHz = (rawIndex) => {
+export const resolveSyncNoteFrequencyHz = (
+  rawIndex,
+  fallbackHz = LFO_DEFAULT_RATE_HZ,
+) => {
   const audioValues = getNoteAudioValues();
   const safeIndex = clampSyncNoteIndex(rawIndex);
   const notation = audioValues[safeIndex];
   const periodSeconds = resolveDelayTimeSeconds(notation);
 
   if (!isPositivePeriod(periodSeconds)) {
-    return LFO_DEFAULT_RATE_HZ;
+    return fallbackHz;
   }
 
   return PERIOD_TO_FREQUENCY_NUMERATOR / periodSeconds;
@@ -66,4 +71,43 @@ export const resolveEffectiveLfoRateHz = (settings) => {
   }
 
   return settings?.lfoRate ?? LFO_DEFAULT_RATE_HZ;
+};
+
+export const createEffectRateTracker = (defaultFrequencyHz) => {
+  let currentFrequencyHz = defaultFrequencyHz;
+  let isEffectSyncEnabled = LFO_DEFAULT_SYNC_STATE;
+  let currentSyncNoteIndex = LFO_DEFAULT_SYNC_NOTE_INDEX;
+
+  const hasRateFieldUpdate = (params) =>
+    isFiniteNumber(params?.frequency) ||
+    isBooleanValue(params?.sync) ||
+    isFiniteNumber(params?.syncNote);
+
+  const resolveFrequencyHz = () =>
+    isEffectSyncEnabled
+      ? resolveSyncNoteFrequencyHz(currentSyncNoteIndex, currentFrequencyHz)
+      : currentFrequencyHz;
+
+  const applyParams = (params) => {
+    if (!hasRateFieldUpdate(params)) return false;
+
+    if (isFiniteNumber(params?.frequency)) {
+      currentFrequencyHz = params.frequency;
+    }
+
+    if (isBooleanValue(params?.sync)) {
+      isEffectSyncEnabled = params.sync;
+    }
+
+    if (isFiniteNumber(params?.syncNote)) {
+      currentSyncNoteIndex = clampSyncNoteIndex(params.syncNote);
+    }
+
+    return true;
+  };
+
+  return {
+    applyParams,
+    resolveFrequencyHz,
+  };
 };

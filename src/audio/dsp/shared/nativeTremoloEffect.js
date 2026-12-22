@@ -9,6 +9,7 @@ import {
   createDryWetEffectWrapper,
   safelyDisconnectAudioNode,
 } from './nativeEffectWrapper';
+import { createEffectRateTracker } from './lfoRateUtils';
 
 const DEFAULT_TREMOLO_FREQUENCY_HZ = 5.0;
 const DEFAULT_TREMOLO_DEPTH = 0.5;
@@ -18,7 +19,6 @@ const HALF_AMPLITUDE_DIVISOR = 2;
 const isFiniteNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val) && Number.isFinite(val);
 
-const isFrequencyParamPresent = (params) => isFiniteNumber(params?.frequency);
 const isDepthParamPresent = (params) => isFiniteNumber(params?.depth);
 
 const resolveSafeFrequencyHz = (frequencyHz) =>
@@ -41,19 +41,20 @@ const safelyStopLfoOscillator = (oscNode) => {
 
 export const createNativeTremoloDevice = (ctx, deviceConfig) => {
   const defaultParams = deviceConfig?.defaultParams ?? {};
-  const initialFrequencyHz = resolveSafeFrequencyHz(
+  const defaultFrequencyHz = resolveSafeFrequencyHz(
     defaultParams.frequency ?? DEFAULT_TREMOLO_FREQUENCY_HZ,
   );
   const initialLevels = calculateTremoloLevels(
     defaultParams.depth ?? DEFAULT_TREMOLO_DEPTH,
   );
+  const rateTracker = createEffectRateTracker(defaultFrequencyHz);
 
   const amplitudeGate = ctx.createGain();
   amplitudeGate.gain.value = initialLevels.baseGain;
 
   const lfoOscillator = ctx.createOscillator();
   lfoOscillator.type = LFO_DEFAULT_WAVEFORM;
-  lfoOscillator.frequency.value = initialFrequencyHz;
+  lfoOscillator.frequency.value = defaultFrequencyHz;
 
   const lfoDepthGain = ctx.createGain();
   lfoDepthGain.gain.value = initialLevels.swingGain;
@@ -63,10 +64,10 @@ export const createNativeTremoloDevice = (ctx, deviceConfig) => {
   lfoOscillator.start(ctx.currentTime);
 
   const applyTremoloParams = (params) => {
-    if (isFrequencyParamPresent(params)) {
+    if (rateTracker.applyParams(params)) {
       nativeRampTo(
         lfoOscillator.frequency,
-        resolveSafeFrequencyHz(params.frequency),
+        resolveSafeFrequencyHz(rateTracker.resolveFrequencyHz()),
         PARAM_SMOOTHING_RAMP_SEC,
       );
     }

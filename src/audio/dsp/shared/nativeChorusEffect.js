@@ -8,6 +8,7 @@ import {
   createDryWetEffectWrapper,
   safelyDisconnectAudioNode,
 } from './nativeEffectWrapper';
+import { createEffectRateTracker } from './lfoRateUtils';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const DEFAULT_CHORUS_FREQUENCY_HZ = 1.5;
@@ -18,7 +19,6 @@ const MAX_CHORUS_DELAY_TIME_SEC = 0.05;
 const MIN_CHORUS_FREQUENCY_HZ = 0.05;
 
 const isNumberValue = (val) => typeof val === 'number' && !Number.isNaN(val);
-const isFrequencyParamPresent = (params) => isNumberValue(params?.frequency);
 const isDepthParamPresent = (params) => isNumberValue(params?.depth);
 
 const millisecondsToSeconds = (delayMs) => delayMs / MILLISECONDS_PER_SECOND;
@@ -41,19 +41,20 @@ export const createNativeChorusDevice = (ctx, deviceConfig) => {
   const initialDelaySec = millisecondsToSeconds(
     defaultParams.delayTime ?? DEFAULT_CHORUS_DELAY_MS,
   );
-  const initialFrequencyHz = resolveSafeFrequencyHz(
+  const defaultFrequencyHz = resolveSafeFrequencyHz(
     defaultParams.frequency ?? DEFAULT_CHORUS_FREQUENCY_HZ,
   );
   const initialDepthSec = calculateModulationDepthSeconds(
     defaultParams.depth ?? DEFAULT_CHORUS_DEPTH,
   );
+  const rateTracker = createEffectRateTracker(defaultFrequencyHz);
 
   const delayNode = ctx.createDelay(MAX_CHORUS_DELAY_TIME_SEC);
   delayNode.delayTime.value = initialDelaySec;
 
   const lfoOscillator = ctx.createOscillator();
   lfoOscillator.type = LFO_DEFAULT_WAVEFORM;
-  lfoOscillator.frequency.value = initialFrequencyHz;
+  lfoOscillator.frequency.value = defaultFrequencyHz;
 
   const lfoDepthGain = ctx.createGain();
   lfoDepthGain.gain.value = initialDepthSec;
@@ -63,10 +64,10 @@ export const createNativeChorusDevice = (ctx, deviceConfig) => {
   lfoOscillator.start(ctx.currentTime);
 
   const applyChorusParams = (params) => {
-    if (isFrequencyParamPresent(params)) {
+    if (rateTracker.applyParams(params)) {
       nativeRampTo(
         lfoOscillator.frequency,
-        resolveSafeFrequencyHz(params.frequency),
+        resolveSafeFrequencyHz(rateTracker.resolveFrequencyHz()),
         PARAM_SMOOTHING_RAMP_SEC,
       );
     }

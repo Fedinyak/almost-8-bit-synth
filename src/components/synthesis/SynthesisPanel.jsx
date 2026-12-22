@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux'; // Добавили useDispatch
+import { useSelector, useDispatch } from 'react-redux';
 import SoundParamGroup from './SoundParamGroup';
-import { updateSynthParam } from '../../store/slices/soundSettingsSlice'; // Импортируем твой экшен обновления стейта
+import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import {
   SOUND_PARAM_GROUPS,
   UI_EFFECTS_LIST,
@@ -10,6 +10,13 @@ import {
 import { WaveformMirror } from '../visualizers/WaveformMirror';
 import LfoModulationPanel from './LfoModulationPanel';
 
+const DEFAULT_ACTIVE_GROUP = 'envelope';
+const DEFAULT_ACTIVE_FX_TAB = 'crusher';
+const EFFECT_GROUP_NAME = 'effects';
+
+const isEffectActiveInSettings = (synthSettings, activeKey) =>
+  synthSettings[activeKey] !== false;
+
 export const SoundEnginePanel = ({ synthName }) => {
   const dispatch = useDispatch();
 
@@ -17,8 +24,8 @@ export const SoundEnginePanel = ({ synthName }) => {
     (state) => state.soundSettings?.synths?.[synthName],
   );
 
-  const [activeGroup, setActiveGroup] = useState('envelope');
-  const [activeFxTab, setActiveFxTab] = useState('crusher');
+  const [activeGroup, setActiveGroup] = useState(DEFAULT_ACTIVE_GROUP);
+  const [activeFxTab, setActiveFxTab] = useState(DEFAULT_ACTIVE_FX_TAB);
 
   if (!synthSettings) return null;
 
@@ -46,7 +53,6 @@ export const SoundEnginePanel = ({ synthName }) => {
         />
       </div>
 
-      {/* 1. Базовые секции */}
       {SOUND_PARAM_GROUPS.map((group) => (
         <div
           key={group.key}
@@ -63,26 +69,24 @@ export const SoundEnginePanel = ({ synthName }) => {
         </div>
       ))}
 
-      {/* 2. Модульный рэк эффектов с кнопками ON / OFF */}
       <div style={{ marginTop: '16px' }}>
         <h6>EFFECTS RACK:</h6>
 
         <div style={{ display: 'flex', gap: '16px' }}>
-          {/* Вертикальный стек приборов слева */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {UI_EFFECTS_LIST.map((deviceKey) => {
               const device = EFFECT_DEVICES[deviceKey];
               const isTabSelected = activeFxTab === device.groupKey;
-
-              // Читаем живой статус активности этого эффекта из Редакса (true/false)
-              const isEffectOn = synthSettings[device.activeKey] !== false;
+              const isEffectOn = isEffectActiveInSettings(
+                synthSettings,
+                device.activeKey,
+              );
 
               return (
                 <div
                   key={deviceKey}
                   style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
                 >
-                  {/* Кнопка-таб для выбора и открытия ручек эффекта */}
                   <button
                     type="button"
                     disabled={isTabSelected}
@@ -92,10 +96,9 @@ export const SoundEnginePanel = ({ synthName }) => {
                     {device.label}
                   </button>
 
-                  {/* Кнопка ON: активна, горит красным, если эффект включен */}
                   <button
                     type="button"
-                    disabled={isEffectOn} // Дизейблим, если уже включен
+                    disabled={isEffectOn}
                     onClick={() =>
                       dispatch(
                         updateSynthParam({
@@ -113,10 +116,9 @@ export const SoundEnginePanel = ({ synthName }) => {
                     ON
                   </button>
 
-                  {/* Кнопка OFF: обычная серая, утапливается (disabled) при выключении */}
                   <button
                     type="button"
-                    disabled={!isEffectOn} // Дизейблим, если уже выключен
+                    disabled={!isEffectOn}
                     onClick={() =>
                       dispatch(
                         updateSynthParam({
@@ -134,8 +136,10 @@ export const SoundEnginePanel = ({ synthName }) => {
             })}
           </div>
 
-          {/* Слайдеры выбранного эффекта справа */}
-          <div className="sound-param-group-container" data-group="effects">
+          <div
+            className="sound-param-group-container"
+            data-group={EFFECT_GROUP_NAME}
+          >
             <SoundParamGroup
               groupKey={activeFxTab}
               title={`${activeFxTab.toUpperCase()}:`}

@@ -10,6 +10,7 @@ import {
   createDryWetEffectWrapper,
   safelyDisconnectAudioNode,
 } from './nativeEffectWrapper';
+import { createEffectRateTracker } from './lfoRateUtils';
 
 const ALLPASS_FILTER_TYPE = 'allpass';
 const PHASER_STAGE_COUNT = 4;
@@ -23,7 +24,6 @@ const HALF_SPAN_DIVISOR = 2;
 const isFiniteNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val) && Number.isFinite(val);
 
-const isFrequencyParamPresent = (params) => isFiniteNumber(params?.frequency);
 const isOctavesParamPresent = (params) => isFiniteNumber(params?.octaves);
 const isBaseFrequencyParamPresent = (params) =>
   isFiniteNumber(params?.baseFrequency);
@@ -76,9 +76,10 @@ export const createNativePhaserDevice = (ctx, deviceConfig) => {
     defaultParams.baseFrequency ?? DEFAULT_PHASER_BASE_FREQUENCY_HZ,
   );
   let currentOctaves = defaultParams.octaves ?? DEFAULT_PHASER_OCTAVES;
-  const initialFrequencyHz = resolveSafeFrequencyHz(
+  const defaultFrequencyHz = resolveSafeFrequencyHz(
     defaultParams.frequency ?? DEFAULT_PHASER_FREQUENCY_HZ,
   );
+  const rateTracker = createEffectRateTracker(defaultFrequencyHz);
 
   const stages = createAllpassStageChain(ctx, currentBaseFrequencyHz);
   const firstStage = stages[0];
@@ -86,7 +87,7 @@ export const createNativePhaserDevice = (ctx, deviceConfig) => {
 
   const lfoOscillator = ctx.createOscillator();
   lfoOscillator.type = LFO_DEFAULT_WAVEFORM;
-  lfoOscillator.frequency.value = initialFrequencyHz;
+  lfoOscillator.frequency.value = defaultFrequencyHz;
 
   const lfoDepthGain = ctx.createGain();
   lfoDepthGain.gain.value = calculateSweepDepthHz(
@@ -116,10 +117,10 @@ export const createNativePhaserDevice = (ctx, deviceConfig) => {
   };
 
   const applyPhaserParams = (params) => {
-    if (isFrequencyParamPresent(params)) {
+    if (rateTracker.applyParams(params)) {
       nativeRampTo(
         lfoOscillator.frequency,
-        resolveSafeFrequencyHz(params.frequency),
+        resolveSafeFrequencyHz(rateTracker.resolveFrequencyHz()),
         PARAM_SMOOTHING_RAMP_SEC,
       );
     }

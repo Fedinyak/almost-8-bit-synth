@@ -1,9 +1,80 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
-import { TEXT_PARAM_DICTIONARIES } from '../../constants/soundParamsConfig';
+import {
+  EFFECT_DEVICES,
+  TEXT_PARAM_DICTIONARIES,
+} from '../../constants/soundParamsConfig';
+import {
+  LFO_DEFAULT_SYNC_STATE,
+  LFO_DEFAULT_SYNC_NOTE_INDEX,
+} from '../../constants/audioEngineConfig';
 import { synthEnginesRegistry } from '../../audio/timeline/sync/visualizerState';
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
+import {
+  getNoteSyncOptions,
+  clampSyncNoteIndex,
+  resolveSyncNoteLabel,
+} from '../../audio/dsp/shared/lfoRateUtils';
+
+const FREQUENCY_TARGET_PARAM = 'frequency';
+const DEFAULT_ENGINE_TYPE = 'monoSynth';
+const DEFAULT_NUMERIC_FALLBACK = 0;
+const DEFAULT_RANGE_MAX = 1;
+const MAX_LFO_MODULATION_SPAN = 0.5;
+const PERCENT_MULTIPLIER = 100;
+const SYNC_SLIDER_MIN_INDEX = 0;
+const SYNC_SLIDER_STEP_INDEX = 1;
+const LAST_ITEM_OFFSET = 1;
+const NUMERIC_DECIMAL_PLACES = 3;
+
+const hasTextDictionary = (config) =>
+  Boolean(config.isTextParam && config.dictionaryKey);
+
+const hasBypassIndicatorConfig = (config) =>
+  Boolean(config.isEffect && typeof config.bypassValue === 'number');
+
+const isFrequencyEffectParam = (config) =>
+  Boolean(config.isEffect && config.targetParam === FREQUENCY_TARGET_PARAM);
+
+const hasDeviceRateSyncKeys = (device) =>
+  Boolean(device?.syncKey && device?.syncNoteKey);
+
+const isNumericValue = (value) => typeof value === 'number';
+
+const resolveSyncableDevice = (config) => {
+  if (!isFrequencyEffectParam(config)) return null;
+
+  const matchedDevice = Object.values(EFFECT_DEVICES).find(
+    (device) =>
+      device.nodeKey === config.nodeKey && hasDeviceRateSyncKeys(device),
+  );
+
+  return matchedDevice ?? null;
+};
+
+const calculateLfoCorridorBounds = (config, sliderValue, lfoDepth) => {
+  const min = config.min ?? DEFAULT_NUMERIC_FALLBACK;
+  const max = config.max ?? DEFAULT_RANGE_MAX;
+  const range = max - min;
+
+  const currentPercent =
+    range > DEFAULT_NUMERIC_FALLBACK
+      ? (sliderValue - min) / range
+      : DEFAULT_NUMERIC_FALLBACK;
+  const currentSpan = Math.abs(lfoDepth) * MAX_LFO_MODULATION_SPAN;
+
+  const leftBound = Math.max(
+    DEFAULT_NUMERIC_FALLBACK,
+    currentPercent - currentSpan,
+  );
+  const rightBound = Math.min(DEFAULT_RANGE_MAX, currentPercent + currentSpan);
+
+  return {
+    left: `${leftBound * PERCENT_MULTIPLIER}%`,
+    width: `${(rightBound - leftBound) * PERCENT_MULTIPLIER}%`,
+  };
+};
 
 export const AudioParamControl = ({
   synthName,
@@ -14,84 +85,104 @@ export const AudioParamControl = ({
 }) => {
   const dispatch = useDispatch();
 
-  const sliderValue = initialValue ?? config.defaultValue ?? 0;
+  const sliderValue =
+    initialValue ?? config.defaultValue ?? DEFAULT_NUMERIC_FALLBACK;
 
-  const targetDictionary =
-    config.isTextParam && config.dictionaryKey
-      ? TEXT_PARAM_DICTIONARIES[config.dictionaryKey]
-      : null;
+  const targetDictionary = hasTextDictionary(config)
+    ? TEXT_PARAM_DICTIONARIES[config.dictionaryKey]
+    : null;
 
-  const hasBypassIndicator =
-    config.isEffect && typeof config.bypassValue === 'number';
+  const syncableDevice = resolveSyncableDevice(config);
+  const supportsRateSync = Boolean(syncableDevice);
+  const isRateSyncEnabled = supportsRateSync
+    ? Boolean(
+        instrumentSettings?.[syncableDevice.syncKey] ?? LFO_DEFAULT_SYNC_STATE,
+      )
+    : false;
+  const currentSyncNoteIndex = supportsRateSync
+    ? clampSyncNoteIndex(
+        instrumentSettings?.[syncableDevice.syncNoteKey] ??
+          LFO_DEFAULT_SYNC_NOTE_INDEX,
+      )
+    : LFO_DEFAULT_SYNC_NOTE_INDEX;
+  const noteOptions = getNoteSyncOptions();
+  const maxSyncIndex = Math.max(
+    SYNC_SLIDER_MIN_INDEX,
+    noteOptions.length - LAST_ITEM_OFFSET,
+  );
 
+  const hasBypassIndicator = hasBypassIndicatorConfig(config);
   const isEffectActive = hasBypassIndicator
     ? sliderValue !== config.bypassValue
     : false;
 
-  const currentEngineType = instrumentSettings?.engineType || 'monoSynth';
-
+  const currentEngineType =
+    instrumentSettings?.engineType || DEFAULT_ENGINE_TYPE;
   const isParamDisabled = config.supportedEngines
     ? !config.supportedEngines.includes(currentEngineType)
     : false;
 
-  // ============================================================================
-  // ЛОГИКА РАСЧЕТА ГЕОМЕТРИЧЕСКОГО КОРИДОРА МОДУЛЯЦИИ LFO
-  // ============================================================================
   const isLfoActive = instrumentSettings?.lfoActive ?? false;
   const lfoTarget = instrumentSettings?.lfoTarget ?? '';
-  const lfoDepth = instrumentSettings?.lfoDepth ?? 0.0;
+  const lfoDepth = instrumentSettings?.lfoDepth ?? DEFAULT_NUMERIC_FALLBACK;
 
   const isTargetOfCurrentLfo =
-    isLfoActive && lfoTarget === paramName && !isParamDisabled;
+    isLfoActive &&
+    lfoTarget === paramName &&
+    !isParamDisabled &&
+    !isRateSyncEnabled;
 
-  let indicatorLeft = '0%';
-  let indicatorWidth = '0%';
+  const corridor = isTargetOfCurrentLfo
+    ? calculateLfoCorridorBounds(config, sliderValue, lfoDepth)
+    : { left: '0%', width: '0%' };
 
-  if (isTargetOfCurrentLfo) {
-    const min = config.min ?? 0;
-    const max = config.max ?? 1;
-    const range = max - min;
-
-    const currentPercent = range > 0 ? (sliderValue - min) / range : 0;
-
-    const maxModulationSpan = 0.5;
-    const currentSpan = Math.abs(lfoDepth) * maxModulationSpan;
-
-    const leftBound = Math.max(0, currentPercent - currentSpan);
-    const rightBound = Math.min(1, currentPercent + currentSpan);
-
-    indicatorLeft = `${leftBound * 100}%`;
-    indicatorWidth = `${(rightBound - leftBound) * 100}%`;
-  }
+  const emitParamUpdate = (targetParamName, nextValue) => {
+    dispatch(
+      updateSynthParam({
+        synthName,
+        paramName: targetParamName,
+        value: nextValue,
+      }),
+    );
+    dispatchAtomicParameterCommand(
+      synthName,
+      targetParamName,
+      nextValue,
+      instrumentSettings,
+    );
+  };
 
   const handleChange = (e) => {
     if (isParamDisabled) return;
     const newValue = Number(e.target.value);
 
-    // 1. Синхронно пишем в Redux для плавной отрисовки цифры инпута на экране
-    dispatch(updateSynthParam({ synthName, paramName, value: newValue }));
+    if (isRateSyncEnabled) {
+      emitParamUpdate(syncableDevice.syncNoteKey, newValue);
+      return;
+    }
 
-    // 2. ИМПУЛЬСНЫЙ КАНАЛ: Мгновенно отправляем чистое число в нативный аудио-граф
-    dispatchAtomicParameterCommand(synthName, paramName, newValue);
+    emitParamUpdate(paramName, newValue);
 
-    // 3. Сохраняем твою легаси-обработку для текстовых нотных словарей (Delay Time)
     if (targetDictionary) {
-      const synthInstance = synthEnginesRegistry.current
-        ? synthEnginesRegistry.current[synthName]
-        : null;
-      const fxNode = synthInstance ? synthInstance[config.nodeKey] : null;
+      const synthInstance = synthEnginesRegistry.current?.[synthName] ?? null;
+      const fxNode = synthInstance?.[config.nodeKey] ?? null;
+      const audioStringValue = targetDictionary.audioValues[newValue];
 
-      if (fxNode) {
-        const audioStringValue = targetDictionary.audioValues[newValue];
-
-        if (audioStringValue !== undefined) {
-          fxNode.set({
-            [config.targetParam]: audioStringValue,
-          });
-        }
+      if (fxNode && audioStringValue !== undefined) {
+        fxNode.set({
+          [config.targetParam]: audioStringValue,
+        });
       }
     }
   };
+
+  const formattedDisplayValue = isRateSyncEnabled
+    ? resolveSyncNoteLabel(currentSyncNoteIndex)
+    : targetDictionary
+      ? (targetDictionary.options[sliderValue] ?? 'error')
+      : isNumericValue(sliderValue)
+        ? sliderValue.toFixed(NUMERIC_DECIMAL_PLACES)
+        : '0.000';
 
   return (
     <div
@@ -133,7 +224,25 @@ export const AudioParamControl = ({
         {config.label}:
       </label>
 
-      {/* Обертка-контейнер для послойного наложения по оси Z */}
+      {supportsRateSync && (
+        <>
+          <button
+            type="button"
+            disabled={!isRateSyncEnabled || isParamDisabled}
+            onClick={() => emitParamUpdate(syncableDevice.syncKey, false)}
+          >
+            HZ
+          </button>
+          <button
+            type="button"
+            disabled={isRateSyncEnabled || isParamDisabled}
+            onClick={() => emitParamUpdate(syncableDevice.syncKey, true)}
+          >
+            SYNC
+          </button>
+        </>
+      )}
+
       <div
         className="param-slider-wrapper"
         style={{
@@ -144,13 +253,12 @@ export const AudioParamControl = ({
           height: '20px',
         }}
       >
-        {/* АБСОЛЮТНО ДЕФОЛТНЫЙ ИНПУТ. Синий и белый цвета Хрома на месте. Лежит на Z-слое 1 */}
         <input
           type="range"
-          min={config.min}
-          max={config.max}
-          step={config.step}
-          value={sliderValue}
+          min={isRateSyncEnabled ? SYNC_SLIDER_MIN_INDEX : config.min}
+          max={isRateSyncEnabled ? maxSyncIndex : config.max}
+          step={isRateSyncEnabled ? SYNC_SLIDER_STEP_INDEX : config.step}
+          value={isRateSyncEnabled ? currentSyncNoteIndex : sliderValue}
           onChange={handleChange}
           disabled={isParamDisabled}
           style={{
@@ -161,18 +269,17 @@ export const AudioParamControl = ({
           }}
         />
 
-        {/* Плотная зеленая полоса LFO модуляции. Лежит по оси Z НАД рельсой инпута (zIndex: 2) */}
         {isTargetOfCurrentLfo && (
           <div
             className="lfo-modulation-corridor"
             style={{
               position: 'absolute',
-              height: '4px', // Делаем чуть тоньше, чтобы она перекрывала только саму колею, не закрывая кружок
-              backgroundColor: '#006600', // Наш сочный темно-зеленый
-              pointerEvents: 'none', // Пропускает клики насквозь на слайдер ниже
-              left: indicatorLeft,
-              width: indicatorWidth,
-              zIndex: 2, // ВЫШЕ инпута по оси Z
+              height: '4px',
+              backgroundColor: '#006600',
+              pointerEvents: 'none',
+              left: corridor.left,
+              width: corridor.width,
+              zIndex: 2,
             }}
           />
         )}
@@ -186,11 +293,7 @@ export const AudioParamControl = ({
           color: isParamDisabled ? '#777777' : 'inherit',
         }}
       >
-        {targetDictionary
-          ? (targetDictionary.options[sliderValue] ?? 'error')
-          : typeof sliderValue === 'number'
-            ? sliderValue.toFixed(3)
-            : '0.000'}
+        {formattedDisplayValue}
       </span>
     </div>
   );
