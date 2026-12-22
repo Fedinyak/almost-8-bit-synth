@@ -256,9 +256,9 @@ export const DRUM_EFFECTS_CHAIN = [
   'reverb',
   'panner',
   'phaser',
-  // 'tremolo',
-  // 'freqShifter',
-  // 'pitchShifter',
+  'tremolo',
+  'freqShifter',
+  'pitchShifter',
 ];
 
 export const UI_EFFECTS_LIST = [
@@ -271,9 +271,9 @@ export const UI_EFFECTS_LIST = [
   'reverb',
   'panner',
   'phaser',
-  // 'tremolo',
-  // 'freqShifter',
-  // 'pitchShifter',
+  'tremolo',
+  'freqShifter',
+  'pitchShifter',
 ];
 
 // 🔥 АВТО-СБОРЩИК ДЕФОЛТОВ: Теперь он автоматически выставит saturatorActive: false и chorusActive: false на лету!

@@ -23,6 +23,9 @@ import { createNativePingPongDevice } from '../../dsp/shared/nativePingPongEffec
 import { createNativeReverbDevice } from '../../dsp/shared/nativeReverbEffect';
 import { createNativeAutoPannerDevice } from '../../dsp/shared/nativeAutoPannerEffect';
 import { createNativePhaserDevice } from '../../dsp/shared/nativePhaserEffect';
+import { createNativeTremoloDevice } from '../../dsp/shared/nativeTremoloEffect';
+import { createNativeFreqShifterDevice } from '../../dsp/shared/nativeFreqShifterEffect';
+import { createNativePitchShifterDevice } from '../../dsp/shared/nativePitchShifterEffect';
 
 const NATIVE_DEVICE_FACTORIES = Object.freeze({
   saturator: createNativeSaturatorDevice,
@@ -34,6 +37,9 @@ const NATIVE_DEVICE_FACTORIES = Object.freeze({
   reverb: createNativeReverbDevice,
   panner: createNativeAutoPannerDevice,
   phaser: createNativePhaserDevice,
+  tremolo: createNativeTremoloDevice,
+  freqShifter: createNativeFreqShifterDevice,
+  pitchShifter: createNativePitchShifterDevice,
 });
 
 const EMPTY_EFFECTS_CHAIN = Object.freeze([]);
