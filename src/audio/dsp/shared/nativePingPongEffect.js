@@ -10,10 +10,9 @@ import {
 import {
   MAX_DELAY_TIME_SEC,
   DEFAULT_DELAY_FEEDBACK,
-  isDelayTimeParamPresent,
   isFeedbackParamPresent,
   clampFeedbackGain,
-  resolveDelayTimeSeconds,
+  createDelayTimeTracker,
 } from './delayTimeUtils';
 
 const LEFT_PAN_POSITION = -SIGNAL_MAX_AMPLITUDE;
@@ -27,7 +26,8 @@ const createHardPannedNode = (ctx, panPosition) => {
 
 export const createNativePingPongDevice = (ctx, deviceConfig) => {
   const defaultParams = deviceConfig?.defaultParams ?? {};
-  const initialDelaySec = resolveDelayTimeSeconds(defaultParams.delayTime);
+  const timeTracker = createDelayTimeTracker(defaultParams.delayTime);
+  const initialDelaySec = timeTracker.resolveSeconds();
   const initialFeedback = clampFeedbackGain(
     defaultParams.feedback ?? DEFAULT_DELAY_FEEDBACK,
   );
@@ -58,8 +58,8 @@ export const createNativePingPongDevice = (ctx, deviceConfig) => {
   feedbackGain.connect(leftDelay);
 
   const applyPingPongParams = (params) => {
-    if (isDelayTimeParamPresent(params)) {
-      const nextDelaySec = resolveDelayTimeSeconds(params.delayTime);
+    if (timeTracker.applyParams(params)) {
+      const nextDelaySec = timeTracker.resolveSeconds();
       nativeRampTo(leftDelay.delayTime, nextDelaySec, PARAM_SMOOTHING_RAMP_SEC);
       nativeRampTo(
         rightDelay.delayTime,

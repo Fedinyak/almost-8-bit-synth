@@ -186,6 +186,8 @@ export const EFFECT_DEVICES = {
     label: 'DELAY',
     groupKey: 'delay',
     activeKey: 'delayActive',
+    timeSyncKey: 'delaySync',
+    freeTimeKey: 'delayTimeFree',
   },
   pingpong: {
     nodeKey: 'fxPingPong',
@@ -194,6 +196,8 @@ export const EFFECT_DEVICES = {
     label: 'PING-PONG DELAY',
     groupKey: 'pingpong',
     activeKey: 'pingpongActive',
+    timeSyncKey: 'pingpongSync',
+    freeTimeKey: 'pingpongTimeFree',
   },
   reverb: {
     nodeKey: 'fxReverb',
@@ -780,6 +784,34 @@ export const SOUND_PARAMS = {
     nodeKey: 'fxTremolo',
     targetParam: 'syncNote',
     defaultValue: 2,
+  },
+  delaySync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxDelay',
+    targetParam: 'sync',
+    defaultValue: true,
+  },
+  delayTimeFree: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxDelay',
+    targetParam: 'freeTime',
+    defaultValue: 0.25,
+  },
+  pingpongSync: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPingPong',
+    targetParam: 'sync',
+    defaultValue: true,
+  },
+  pingpongTimeFree: {
+    group: 'effectSync',
+    isEffect: true,
+    nodeKey: 'fxPingPong',
+    targetParam: 'freeTime',
+    defaultValue: 0.25,
   },
 };
 

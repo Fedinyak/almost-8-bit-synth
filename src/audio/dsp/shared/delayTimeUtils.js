@@ -7,22 +7,26 @@ import { getCurrentEngineBpm } from '../../bridge/core/audioEngineCore';
 
 const NOTE_NOTATION_SUFFIX = 'n';
 const FALLBACK_BPM = 120;
-const MIN_DELAY_TIME_SEC = 0.001;
 const DECIMAL_RADIX = 10;
 
+export const MIN_DELAY_TIME_SEC = 0.01;
 export const MAX_DELAY_TIME_SEC = 2.0;
+export const FREE_DELAY_STEP_SEC = 0.01;
 export const DEFAULT_DELAY_TIME_SEC = 0.25;
 export const DEFAULT_DELAY_FEEDBACK = 0.25;
 export const MAX_SAFE_FEEDBACK = 0.95;
+export const DEFAULT_DELAY_SYNC_STATE = true;
 
 const isFiniteNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val) && Number.isFinite(val);
 
+const isBooleanValue = (val) => typeof val === 'boolean';
+
 const isNoteNotationString = (val) =>
   typeof val === 'string' && val.endsWith(NOTE_NOTATION_SUFFIX);
 
-export const isDelayTimeParamPresent = (params) =>
-  isFiniteNumber(params?.delayTime) || isNoteNotationString(params?.delayTime);
+const isSyncedDelayInput = (value) =>
+  isFiniteNumber(value) || isNoteNotationString(value);
 
 export const isFeedbackParamPresent = (params) =>
   isFiniteNumber(params?.feedback);
@@ -64,4 +68,44 @@ export const resolveDelayTimeSeconds = (rawDelayTime) => {
   }
 
   return DEFAULT_DELAY_TIME_SEC;
+};
+
+export const createDelayTimeTracker = (
+  defaultDelayInput = DEFAULT_DELAY_TIME_SEC,
+) => {
+  const initialSec = resolveDelayTimeSeconds(defaultDelayInput);
+  let isSyncEnabled = DEFAULT_DELAY_SYNC_STATE;
+  let currentSyncedSeconds = initialSec;
+  let currentFreeSeconds = initialSec;
+
+  const hasTimeUpdate = (params) =>
+    isBooleanValue(params?.sync) ||
+    isSyncedDelayInput(params?.delayTime) ||
+    isFiniteNumber(params?.freeTime);
+
+  const applyParams = (params) => {
+    if (!hasTimeUpdate(params)) return false;
+
+    if (isBooleanValue(params?.sync)) {
+      isSyncEnabled = params.sync;
+    }
+
+    if (isSyncedDelayInput(params?.delayTime)) {
+      currentSyncedSeconds = resolveDelayTimeSeconds(params.delayTime);
+    }
+
+    if (isFiniteNumber(params?.freeTime)) {
+      currentFreeSeconds = clampDelaySeconds(params.freeTime);
+    }
+
+    return true;
+  };
+
+  const resolveSeconds = () =>
+    isSyncEnabled ? currentSyncedSeconds : currentFreeSeconds;
+
+  return {
+    applyParams,
+    resolveSeconds,
+  };
 };

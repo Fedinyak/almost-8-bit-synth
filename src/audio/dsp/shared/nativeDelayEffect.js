@@ -7,21 +7,20 @@ import {
 import {
   MAX_DELAY_TIME_SEC,
   DEFAULT_DELAY_FEEDBACK,
-  isDelayTimeParamPresent,
   isFeedbackParamPresent,
   clampFeedbackGain,
-  resolveDelayTimeSeconds,
+  createDelayTimeTracker,
 } from './delayTimeUtils';
 
 export const createNativeDelayDevice = (ctx, deviceConfig) => {
   const defaultParams = deviceConfig?.defaultParams ?? {};
-  const initialDelaySec = resolveDelayTimeSeconds(defaultParams.delayTime);
+  const timeTracker = createDelayTimeTracker(defaultParams.delayTime);
   const initialFeedback = clampFeedbackGain(
     defaultParams.feedback ?? DEFAULT_DELAY_FEEDBACK,
   );
 
   const delayNode = ctx.createDelay(MAX_DELAY_TIME_SEC);
-  delayNode.delayTime.value = initialDelaySec;
+  delayNode.delayTime.value = timeTracker.resolveSeconds();
 
   const feedbackGain = ctx.createGain();
   feedbackGain.gain.value = initialFeedback;
@@ -30,10 +29,10 @@ export const createNativeDelayDevice = (ctx, deviceConfig) => {
   feedbackGain.connect(delayNode);
 
   const applyDelayParams = (params) => {
-    if (isDelayTimeParamPresent(params)) {
+    if (timeTracker.applyParams(params)) {
       nativeRampTo(
         delayNode.delayTime,
-        resolveDelayTimeSeconds(params.delayTime),
+        timeTracker.resolveSeconds(),
         PARAM_SMOOTHING_RAMP_SEC,
       );
     }

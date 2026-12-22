@@ -1,0 +1,243 @@
+import {
+  EFFECT_DEVICES,
+  TEXT_PARAM_DICTIONARIES,
+} from '../../constants/soundParamsConfig';
+import {
+  LFO_DEFAULT_SYNC_STATE,
+  LFO_DEFAULT_SYNC_NOTE_INDEX,
+  ZERO_AUDIO_AMPLITUDE,
+  SIGNAL_MAX_AMPLITUDE,
+} from '../../constants/audioEngineConfig';
+import {
+  getNoteSyncOptions,
+  clampSyncNoteIndex,
+  resolveSyncNoteLabel,
+} from '../../audio/dsp/shared/lfoRateUtils';
+import {
+  MIN_DELAY_TIME_SEC,
+  MAX_DELAY_TIME_SEC,
+  FREE_DELAY_STEP_SEC,
+  DEFAULT_DELAY_TIME_SEC,
+  DEFAULT_DELAY_SYNC_STATE,
+} from '../../audio/dsp/shared/delayTimeUtils';
+
+const FREQUENCY_TARGET_PARAM = 'frequency';
+const DELAY_TIME_TARGET_PARAM = 'delayTime';
+const DEFAULT_ENGINE_TYPE = 'monoSynth';
+const MAX_LFO_MODULATION_SPAN = 0.5;
+const PERCENT_MULTIPLIER = 100;
+const SYNC_SLIDER_MIN_INDEX = 0;
+const SYNC_SLIDER_STEP_INDEX = 1;
+const LAST_ITEM_OFFSET = 1;
+const NUMERIC_DECIMAL_PLACES = 3;
+const SECONDS_DECIMAL_PLACES = 2;
+const FALLBACK_DISPLAY_TEXT = '0.000';
+const ERROR_DISPLAY_TEXT = 'error';
+const EMPTY_CORRIDOR = Object.freeze({ left: '0%', width: '0%' });
+
+const hasTextDictionary = (config) =>
+  Boolean(config.isTextParam && config.dictionaryKey);
+
+const hasBypassIndicatorConfig = (config) =>
+  Boolean(config.isEffect && typeof config.bypassValue === 'number');
+
+const isFrequencyEffectParam = (config) =>
+  Boolean(config.isEffect && config.targetParam === FREQUENCY_TARGET_PARAM);
+
+const isDelayTimeEffectParam = (config) =>
+  Boolean(config.isEffect && config.targetParam === DELAY_TIME_TARGET_PARAM);
+
+const hasDeviceRateSyncKeys = (device) =>
+  Boolean(device?.syncKey && device?.syncNoteKey);
+
+const hasDeviceTimeSyncKeys = (device) =>
+  Boolean(device?.timeSyncKey && device?.freeTimeKey);
+
+const hasSupportedEnginesList = (config) =>
+  Array.isArray(config.supportedEngines);
+
+const isNumericValue = (value) => typeof value === 'number';
+
+const isPositiveRange = (range) => range > ZERO_AUDIO_AMPLITUDE;
+
+const findDeviceByPredicate = (config, predicate) => {
+  const devices = Object.values(EFFECT_DEVICES);
+  return (
+    devices.find(
+      (device) => device.nodeKey === config.nodeKey && predicate(device),
+    ) ?? null
+  );
+};
+
+const resolveRateSyncDevice = (config) =>
+  isFrequencyEffectParam(config)
+    ? findDeviceByPredicate(config, hasDeviceRateSyncKeys)
+    : null;
+
+const resolveTimeSyncDevice = (config) =>
+  isDelayTimeEffectParam(config)
+    ? findDeviceByPredicate(config, hasDeviceTimeSyncKeys)
+    : null;
+
+const resolveMaxSyncNoteIndex = () => {
+  const options = getNoteSyncOptions();
+  return Math.max(SYNC_SLIDER_MIN_INDEX, options.length - LAST_ITEM_OFFSET);
+};
+
+const formatDefaultDisplayValue = (sliderValue, targetDictionary) => {
+  if (targetDictionary) {
+    return targetDictionary.options[sliderValue] ?? ERROR_DISPLAY_TEXT;
+  }
+
+  return isNumericValue(sliderValue)
+    ? sliderValue.toFixed(NUMERIC_DECIMAL_PLACES)
+    : FALLBACK_DISPLAY_TEXT;
+};
+
+const calculateLfoCorridorBounds = (config, sliderValue, lfoDepth) => {
+  const min = config.min ?? ZERO_AUDIO_AMPLITUDE;
+  const max = config.max ?? SIGNAL_MAX_AMPLITUDE;
+  const range = max - min;
+  const currentPercent = isPositiveRange(range)
+    ? (sliderValue - min) / range
+    : ZERO_AUDIO_AMPLITUDE;
+  const currentSpan = Math.abs(lfoDepth) * MAX_LFO_MODULATION_SPAN;
+  const leftBound = Math.max(
+    ZERO_AUDIO_AMPLITUDE,
+    currentPercent - currentSpan,
+  );
+  const rightBound = Math.min(
+    SIGNAL_MAX_AMPLITUDE,
+    currentPercent + currentSpan,
+  );
+
+  return {
+    left: `${leftBound * PERCENT_MULTIPLIER}%`,
+    width: `${(rightBound - leftBound) * PERCENT_MULTIPLIER}%`,
+  };
+};
+
+const resolveModeToggle = (rateDevice, timeDevice, isRateSync, isTimeSync) => {
+  if (rateDevice) {
+    return {
+      paramKey: rateDevice.syncKey,
+      freeLabel: 'HZ',
+      syncLabel: 'SYNC',
+      isSyncActive: isRateSync,
+    };
+  }
+
+  if (timeDevice) {
+    return {
+      paramKey: timeDevice.timeSyncKey,
+      freeLabel: 'SEC',
+      syncLabel: 'SYNC',
+      isSyncActive: isTimeSync,
+    };
+  }
+
+  return null;
+};
+
+export const buildAudioParamControlViewModel = ({
+  paramName,
+  config,
+  initialValue,
+  instrumentSettings,
+}) => {
+  const sliderValue =
+    initialValue ?? config.defaultValue ?? ZERO_AUDIO_AMPLITUDE;
+  const targetDictionary = hasTextDictionary(config)
+    ? TEXT_PARAM_DICTIONARIES[config.dictionaryKey]
+    : null;
+
+  const rateDevice = resolveRateSyncDevice(config);
+  const timeDevice = resolveTimeSyncDevice(config);
+  const isRateSync = rateDevice
+    ? Boolean(
+        instrumentSettings?.[rateDevice.syncKey] ?? LFO_DEFAULT_SYNC_STATE,
+      )
+    : false;
+  const isTimeSync = timeDevice
+    ? Boolean(
+        instrumentSettings?.[timeDevice.timeSyncKey] ??
+        DEFAULT_DELAY_SYNC_STATE,
+      )
+    : true;
+  const isFreeDelay = Boolean(timeDevice && !isTimeSync);
+
+  const syncNoteIndex = clampSyncNoteIndex(
+    instrumentSettings?.[rateDevice?.syncNoteKey] ??
+      LFO_DEFAULT_SYNC_NOTE_INDEX,
+  );
+  const freeDelaySec =
+    instrumentSettings?.[timeDevice?.freeTimeKey] ?? DEFAULT_DELAY_TIME_SEC;
+
+  const engineType = instrumentSettings?.engineType || DEFAULT_ENGINE_TYPE;
+  const isDisabled = hasSupportedEnginesList(config)
+    ? !config.supportedEngines.includes(engineType)
+    : false;
+  const hasBypassIndicator = hasBypassIndicatorConfig(config);
+  const isEffectActive = hasBypassIndicator
+    ? sliderValue !== config.bypassValue
+    : false;
+
+  const isLfoTarget =
+    Boolean(instrumentSettings?.lfoActive) &&
+    instrumentSettings?.lfoTarget === paramName &&
+    !isDisabled &&
+    !isRateSync &&
+    !isFreeDelay;
+  const lfoDepth = instrumentSettings?.lfoDepth ?? ZERO_AUDIO_AMPLITUDE;
+
+  const slider = isRateSync
+    ? {
+        min: SYNC_SLIDER_MIN_INDEX,
+        max: resolveMaxSyncNoteIndex(),
+        step: SYNC_SLIDER_STEP_INDEX,
+        value: syncNoteIndex,
+        targetParamName: rateDevice.syncNoteKey,
+        usesDictionaryDirectSet: false,
+        displayValue: resolveSyncNoteLabel(syncNoteIndex),
+      }
+    : isFreeDelay
+      ? {
+          min: MIN_DELAY_TIME_SEC,
+          max: MAX_DELAY_TIME_SEC,
+          step: FREE_DELAY_STEP_SEC,
+          value: freeDelaySec,
+          targetParamName: timeDevice.freeTimeKey,
+          usesDictionaryDirectSet: false,
+          displayValue: `${freeDelaySec.toFixed(SECONDS_DECIMAL_PLACES)} s`,
+        }
+      : {
+          min: config.min,
+          max: config.max,
+          step: config.step,
+          value: sliderValue,
+          targetParamName: paramName,
+          usesDictionaryDirectSet: Boolean(targetDictionary),
+          displayValue: formatDefaultDisplayValue(
+            sliderValue,
+            targetDictionary,
+          ),
+        };
+
+  return {
+    isDisabled,
+    hasBypassIndicator,
+    isEffectActive,
+    isLfoTarget,
+    corridor: isLfoTarget
+      ? calculateLfoCorridorBounds(config, sliderValue, lfoDepth)
+      : EMPTY_CORRIDOR,
+    modeToggle: resolveModeToggle(
+      rateDevice,
+      timeDevice,
+      isRateSync,
+      isTimeSync,
+    ),
+    targetDictionary,
+    slider,
+  };
+};
