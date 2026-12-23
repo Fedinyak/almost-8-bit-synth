@@ -163,32 +163,31 @@ export const resolveAutomatedLfoSettings = (
 };
 
 export const applyStepCellUpdate = (
-  lane,
-  patternIndex,
+  patternSteps,
   stepIndex,
   paramKey,
   value,
   rateFieldKey,
 ) => {
-  const targetPattern = lane?.patterns?.[patternIndex];
-  if (!isPresent(targetPattern)) return;
+  if (!Array.isArray(patternSteps)) return null;
 
   if (isRateParam(paramKey) && isRateFieldValid(rateFieldKey)) {
-    const currentCell = targetPattern[stepIndex] || createRateStepCell();
-    targetPattern[stepIndex] = {
-      ...currentCell,
-      [rateFieldKey]: value,
-    };
-    return;
+    const currentCell = patternSteps[stepIndex] || createRateStepCell();
+    return patternSteps.map((cell, idx) =>
+      idx === stepIndex ? { ...currentCell, [rateFieldKey]: value } : cell,
+    );
   }
 
   if (isDepthParam(paramKey)) {
-    targetPattern[stepIndex] = value;
+    return patternSteps.map((cell, idx) => (idx === stepIndex ? value : cell));
   }
+
+  return patternSteps;
 };
 
 export const countExistingPatterns = (instruments) => {
-  const firstInstrument = Object.values(instruments)[0];
+  const firstInstrument =
+    Object.values(instruments)[LFO_AUTOMATION_LIMITS.ARRAY_START_INDEX];
   if (!isPresent(firstInstrument)) {
     return LFO_AUTOMATION_DEFAULTS.INITIAL_PATTERN_COUNT;
   }
