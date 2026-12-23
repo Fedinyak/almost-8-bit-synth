@@ -1,11 +1,19 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { DRUM_PRESETS, SYNTH_PRESETS } from '../../constants/soundParamsConfig';
 import {
+  LFO_AUTOMATION_PARAM_KEYS,
+  LFO_AUTOMATION_RATE_FIELD_KEYS,
+} from '../../constants/lfoAutomationConfig';
+import {
   buildInitialLfoAutomationState,
   createSeededPatternList,
   applyStepCellUpdate,
   countExistingPatterns,
 } from '../../utils/math/lfoAutomationUtils';
+import {
+  convertSyncNoteToRateHz,
+  findNearestSyncNoteIndex,
+} from '../../audio/dsp/shared/lfoRateUtils';
 import {
   appendAutomationPattern,
   archiveAndDropAutomationPattern,
@@ -24,6 +32,24 @@ const isLaneUninitialized = (lane) => !lane.hasInitialized;
 
 const resolveLane = (state, instrumentName, paramKey) =>
   state.instruments?.[instrumentName]?.[paramKey] ?? null;
+
+const convertRateStepCell = (cell, targetSync) => {
+  if (targetSync) {
+    return {
+      ...cell,
+      [LFO_AUTOMATION_RATE_FIELD_KEYS.SYNC_NOTE]: findNearestSyncNoteIndex(
+        cell?.[LFO_AUTOMATION_RATE_FIELD_KEYS.HZ],
+      ),
+    };
+  }
+
+  return {
+    ...cell,
+    [LFO_AUTOMATION_RATE_FIELD_KEYS.HZ]: convertSyncNoteToRateHz(
+      cell?.[LFO_AUTOMATION_RATE_FIELD_KEYS.SYNC_NOTE],
+    ),
+  };
+};
 
 export const lfoAutomationSlice = createSlice({
   name: 'lfoAutomation',
@@ -75,6 +101,19 @@ export const lfoAutomationSlice = createSlice({
       );
       lane.hasInitialized = true;
     },
+    convertLfoRateAutomationMode: (state, action) => {
+      const { instrumentName, targetSync } = action.payload;
+      const rateLane = resolveLane(
+        state,
+        instrumentName,
+        LFO_AUTOMATION_PARAM_KEYS.RATE,
+      );
+      if (!isLanePresent(rateLane) || isLaneUninitialized(rateLane)) return;
+
+      rateLane.patterns = rateLane.patterns.map((patternSteps) =>
+        patternSteps.map((cell) => convertRateStepCell(cell, targetSync)),
+      );
+    },
     updateLfoAutomationStep: (state, action) => {
       const {
         instrumentName,
@@ -115,6 +154,7 @@ export const {
   toggleLfoAutomationEditor,
   disableLfoAutomation,
   resetLfoAutomation,
+  convertLfoRateAutomationMode,
   updateLfoAutomationStep,
 } = lfoAutomationSlice.actions;
 

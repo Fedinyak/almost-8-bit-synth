@@ -5,6 +5,7 @@ import {
   ZERO_AUDIO_AMPLITUDE,
 } from '../../../constants/audioEngineConfig';
 import { TEXT_PARAM_DICTIONARIES } from '../../../constants/soundParamsConfig';
+import { LFO_AUTOMATION_LIMITS } from '../../../constants/lfoAutomationConfig';
 import { resolveDelayTimeSeconds } from './delayTimeUtils';
 
 const NOTE_DICTIONARY_KEY = 'NOTE_VALUES';
@@ -23,6 +24,9 @@ const isSyncEnabled = (settings) =>
 
 const isPositivePeriod = (periodSeconds) =>
   isFiniteNumber(periodSeconds) && periodSeconds > ZERO_AUDIO_AMPLITUDE;
+
+const isPositiveFrequency = (frequencyHz) =>
+  isFiniteNumber(frequencyHz) && frequencyHz > ZERO_AUDIO_AMPLITUDE;
 
 const getNoteDictionary = () => TEXT_PARAM_DICTIONARIES[NOTE_DICTIONARY_KEY];
 
@@ -63,6 +67,48 @@ export const resolveSyncNoteFrequencyHz = (
   }
 
   return PERIOD_TO_FREQUENCY_NUMERATOR / periodSeconds;
+};
+
+export const convertSyncNoteToRateHz = (
+  rawIndex,
+  minHz = LFO_AUTOMATION_LIMITS.RATE_MIN_HZ,
+  maxHz = LFO_AUTOMATION_LIMITS.RATE_MAX_HZ,
+  stepHz = LFO_AUTOMATION_LIMITS.RATE_STEP_HZ,
+) => {
+  const rawFrequencyHz = resolveSyncNoteFrequencyHz(rawIndex);
+  const steppedHz = Math.round(rawFrequencyHz / stepHz) * stepHz;
+  const roundedHz = Number(
+    steppedHz.toFixed(LFO_AUTOMATION_LIMITS.RATE_DECIMALS),
+  );
+
+  return Math.min(maxHz, Math.max(minHz, roundedHz));
+};
+
+export const findNearestSyncNoteIndex = (rawRateHz) => {
+  const options = getNoteSyncOptions();
+  if (options.length === MIN_INDEX) {
+    return LFO_DEFAULT_SYNC_NOTE_INDEX;
+  }
+
+  const safeRateHz = isPositiveFrequency(rawRateHz)
+    ? rawRateHz
+    : LFO_DEFAULT_RATE_HZ;
+
+  let bestIndex = LFO_DEFAULT_SYNC_NOTE_INDEX;
+  let smallestOctaveDistance = Infinity;
+
+  for (let index = MIN_INDEX; index < options.length; index++) {
+    const candidateHz = resolveSyncNoteFrequencyHz(index);
+    if (!isPositiveFrequency(candidateHz)) continue;
+
+    const octaveDistance = Math.abs(Math.log(candidateHz / safeRateHz));
+    if (octaveDistance < smallestOctaveDistance) {
+      smallestOctaveDistance = octaveDistance;
+      bestIndex = index;
+    }
+  }
+
+  return bestIndex;
 };
 
 export const resolveEffectiveLfoRateHz = (settings) => {

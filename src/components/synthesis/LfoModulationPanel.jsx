@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
+import { convertLfoRateAutomationMode } from '../../store/slices/lfoAutomationSlice';
 import { SOUND_PARAMS } from '../../constants/soundParamsConfig';
 import {
   SUPPORTED_LFO_TARGETS,
@@ -20,6 +21,8 @@ import {
   clampSyncNoteIndex,
   resolveSyncNoteLabel,
   resolveEffectiveLfoRateHz,
+  convertSyncNoteToRateHz,
+  findNearestSyncNoteIndex,
 } from '../../audio/dsp/shared/lfoRateUtils';
 import { LfoOscilloscope } from '../visualizers/LfoOscilloscope';
 import { LfoAutomationControl } from './LfoAutomationControl';
@@ -100,6 +103,55 @@ export const LfoModulationPanel = ({ synthName }) => {
     );
   };
 
+  const handleRateModeSwitch = (nextSync) => {
+    if (isSync === nextSync) return;
+
+    const convertedParamName = nextSync
+      ? LFO_PARAM_KEYS.SYNC_NOTE
+      : LFO_PARAM_KEYS.RATE;
+    const convertedValue = nextSync
+      ? findNearestSyncNoteIndex(currentRate)
+      : convertSyncNoteToRateHz(
+          currentSyncNote,
+          RATE_SLIDER_MIN_HZ,
+          RATE_SLIDER_MAX_HZ,
+          RATE_SLIDER_STEP_HZ,
+        );
+
+    const mergedSettings = {
+      ...instrumentSettings,
+      [LFO_PARAM_KEYS.SYNC]: nextSync,
+      [convertedParamName]: convertedValue,
+    };
+
+    dispatch(
+      updateSynthParam({
+        synthName,
+        paramName: convertedParamName,
+        value: convertedValue,
+      }),
+    );
+    dispatch(
+      updateSynthParam({
+        synthName,
+        paramName: LFO_PARAM_KEYS.SYNC,
+        value: nextSync,
+      }),
+    );
+    dispatch(
+      convertLfoRateAutomationMode({
+        instrumentName: synthName,
+        targetSync: nextSync,
+      }),
+    );
+    dispatchAtomicParameterCommand(
+      synthName,
+      LFO_PARAM_KEYS.SYNC,
+      nextSync,
+      mergedSettings,
+    );
+  };
+
   return (
     <div className="lfo-modulator-panel">
       <div>
@@ -149,14 +201,14 @@ export const LfoModulationPanel = ({ synthName }) => {
         <button
           type="button"
           disabled={!isSync}
-          onClick={() => handleParamChange(LFO_PARAM_KEYS.SYNC, false)}
+          onClick={() => handleRateModeSwitch(false)}
         >
           HZ
         </button>
         <button
           type="button"
           disabled={isSync}
-          onClick={() => handleParamChange(LFO_PARAM_KEYS.SYNC, true)}
+          onClick={() => handleRateModeSwitch(true)}
         >
           SYNC
         </button>
