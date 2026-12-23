@@ -46,6 +46,47 @@ export const resolveActiveStepCoordinates = ({
   };
 };
 
+export const resolveLiveAutomatedValues = ({
+  instrumentAutomation,
+  activeCoordinates,
+  fallbackRate,
+  fallbackSyncNote,
+  fallbackDepth,
+}) => {
+  const rateLane = instrumentAutomation?.[LFO_AUTOMATION_PARAM_KEYS.RATE];
+  const depthLane = instrumentAutomation?.[LFO_AUTOMATION_PARAM_KEYS.DEPTH];
+
+  const isRateAutomated = Boolean(rateLane?.enabled);
+  const isDepthAutomated = Boolean(depthLane?.enabled);
+
+  const activeRateCell =
+    isRateAutomated && activeCoordinates
+      ? rateLane.patterns?.[activeCoordinates.patternIndex]?.[
+          activeCoordinates.stepIndex
+        ]
+      : null;
+
+  const activeDepthCell =
+    isDepthAutomated && activeCoordinates
+      ? depthLane.patterns?.[activeCoordinates.patternIndex]?.[
+          activeCoordinates.stepIndex
+        ]
+      : null;
+
+  return {
+    isRateAutomated,
+    isDepthAutomated,
+    displayedRate:
+      activeRateCell?.[LFO_AUTOMATION_RATE_FIELD_KEYS.HZ] ?? fallbackRate,
+    displayedSyncNote: clampSyncNoteIndex(
+      activeRateCell?.[LFO_AUTOMATION_RATE_FIELD_KEYS.SYNC_NOTE] ??
+        fallbackSyncNote,
+    ),
+    displayedDepth:
+      typeof activeDepthCell === 'number' ? activeDepthCell : fallbackDepth,
+  };
+};
+
 export const isAutomationStepActive = (
   activeCoordinates,
   patternIndex,
