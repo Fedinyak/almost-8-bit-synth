@@ -13,7 +13,17 @@ import {
 
 const isRateParam = (paramKey) => paramKey === LFO_AUTOMATION_PARAM_KEYS.RATE;
 const isSequencerPlaying = (playState) => playState === PLAYBACK_STATES.START;
-const isValidIndex = (value) => typeof value === 'number' && value >= 0;
+const isValidIndex = (value) =>
+  typeof value === 'number' && value >= LFO_AUTOMATION_LIMITS.ARRAY_START_INDEX;
+
+const canResolveActiveStep = (
+  playState,
+  currentPlayPatternIndex,
+  currentStep,
+) =>
+  isSequencerPlaying(playState) &&
+  isValidIndex(currentPlayPatternIndex) &&
+  isValidIndex(currentStep);
 
 export const isLaneDisabled = (lane) => !lane.enabled;
 export const isLaneEnabled = (lane) => Boolean(lane.enabled);
@@ -26,11 +36,7 @@ export const resolveActiveStepCoordinates = ({
   currentStep,
   stepsPerPattern = LFO_AUTOMATION_DEFAULTS.STEPS_PER_PATTERN,
 }) => {
-  if (
-    !isSequencerPlaying(playState) ||
-    !isValidIndex(currentPlayPatternIndex) ||
-    !isValidIndex(currentStep)
-  ) {
+  if (!canResolveActiveStep(playState, currentPlayPatternIndex, currentStep)) {
     return null;
   }
 

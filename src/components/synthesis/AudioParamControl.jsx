@@ -27,6 +27,7 @@ const resolveFxNode = (synthName, nodeKey) => {
 const isDefinedValue = (value) => value !== undefined;
 const isDirectDictionaryIndex = (value) =>
   value !== null && value !== undefined;
+const isModeToggleBlocked = (model) => !model.modeToggle || model.isDisabled;
 
 const applyDirectDictionaryParam = (
   synthName,
@@ -78,7 +79,7 @@ export const AudioParamControl = ({
   };
 
   const handleModeToggle = (nextSync) => {
-    if (!model.modeToggle || model.isDisabled) return;
+    if (isModeToggleBlocked(model)) return;
 
     const transition = model.modeToggle.buildTransition(nextSync);
     const mergedSettings = {

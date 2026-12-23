@@ -28,6 +28,9 @@ import {
 const FREQUENCY_TARGET_PARAM = 'frequency';
 const DELAY_TIME_TARGET_PARAM = 'delayTime';
 const DEFAULT_ENGINE_TYPE = 'monoSynth';
+const MODE_LABEL_HZ = 'HZ';
+const MODE_LABEL_SEC = 'SEC';
+const MODE_LABEL_SYNC = 'SYNC';
 const MAX_LFO_MODULATION_SPAN = 0.5;
 const PERCENT_MULTIPLIER = 100;
 const SYNC_SLIDER_MIN_INDEX = 0;
@@ -196,8 +199,8 @@ const resolveModeToggle = ({
   if (rateDevice) {
     return {
       paramKey: rateDevice.syncKey,
-      freeLabel: 'HZ',
-      syncLabel: 'SYNC',
+      freeLabel: MODE_LABEL_HZ,
+      syncLabel: MODE_LABEL_SYNC,
       isSyncActive: isRateSync,
       buildTransition: (nextSync) =>
         buildRateModeTransition({
@@ -214,8 +217,8 @@ const resolveModeToggle = ({
   if (timeDevice) {
     return {
       paramKey: timeDevice.timeSyncKey,
-      freeLabel: 'SEC',
-      syncLabel: 'SYNC',
+      freeLabel: MODE_LABEL_SEC,
+      syncLabel: MODE_LABEL_SYNC,
       isSyncActive: isTimeSync,
       buildTransition: (nextSync) =>
         buildTimeModeTransition({
@@ -230,6 +233,53 @@ const resolveModeToggle = ({
   }
 
   return null;
+};
+
+const resolveSliderViewModel = ({
+  paramName,
+  config,
+  rateDevice,
+  timeDevice,
+  isRateSync,
+  isFreeDelay,
+  syncNoteIndex,
+  freeDelaySec,
+  sliderValue,
+  targetDictionary,
+}) => {
+  if (isRateSync) {
+    return {
+      min: SYNC_SLIDER_MIN_INDEX,
+      max: resolveMaxSyncNoteIndex(),
+      step: SYNC_SLIDER_STEP_INDEX,
+      value: syncNoteIndex,
+      targetParamName: rateDevice.syncNoteKey,
+      usesDictionaryDirectSet: false,
+      displayValue: resolveSyncNoteLabel(syncNoteIndex),
+    };
+  }
+
+  if (isFreeDelay) {
+    return {
+      min: MIN_DELAY_TIME_SEC,
+      max: MAX_DELAY_TIME_SEC,
+      step: FREE_DELAY_STEP_SEC,
+      value: freeDelaySec,
+      targetParamName: timeDevice.freeTimeKey,
+      usesDictionaryDirectSet: false,
+      displayValue: `${freeDelaySec.toFixed(SECONDS_DECIMAL_PLACES)} s`,
+    };
+  }
+
+  return {
+    min: config.min,
+    max: config.max,
+    step: config.step,
+    value: sliderValue,
+    targetParamName: paramName,
+    usesDictionaryDirectSet: Boolean(targetDictionary),
+    displayValue: formatDefaultDisplayValue(sliderValue, targetDictionary),
+  };
 };
 
 export const buildAudioParamControlViewModel = ({
@@ -283,39 +333,6 @@ export const buildAudioParamControlViewModel = ({
     !isFreeDelay;
   const lfoDepth = instrumentSettings?.lfoDepth ?? ZERO_AUDIO_AMPLITUDE;
 
-  const slider = isRateSync
-    ? {
-        min: SYNC_SLIDER_MIN_INDEX,
-        max: resolveMaxSyncNoteIndex(),
-        step: SYNC_SLIDER_STEP_INDEX,
-        value: syncNoteIndex,
-        targetParamName: rateDevice.syncNoteKey,
-        usesDictionaryDirectSet: false,
-        displayValue: resolveSyncNoteLabel(syncNoteIndex),
-      }
-    : isFreeDelay
-      ? {
-          min: MIN_DELAY_TIME_SEC,
-          max: MAX_DELAY_TIME_SEC,
-          step: FREE_DELAY_STEP_SEC,
-          value: freeDelaySec,
-          targetParamName: timeDevice.freeTimeKey,
-          usesDictionaryDirectSet: false,
-          displayValue: `${freeDelaySec.toFixed(SECONDS_DECIMAL_PLACES)} s`,
-        }
-      : {
-          min: config.min,
-          max: config.max,
-          step: config.step,
-          value: sliderValue,
-          targetParamName: paramName,
-          usesDictionaryDirectSet: Boolean(targetDictionary),
-          displayValue: formatDefaultDisplayValue(
-            sliderValue,
-            targetDictionary,
-          ),
-        };
-
   return {
     isDisabled,
     hasBypassIndicator,
@@ -337,6 +354,17 @@ export const buildAudioParamControlViewModel = ({
       isTimeSync,
     }),
     targetDictionary,
-    slider,
+    slider: resolveSliderViewModel({
+      paramName,
+      config,
+      rateDevice,
+      timeDevice,
+      isRateSync,
+      isFreeDelay,
+      syncNoteIndex,
+      freeDelaySec,
+      sliderValue,
+      targetDictionary,
+    }),
   };
 };

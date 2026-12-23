@@ -4,6 +4,7 @@ import {
 } from '../../../constants/constants';
 import { ZERO_AUDIO_AMPLITUDE } from '../../../constants/audioEngineConfig';
 import { getCurrentEngineBpm } from '../../bridge/core/audioEngineCore';
+import { quantizeToStep, findClosestOctaveIndex } from './syncConversionUtils';
 
 const NOTE_NOTATION_SUFFIX = 'n';
 const FALLBACK_BPM = 120;
@@ -77,15 +78,17 @@ export const resolveDelayTimeSeconds = (rawDelayTime) => {
 
 export const convertDelayNotationToFreeSeconds = (notation) => {
   const resolvedSec = resolveDelayTimeSeconds(notation);
-  const steppedSec =
-    Math.round(resolvedSec / FREE_DELAY_STEP_SEC) * FREE_DELAY_STEP_SEC;
-  const roundedSec = Number(steppedSec.toFixed(SECONDS_DECIMAL_PLACES));
+  const quantizedSec = quantizeToStep(
+    resolvedSec,
+    FREE_DELAY_STEP_SEC,
+    SECONDS_DECIMAL_PLACES,
+  );
 
-  return clampDelaySeconds(roundedSec);
+  return clampDelaySeconds(quantizedSec);
 };
 
 export const findNearestDelayNoteIndex = (rawSeconds, audioValues = []) => {
-  if (!Array.isArray(audioValues) || audioValues.length === MIN_INDEX) {
+  if (!Array.isArray(audioValues)) {
     return MIN_INDEX;
   }
 
@@ -93,21 +96,13 @@ export const findNearestDelayNoteIndex = (rawSeconds, audioValues = []) => {
     ? clampDelaySeconds(rawSeconds)
     : DEFAULT_DELAY_TIME_SEC;
 
-  let bestIndex = MIN_INDEX;
-  let smallestOctaveDistance = Infinity;
-
-  for (let index = MIN_INDEX; index < audioValues.length; index++) {
-    const candidateSec = resolveDelayTimeSeconds(audioValues[index]);
-    if (!isPositiveSeconds(candidateSec)) continue;
-
-    const octaveDistance = Math.abs(Math.log(candidateSec / safeSeconds));
-    if (octaveDistance < smallestOctaveDistance) {
-      smallestOctaveDistance = octaveDistance;
-      bestIndex = index;
-    }
-  }
-
-  return bestIndex;
+  return findClosestOctaveIndex({
+    targetValue: safeSeconds,
+    candidateCount: audioValues.length,
+    resolveCandidateValue: (index) =>
+      resolveDelayTimeSeconds(audioValues[index]),
+    fallbackIndex: MIN_INDEX,
+  });
 };
 
 export const createDelayTimeTracker = (

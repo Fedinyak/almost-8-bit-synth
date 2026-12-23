@@ -7,6 +7,7 @@ import {
 import { TEXT_PARAM_DICTIONARIES } from '../../../constants/soundParamsConfig';
 import { LFO_AUTOMATION_LIMITS } from '../../../constants/lfoAutomationConfig';
 import { resolveDelayTimeSeconds } from './delayTimeUtils';
+import { quantizeToStep, findClosestOctaveIndex } from './syncConversionUtils';
 
 const NOTE_DICTIONARY_KEY = 'NOTE_VALUES';
 const EMPTY_LIST = Object.freeze([]);
@@ -76,39 +77,27 @@ export const convertSyncNoteToRateHz = (
   stepHz = LFO_AUTOMATION_LIMITS.RATE_STEP_HZ,
 ) => {
   const rawFrequencyHz = resolveSyncNoteFrequencyHz(rawIndex);
-  const steppedHz = Math.round(rawFrequencyHz / stepHz) * stepHz;
-  const roundedHz = Number(
-    steppedHz.toFixed(LFO_AUTOMATION_LIMITS.RATE_DECIMALS),
+  const quantizedHz = quantizeToStep(
+    rawFrequencyHz,
+    stepHz,
+    LFO_AUTOMATION_LIMITS.RATE_DECIMALS,
   );
 
-  return Math.min(maxHz, Math.max(minHz, roundedHz));
+  return Math.min(maxHz, Math.max(minHz, quantizedHz));
 };
 
 export const findNearestSyncNoteIndex = (rawRateHz) => {
   const options = getNoteSyncOptions();
-  if (options.length === MIN_INDEX) {
-    return LFO_DEFAULT_SYNC_NOTE_INDEX;
-  }
-
   const safeRateHz = isPositiveFrequency(rawRateHz)
     ? rawRateHz
     : LFO_DEFAULT_RATE_HZ;
 
-  let bestIndex = LFO_DEFAULT_SYNC_NOTE_INDEX;
-  let smallestOctaveDistance = Infinity;
-
-  for (let index = MIN_INDEX; index < options.length; index++) {
-    const candidateHz = resolveSyncNoteFrequencyHz(index);
-    if (!isPositiveFrequency(candidateHz)) continue;
-
-    const octaveDistance = Math.abs(Math.log(candidateHz / safeRateHz));
-    if (octaveDistance < smallestOctaveDistance) {
-      smallestOctaveDistance = octaveDistance;
-      bestIndex = index;
-    }
-  }
-
-  return bestIndex;
+  return findClosestOctaveIndex({
+    targetValue: safeRateHz,
+    candidateCount: options.length,
+    resolveCandidateValue: resolveSyncNoteFrequencyHz,
+    fallbackIndex: LFO_DEFAULT_SYNC_NOTE_INDEX,
+  });
 };
 
 export const resolveEffectiveLfoRateHz = (settings) => {
