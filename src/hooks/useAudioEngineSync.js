@@ -15,6 +15,10 @@ import {
   syncTrackMatrices,
   flushSoundSettingsToEngines,
 } from '../audio/bridge/sync/audioStateSyncActions';
+import { syncLfoAutomationRuntimeSnapshot } from '../audio/timeline/scheduler/lfoAutomationDispatcher';
+
+const selectLfoAutomationInstruments = (state) =>
+  state.lfoAutomation?.instruments;
 
 export const useAudioEngineSync = (
   synthEnginesRef,
@@ -26,6 +30,7 @@ export const useAudioEngineSync = (
   const drumsList = useSelector(selectDrumsData);
   const soundSettings = useSelector(selectSynthSoundSettings);
   const bpm = useSelector(selectBpm);
+  const lfoAutomationInstruments = useSelector(selectLfoAutomationInstruments);
 
   const synthAnalysersRef = useRef({});
   const synthChannelsRef = useRef({});
@@ -84,4 +89,11 @@ export const useAudioEngineSync = (
       smoothedValuesRef,
     });
   }, [synthData, drumsList, drumsPartRef, synthPartRef, bpm, soundSettings]);
+
+  useEffect(() => {
+    syncLfoAutomationRuntimeSnapshot({
+      instruments: lfoAutomationInstruments,
+      soundSettings,
+    });
+  }, [lfoAutomationInstruments, soundSettings]);
 };

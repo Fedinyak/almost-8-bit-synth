@@ -13,6 +13,7 @@ import {
   LFO_DEFAULT_TARGET_PARAM,
   LFO_PARAM_KEYS,
 } from '../../constants/audioEngineConfig';
+import { LFO_AUTOMATION_PARAM_KEYS } from '../../constants/lfoAutomationConfig';
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
 import {
   getNoteSyncOptions,
@@ -21,6 +22,7 @@ import {
   resolveEffectiveLfoRateHz,
 } from '../../audio/dsp/shared/lfoRateUtils';
 import { LfoOscilloscope } from '../visualizers/LfoOscilloscope';
+import { LfoAutomationControl } from './LfoAutomationControl';
 
 const RATE_SLIDER_MIN_HZ = 0.1;
 const RATE_SLIDER_MAX_HZ = 20.0;
@@ -172,6 +174,16 @@ export const LfoModulationPanel = ({ synthName }) => {
           }
         />
         <span>{rateDisplayLabel}</span>
+        <LfoAutomationControl
+          synthName={synthName}
+          paramKey={LFO_AUTOMATION_PARAM_KEYS.RATE}
+          isSync={isSync}
+          instrumentSettings={instrumentSettings}
+          restoreParamName={
+            isSync ? LFO_PARAM_KEYS.SYNC_NOTE : LFO_PARAM_KEYS.RATE
+          }
+          restoreParamValue={isSync ? currentSyncNote : currentRate}
+        />
       </div>
 
       <div>
@@ -187,6 +199,14 @@ export const LfoModulationPanel = ({ synthName }) => {
           }
         />
         <span>{Math.round(currentDepth * PERCENT_MULTIPLIER)}%</span>
+        <LfoAutomationControl
+          synthName={synthName}
+          paramKey={LFO_AUTOMATION_PARAM_KEYS.DEPTH}
+          isSync={isSync}
+          instrumentSettings={instrumentSettings}
+          restoreParamName={LFO_PARAM_KEYS.DEPTH}
+          restoreParamValue={currentDepth}
+        />
       </div>
 
       <div>

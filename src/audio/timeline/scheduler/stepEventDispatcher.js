@@ -1,5 +1,6 @@
 import { draw } from '../playhead/draw';
 import { schedulerRegistry } from './schedulerRegistry';
+import { dispatchLfoAutomationStep } from './lfoAutomationDispatcher';
 
 const canProcessAudioStep = (track) =>
   Boolean(track && typeof track.processAudioStep === 'function');
@@ -29,6 +30,7 @@ const notifyAllVisualRepeaters = (exactAudioTime, step, pattern) => {
 };
 
 export const dispatchAudioStepToTracks = (safeAudioTime, step, pattern) => {
+  dispatchLfoAutomationStep(safeAudioTime, step, pattern);
   getActiveAudioTracks().forEach((track) =>
     notifyAudioTrack(track, safeAudioTime, step, pattern),
   );

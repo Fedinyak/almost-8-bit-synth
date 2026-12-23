@@ -232,7 +232,7 @@ export const createNativeLfoController = (ctx, rack) => {
   };
 
   return {
-    applySettings(settings) {
+    applySettings(settings, scheduleTime = null) {
       if (!isPresent(settings)) return;
 
       const isActive = settings.lfoActive ?? LFO_DEFAULT_ACTIVE_STATE;
@@ -245,14 +245,24 @@ export const createNativeLfoController = (ctx, rack) => {
         lfoOsc.type = waveform;
       }
 
-      nativeRampTo(lfoOsc.frequency, effectiveRateHz, PARAM_SMOOTHING_RAMP_SEC);
+      nativeRampTo(
+        lfoOsc.frequency,
+        effectiveRateHz,
+        PARAM_SMOOTHING_RAMP_SEC,
+        scheduleTime,
+      );
       reconnectTargetIfNeeded(targetKey);
 
       const targetGain = isLfoInactive(isActive, depth)
         ? ZERO_AUDIO_AMPLITUDE
         : calculateModulationGain(rack, targetKey, settings, depth);
 
-      nativeRampTo(lfoDepthGain.gain, targetGain, PARAM_SMOOTHING_RAMP_SEC);
+      nativeRampTo(
+        lfoDepthGain.gain,
+        targetGain,
+        PARAM_SMOOTHING_RAMP_SEC,
+        scheduleTime,
+      );
     },
 
     dispose() {

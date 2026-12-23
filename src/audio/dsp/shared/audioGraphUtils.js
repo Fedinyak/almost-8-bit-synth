@@ -7,10 +7,10 @@ import {
 } from '../../../constants/audioEngineConfig';
 import { getNativeContext } from '../../context/nativeContext';
 
-// --- САМОДОКУМЕНТИРОВАННЫЕ ПРЕДИКАТЫ ---
 const isNodePresent = (node) => Boolean(node);
 const isNodeMissing = (node) => !node;
 const isNativeAudioParam = (param) => param !== null;
+const isNumericScheduleTime = (value) => typeof value === 'number';
 
 const hasSetValueAtTime = (candidate) =>
   Boolean(candidate && typeof candidate.setValueAtTime === 'function');
@@ -32,9 +32,6 @@ const isValidAudioChain = (nodes) =>
 const hasPropertyValueChanged = (paramNode, targetValue) =>
   paramNode.value !== targetValue;
 
-/**
- * Чистая функция извлечения низкоуровневого AudioParam из полиморфных узлов графа
- */
 const extractNativeAudioParam = (paramNode) => {
   if (isNodeMissing(paramNode)) return null;
 
@@ -42,23 +39,18 @@ const extractNativeAudioParam = (paramNode) => {
   return hasSetValueAtTime(candidate) ? candidate : null;
 };
 
-/**
- * Абстракция над экспоненциальным сглаживанием Web Audio API.
- * Плавно подхватывает значение с текущей физической точки ноды без изломов траектории.
- */
-const scheduleExponentialRamp = (nativeParam, targetValue, now) => {
-  nativeParam.cancelScheduledValues(now);
+const resolveAnchorAudioTime = (now, scheduleTime) =>
+  isNumericScheduleTime(scheduleTime) ? Math.max(now, scheduleTime) : now;
+
+const scheduleExponentialRamp = (nativeParam, targetValue, anchorTime) => {
+  nativeParam.cancelScheduledValues(anchorTime);
   nativeParam.setTargetAtTime(
     targetValue,
-    now,
+    anchorTime,
     PARAM_EXPONENTIAL_TIME_CONSTANT_SEC,
   );
 };
 
-/**
- * Изолированная утилита безопасной записи значений в полиморфные примитивы
- * Декларативно скрывает каскадные try/catch блоки для снижения когнитивной нагрузки
- */
 const safelyMutatePrimitiveValue = (paramNode, targetValue) => {
   try {
     if (hasPropertyValueChanged(paramNode, targetValue)) {
@@ -68,15 +60,11 @@ const safelyMutatePrimitiveValue = (paramNode, targetValue) => {
     try {
       paramNode.value = targetValue;
     } catch (fallbackError) {
-      // Фоллоубек на случай, если узел является чистым примитивом, переданным по ссылке
       paramNode = targetValue;
     }
   }
 };
 
-/**
- * Последовательно соединяет соседние аудио-ноды в массиве (протягивает провода)
- */
 const linkAdjacentNodes = (nodes) => {
   const limit = nodes.length - AUDIO_CHAIN_LOOP_OFFSET;
 
@@ -87,18 +75,12 @@ const linkAdjacentNodes = (nodes) => {
   }
 };
 
-/**
- * Отправляет финальный узел цепочки на колонки (главный аудио-выход)
- */
 const routeToMainOutput = (lastNode) => {
   if (hasDestinationMethod(lastNode)) {
     lastNode.toDestination();
   }
 };
 
-/**
- * Утилита последовательного соединения аудио-узлов (нативных или Tone.js)
- */
 export const connectAudioChain = (nodes) => {
   if (!isValidAudioChain(nodes)) return;
 
@@ -106,9 +88,6 @@ export const connectAudioChain = (nodes) => {
   routeToMainOutput(nodes[nodes.length - AUDIO_CHAIN_LOOP_OFFSET]);
 };
 
-/**
- * Декларативный сброс уровня подмешивания эффекта в ноль
- */
 export const resetEffectMix = (node) => {
   if (hasBatchSetter(node)) {
     node.set({ wet: BYPASS_WET_VALUE });
@@ -120,18 +99,12 @@ export const resetEffectMix = (node) => {
   }
 };
 
-/**
- * Переводит аудио-узел в режим аппаратного обхода (Bypass)
- */
 export const bypassAudioNode = (node) => {
   if (isNodePresent(node)) {
     node.bypassed = true;
   }
 };
 
-/**
- * Фабрика создания спящих эффектов с нулевым начальным миксом
- */
 export const createSleeperNode = (EffectClass, constructorParams) => {
   const node = new EffectClass(constructorParams);
   resetEffectMix(node);
@@ -139,22 +112,20 @@ export const createSleeperNode = (EffectClass, constructorParams) => {
   return node;
 };
 
-/**
- * Декларативная утилита для плавного изменения любого AudioParam (Замена .rampTo)
- * Избавлена от смешения абстракций и переведена на экспоненциальные про-аудио стандарты.
- */
 export const nativeRampTo = (
   paramNode,
   targetValue,
-  duration = PARAM_SMOOTHING_RAMP_SEC, // Оставляем аргумент для обратной совместимости сигнатур
+  duration = PARAM_SMOOTHING_RAMP_SEC,
+  scheduleTime = null,
 ) => {
   if (isNodeMissing(paramNode)) return;
 
   const nativeParam = extractNativeAudioParam(paramNode);
   const now = getNativeContext().currentTime;
+  const anchorTime = resolveAnchorAudioTime(now, scheduleTime);
 
   if (isNativeAudioParam(nativeParam)) {
-    scheduleExponentialRamp(nativeParam, targetValue, now);
+    scheduleExponentialRamp(nativeParam, targetValue, anchorTime);
     return;
   }
 
