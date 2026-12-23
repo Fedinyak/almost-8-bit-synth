@@ -49,6 +49,11 @@ export const createPatternSteps = (
   return Array.from({ length: stepsCount }, () => depth);
 };
 
+export const createSeededPatternList = (paramKey, patternCount, seedValues) =>
+  Array.from({ length: patternCount }, () =>
+    createPatternSteps(paramKey, seedValues),
+  );
+
 export const createAutomationLane = (
   paramKey,
   patternCount = LFO_AUTOMATION_DEFAULTS.INITIAL_PATTERN_COUNT,
@@ -56,9 +61,8 @@ export const createAutomationLane = (
 ) => ({
   enabled: LFO_AUTOMATION_DEFAULTS.ENABLED,
   isEditing: LFO_AUTOMATION_DEFAULTS.IS_EDITING,
-  patterns: Array.from({ length: patternCount }, () =>
-    createPatternSteps(paramKey, seedValues),
-  ),
+  hasInitialized: LFO_AUTOMATION_DEFAULTS.HAS_INITIALIZED,
+  patterns: createSeededPatternList(paramKey, patternCount, seedValues),
 });
 
 export const createInstrumentAutomation = (

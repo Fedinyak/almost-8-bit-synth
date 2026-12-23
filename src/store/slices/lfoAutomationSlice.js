@@ -4,6 +4,7 @@ import { LFO_AUTOMATION_LIMITS } from '../../constants/lfoAutomationConfig';
 import {
   buildInitialLfoAutomationState,
   createPatternSteps,
+  createSeededPatternList,
   clonePatternSlice,
   excludePatternAt,
   applyStepCellUpdate,
@@ -19,6 +20,7 @@ const allInstrumentNames = Object.keys({
 const initialState = buildInitialLfoAutomationState(allInstrumentNames);
 
 const isLanePresent = (lane) => Boolean(lane);
+const isLaneUninitialized = (lane) => !lane.hasInitialized;
 const hasBufferedSnapshots = (buffer) =>
   buffer.length > LFO_AUTOMATION_LIMITS.EMPTY_LENGTH;
 
@@ -34,12 +36,18 @@ export const lfoAutomationSlice = createSlice({
       const lane = resolveLane(state, instrumentName, paramKey);
       if (!isLanePresent(lane)) return;
 
-      const patternCount = countExistingPatterns(state.instruments);
+      if (isLaneUninitialized(lane)) {
+        const patternCount = countExistingPatterns(state.instruments);
+        lane.patterns = createSeededPatternList(
+          paramKey,
+          patternCount,
+          seedValues,
+        );
+        lane.hasInitialized = true;
+      }
+
       lane.enabled = true;
       lane.isEditing = true;
-      lane.patterns = Array.from({ length: patternCount }, () =>
-        createPatternSteps(paramKey, seedValues),
-      );
     },
     toggleLfoAutomationEditor: (state, action) => {
       const { instrumentName, paramKey } = action.payload;
@@ -55,6 +63,19 @@ export const lfoAutomationSlice = createSlice({
 
       lane.enabled = false;
       lane.isEditing = false;
+    },
+    resetLfoAutomation: (state, action) => {
+      const { instrumentName, paramKey, seedValues } = action.payload;
+      const lane = resolveLane(state, instrumentName, paramKey);
+      if (!isLanePresent(lane)) return;
+
+      const patternCount = countExistingPatterns(state.instruments);
+      lane.patterns = createSeededPatternList(
+        paramKey,
+        patternCount,
+        seedValues,
+      );
+      lane.hasInitialized = true;
     },
     updateLfoAutomationStep: (state, action) => {
       const {
@@ -125,6 +146,7 @@ export const {
   enableLfoAutomation,
   toggleLfoAutomationEditor,
   disableLfoAutomation,
+  resetLfoAutomation,
   updateLfoAutomationStep,
 } = lfoAutomationSlice.actions;
 

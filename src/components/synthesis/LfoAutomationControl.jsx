@@ -4,6 +4,7 @@ import {
   enableLfoAutomation,
   toggleLfoAutomationEditor,
   disableLfoAutomation,
+  resetLfoAutomation,
   updateLfoAutomationStep,
 } from '../../store/slices/lfoAutomationSlice';
 import {
@@ -22,7 +23,20 @@ import {
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
 
 const isLanePresent = (lane) => Boolean(lane);
+const isLaneEnabled = (lane) => Boolean(lane.enabled);
+const isLaneDisabled = (lane) => !lane.enabled;
+const isLaneEditorVisible = (lane) => Boolean(lane.enabled && lane.isEditing);
 const isRateParam = (paramKey) => paramKey === LFO_AUTOMATION_PARAM_KEYS.RATE;
+
+const resolvePrimaryButtonLabel = (lane) => {
+  if (isLaneDisabled(lane)) {
+    return LFO_AUTOMATION_BUTTON_LABELS.ON;
+  }
+
+  return isLaneEditorVisible(lane)
+    ? LFO_AUTOMATION_BUTTON_LABELS.HIDE
+    : LFO_AUTOMATION_BUTTON_LABELS.EDIT;
+};
 
 const formatStepValueLabel = (paramKey, isSync, stepCell) => {
   if (isRateParam(paramKey)) {
@@ -103,9 +117,10 @@ export const LfoAutomationControl = ({
   const rateFieldKey = isSync
     ? LFO_AUTOMATION_RATE_FIELD_KEYS.SYNC_NOTE
     : LFO_AUTOMATION_RATE_FIELD_KEYS.HZ;
+  const primaryButtonLabel = resolvePrimaryButtonLabel(lane);
 
   const handlePrimaryClick = () => {
-    if (!lane.enabled) {
+    if (isLaneDisabled(lane)) {
       dispatch(
         enableLfoAutomation({
           instrumentName: synthName,
@@ -139,6 +154,16 @@ export const LfoAutomationControl = ({
     );
   };
 
+  const handleResetClick = () => {
+    dispatch(
+      resetLfoAutomation({
+        instrumentName: synthName,
+        paramKey,
+        seedValues: extractSeedValuesFromSettings(instrumentSettings),
+      }),
+    );
+  };
+
   const handleStepChange = (patternIndex, stepIndex, rawValue) => {
     dispatch(
       updateLfoAutomationStep({
@@ -156,20 +181,23 @@ export const LfoAutomationControl = ({
     <div className="lfo-automation-control">
       <div className="lfo-automation-actions">
         <button type="button" onClick={handlePrimaryClick}>
-          {lane.enabled
-            ? LFO_AUTOMATION_BUTTON_LABELS.EDIT
-            : LFO_AUTOMATION_BUTTON_LABELS.ON}
+          {primaryButtonLabel}
         </button>
         <button
           type="button"
-          disabled={!lane.enabled}
+          disabled={isLaneDisabled(lane)}
           onClick={handleDisableClick}
         >
           {LFO_AUTOMATION_BUTTON_LABELS.OFF}
         </button>
+        {isLaneEnabled(lane) && (
+          <button type="button" onClick={handleResetClick}>
+            {LFO_AUTOMATION_BUTTON_LABELS.RESET}
+          </button>
+        )}
       </div>
 
-      {lane.enabled && lane.isEditing && (
+      {isLaneEditorVisible(lane) && (
         <div
           className="lfo-automation-columns"
           style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}
