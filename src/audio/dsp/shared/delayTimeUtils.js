@@ -8,6 +8,8 @@ import { getCurrentEngineBpm } from '../../bridge/core/audioEngineCore';
 const NOTE_NOTATION_SUFFIX = 'n';
 const FALLBACK_BPM = 120;
 const DECIMAL_RADIX = 10;
+const MIN_INDEX = 0;
+const SECONDS_DECIMAL_PLACES = 2;
 
 export const MIN_DELAY_TIME_SEC = 0.01;
 export const MAX_DELAY_TIME_SEC = 2.0;
@@ -27,6 +29,9 @@ const isNoteNotationString = (val) =>
 
 const isSyncedDelayInput = (value) =>
   isFiniteNumber(value) || isNoteNotationString(value);
+
+const isPositiveSeconds = (seconds) =>
+  isFiniteNumber(seconds) && seconds > ZERO_AUDIO_AMPLITUDE;
 
 export const isFeedbackParamPresent = (params) =>
   isFiniteNumber(params?.feedback);
@@ -68,6 +73,41 @@ export const resolveDelayTimeSeconds = (rawDelayTime) => {
   }
 
   return DEFAULT_DELAY_TIME_SEC;
+};
+
+export const convertDelayNotationToFreeSeconds = (notation) => {
+  const resolvedSec = resolveDelayTimeSeconds(notation);
+  const steppedSec =
+    Math.round(resolvedSec / FREE_DELAY_STEP_SEC) * FREE_DELAY_STEP_SEC;
+  const roundedSec = Number(steppedSec.toFixed(SECONDS_DECIMAL_PLACES));
+
+  return clampDelaySeconds(roundedSec);
+};
+
+export const findNearestDelayNoteIndex = (rawSeconds, audioValues = []) => {
+  if (!Array.isArray(audioValues) || audioValues.length === MIN_INDEX) {
+    return MIN_INDEX;
+  }
+
+  const safeSeconds = isPositiveSeconds(rawSeconds)
+    ? clampDelaySeconds(rawSeconds)
+    : DEFAULT_DELAY_TIME_SEC;
+
+  let bestIndex = MIN_INDEX;
+  let smallestOctaveDistance = Infinity;
+
+  for (let index = MIN_INDEX; index < audioValues.length; index++) {
+    const candidateSec = resolveDelayTimeSeconds(audioValues[index]);
+    if (!isPositiveSeconds(candidateSec)) continue;
+
+    const octaveDistance = Math.abs(Math.log(candidateSec / safeSeconds));
+    if (octaveDistance < smallestOctaveDistance) {
+      smallestOctaveDistance = octaveDistance;
+      bestIndex = index;
+    }
+  }
+
+  return bestIndex;
 };
 
 export const createDelayTimeTracker = (

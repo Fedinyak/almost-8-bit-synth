@@ -12,6 +12,8 @@ import {
   getNoteSyncOptions,
   clampSyncNoteIndex,
   resolveSyncNoteLabel,
+  convertSyncNoteToRateHz,
+  findNearestSyncNoteIndex,
 } from '../../audio/dsp/shared/lfoRateUtils';
 import {
   MIN_DELAY_TIME_SEC,
@@ -19,6 +21,8 @@ import {
   FREE_DELAY_STEP_SEC,
   DEFAULT_DELAY_TIME_SEC,
   DEFAULT_DELAY_SYNC_STATE,
+  convertDelayNotationToFreeSeconds,
+  findNearestDelayNoteIndex,
 } from '../../audio/dsp/shared/delayTimeUtils';
 
 const FREQUENCY_TARGET_PARAM = 'frequency';
@@ -117,13 +121,93 @@ const calculateLfoCorridorBounds = (config, sliderValue, lfoDepth) => {
   };
 };
 
-const resolveModeToggle = (rateDevice, timeDevice, isRateSync, isTimeSync) => {
+const buildRateModeTransition = ({
+  paramName,
+  config,
+  rateDevice,
+  sliderValue,
+  syncNoteIndex,
+  nextSync,
+}) => {
+  const convertedParamName = nextSync ? rateDevice.syncNoteKey : paramName;
+  const convertedValue = nextSync
+    ? findNearestSyncNoteIndex(sliderValue)
+    : convertSyncNoteToRateHz(
+        syncNoteIndex,
+        config.min,
+        config.max,
+        config.step,
+      );
+
+  return {
+    modeParamKey: rateDevice.syncKey,
+    nextSync,
+    convertedParamName,
+    convertedValue,
+    directDictionaryIndex: null,
+  };
+};
+
+const buildTimeModeTransition = ({
+  paramName,
+  timeDevice,
+  targetDictionary,
+  sliderValue,
+  freeDelaySec,
+  nextSync,
+}) => {
+  const audioValues = targetDictionary?.audioValues ?? [];
+
+  if (nextSync) {
+    const nearestIndex = findNearestDelayNoteIndex(freeDelaySec, audioValues);
+    return {
+      modeParamKey: timeDevice.timeSyncKey,
+      nextSync,
+      convertedParamName: paramName,
+      convertedValue: nearestIndex,
+      directDictionaryIndex: nearestIndex,
+    };
+  }
+
+  const currentNotation = audioValues[sliderValue];
+  const convertedSeconds = convertDelayNotationToFreeSeconds(currentNotation);
+
+  return {
+    modeParamKey: timeDevice.timeSyncKey,
+    nextSync,
+    convertedParamName: timeDevice.freeTimeKey,
+    convertedValue: convertedSeconds,
+    directDictionaryIndex: null,
+  };
+};
+
+const resolveModeToggle = ({
+  paramName,
+  config,
+  rateDevice,
+  timeDevice,
+  targetDictionary,
+  sliderValue,
+  syncNoteIndex,
+  freeDelaySec,
+  isRateSync,
+  isTimeSync,
+}) => {
   if (rateDevice) {
     return {
       paramKey: rateDevice.syncKey,
       freeLabel: 'HZ',
       syncLabel: 'SYNC',
       isSyncActive: isRateSync,
+      buildTransition: (nextSync) =>
+        buildRateModeTransition({
+          paramName,
+          config,
+          rateDevice,
+          sliderValue,
+          syncNoteIndex,
+          nextSync,
+        }),
     };
   }
 
@@ -133,6 +217,15 @@ const resolveModeToggle = (rateDevice, timeDevice, isRateSync, isTimeSync) => {
       freeLabel: 'SEC',
       syncLabel: 'SYNC',
       isSyncActive: isTimeSync,
+      buildTransition: (nextSync) =>
+        buildTimeModeTransition({
+          paramName,
+          timeDevice,
+          targetDictionary,
+          sliderValue,
+          freeDelaySec,
+          nextSync,
+        }),
     };
   }
 
@@ -231,12 +324,18 @@ export const buildAudioParamControlViewModel = ({
     corridor: isLfoTarget
       ? calculateLfoCorridorBounds(config, sliderValue, lfoDepth)
       : EMPTY_CORRIDOR,
-    modeToggle: resolveModeToggle(
+    modeToggle: resolveModeToggle({
+      paramName,
+      config,
       rateDevice,
       timeDevice,
+      targetDictionary,
+      sliderValue,
+      syncNoteIndex,
+      freeDelaySec,
       isRateSync,
       isTimeSync,
-    ),
+    }),
     targetDictionary,
     slider,
   };

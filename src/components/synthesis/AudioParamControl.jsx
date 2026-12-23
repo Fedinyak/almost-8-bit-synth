@@ -1,7 +1,10 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
-import { synthEnginesRegistry } from '../../audio/timeline/sync/visualizerState';
+import {
+  synthEnginesRegistry,
+  drumsEngineRegistry,
+} from '../../audio/timeline/sync/visualizerState';
 import { dispatchAtomicParameterCommand } from '../../audio/bridge/envelope/synthParameterPipeline';
 import { buildAudioParamControlViewModel } from './audioParamControlModel';
 
@@ -14,11 +17,16 @@ const INACTIVE_LAMP_COLOR = '#555555';
 const DISABLED_LABEL_COLOR = '#777777';
 
 const resolveFxNode = (synthName, nodeKey) => {
-  const synthInstance = synthEnginesRegistry.current?.[synthName] ?? null;
-  return synthInstance?.[nodeKey] ?? null;
+  const instrumentInstance =
+    synthEnginesRegistry.current?.[synthName] ??
+    drumsEngineRegistry.current?.[synthName] ??
+    null;
+  return instrumentInstance?.[nodeKey] ?? null;
 };
 
 const isDefinedValue = (value) => value !== undefined;
+const isDirectDictionaryIndex = (value) =>
+  value !== null && value !== undefined;
 
 const applyDirectDictionaryParam = (
   synthName,
@@ -49,7 +57,11 @@ export const AudioParamControl = ({
     instrumentSettings,
   });
 
-  const emitParamUpdate = (targetParamName, nextValue) => {
+  const emitParamUpdate = (
+    targetParamName,
+    nextValue,
+    settingsSnapshot = instrumentSettings,
+  ) => {
     dispatch(
       updateSynthParam({
         synthName,
@@ -61,8 +73,39 @@ export const AudioParamControl = ({
       synthName,
       targetParamName,
       nextValue,
-      instrumentSettings,
+      settingsSnapshot,
     );
+  };
+
+  const handleModeToggle = (nextSync) => {
+    if (!model.modeToggle || model.isDisabled) return;
+
+    const transition = model.modeToggle.buildTransition(nextSync);
+    const mergedSettings = {
+      ...(instrumentSettings || {}),
+      [transition.modeParamKey]: transition.nextSync,
+      [transition.convertedParamName]: transition.convertedValue,
+    };
+
+    emitParamUpdate(
+      transition.convertedParamName,
+      transition.convertedValue,
+      mergedSettings,
+    );
+    emitParamUpdate(
+      transition.modeParamKey,
+      transition.nextSync,
+      mergedSettings,
+    );
+
+    if (isDirectDictionaryIndex(transition.directDictionaryIndex)) {
+      applyDirectDictionaryParam(
+        synthName,
+        config,
+        model.targetDictionary,
+        transition.directDictionaryIndex,
+      );
+    }
   };
 
   const handleSliderChange = (event) => {
@@ -130,14 +173,14 @@ export const AudioParamControl = ({
           <button
             type="button"
             disabled={!model.modeToggle.isSyncActive || model.isDisabled}
-            onClick={() => emitParamUpdate(model.modeToggle.paramKey, false)}
+            onClick={() => handleModeToggle(false)}
           >
             {model.modeToggle.freeLabel}
           </button>
           <button
             type="button"
             disabled={model.modeToggle.isSyncActive || model.isDisabled}
-            onClick={() => emitParamUpdate(model.modeToggle.paramKey, true)}
+            onClick={() => handleModeToggle(true)}
           >
             {model.modeToggle.syncLabel}
           </button>
