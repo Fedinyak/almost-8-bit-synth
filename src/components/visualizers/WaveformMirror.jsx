@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 // 🆕 ИМПОРТИРУЕМ ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ ДЛЯ ЦЕПОЧКИ ЭФФЕКТОВ:
 import { DRUM_EFFECTS_CHAIN } from '../../constants/soundParamsConfig';
+import { calculateDualOscillatorWeights } from '../../audio/dsp/shared/dualOscillatorMath';
 
 // ============================================================================
 // 1. ДЕКЛАРАТИВНЫЙ СЛОВАРЬ МАТЕМАТИЧЕСКИХ ТРАНСФОРМАЦИЙ ВОЛНЫ
@@ -205,14 +206,36 @@ export const WaveformMirror = ({
     const oscillatorType = instrumentSettings?.oscillatorType || 'square';
     const filterEnvOctaves = instrumentSettings?.filterEnvOctaves ?? 0;
 
-    // Шаг 1: Генерируем чистую исходную волну осциллятора
-    let wavePoints = generateBaseOscillatorPoints(
+    // Шаг 1: Генерируем исходную волну и подмешиваем второй осциллятор
+    const primaryPoints = generateBaseOscillatorPoints(
       oscillatorType,
       filterEnvOctaves,
-      200, // pointsCount
+      200,
       padding,
       renderWidth,
     );
+    const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
+      Boolean(instrumentSettings?.osc2Active),
+      instrumentSettings?.oscMix,
+    );
+    const secondaryPoints = instrumentSettings?.osc2Active
+      ? generateBaseOscillatorPoints(
+          instrumentSettings?.osc2Type || 'sine',
+          filterEnvOctaves,
+          200,
+          padding,
+          renderWidth,
+        )
+      : null;
+
+    let wavePoints = secondaryPoints
+      ? primaryPoints.map((point, index) => ({
+          x: point.x,
+          y:
+            point.y * primaryWeight +
+            secondaryPoints[index].y * secondaryWeight,
+        }))
+      : primaryPoints;
 
     // Шаг 2: ПОЛНОСТЬЮ ДИНАМИЧЕСКИЙ КОНВЕЙЕР ДЕФОРМАЦИИ (Pipeline)
     // Метод .reduce() последовательно прогоняет точки по цепочке DRUM_EFFECTS_CHAIN из глобального паспорта

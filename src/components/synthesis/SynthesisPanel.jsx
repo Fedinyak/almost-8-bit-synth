@@ -13,9 +13,12 @@ import LfoModulationPanel from './LfoModulationPanel';
 const DEFAULT_ACTIVE_GROUP = 'envelope';
 const DEFAULT_ACTIVE_FX_TAB = 'crusher';
 const EFFECT_GROUP_NAME = 'effects';
+const DUAL_OSC_GROUP_KEYS = Object.freeze(['envelope', 'osc2']);
 
 const isEffectActiveInSettings = (synthSettings, activeKey) =>
   synthSettings[activeKey] !== false;
+
+const isDualOscGroup = (group) => DUAL_OSC_GROUP_KEYS.includes(group.key);
 
 export const SoundEnginePanel = ({ synthName }) => {
   const dispatch = useDispatch();
@@ -53,21 +56,41 @@ export const SoundEnginePanel = ({ synthName }) => {
         />
       </div>
 
-      {SOUND_PARAM_GROUPS.map((group) => (
-        <div
-          key={group.key}
-          className="sound-param-group-container"
-          data-group={group.key}
-        >
-          <SoundParamGroup
-            groupKey={group.key}
-            title={group.label}
-            className={`group-${group.key}`}
-            synthName={synthName}
-            instrumentSettings={synthSettings}
-          />
-        </div>
-      ))}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+        {SOUND_PARAM_GROUPS.filter(isDualOscGroup).map((group) => (
+          <div
+            key={group.key}
+            className="sound-param-group-container"
+            data-group={group.key}
+          >
+            <SoundParamGroup
+              groupKey={group.key}
+              title={group.label}
+              className={`group-${group.key}`}
+              synthName={synthName}
+              instrumentSettings={synthSettings}
+            />
+          </div>
+        ))}
+      </div>
+
+      {SOUND_PARAM_GROUPS.filter((group) => !isDualOscGroup(group)).map(
+        (group) => (
+          <div
+            key={group.key}
+            className="sound-param-group-container"
+            data-group={group.key}
+          >
+            <SoundParamGroup
+              groupKey={group.key}
+              title={group.label}
+              className={`group-${group.key}`}
+              synthName={synthName}
+              instrumentSettings={synthSettings}
+            />
+          </div>
+        ),
+      )}
 
       <div style={{ marginTop: '16px' }}>
         <h6>EFFECTS RACK:</h6>

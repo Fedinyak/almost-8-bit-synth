@@ -3,6 +3,7 @@ import {
   TEXT_PARAM_DICTIONARIES,
 } from '../../constants/soundParamsConfig';
 import {
+  PARAM_GROUP_OSC2,
   LFO_DEFAULT_SYNC_STATE,
   LFO_DEFAULT_SYNC_NOTE_INDEX,
   ZERO_AUDIO_AMPLITUDE,
@@ -40,10 +41,22 @@ const NUMERIC_DECIMAL_PLACES = 3;
 const SECONDS_DECIMAL_PLACES = 2;
 const FALLBACK_DISPLAY_TEXT = '0.000';
 const ERROR_DISPLAY_TEXT = 'error';
+const OSC2_ACTIVE_PARAM_KEY = 'osc2Active';
+const OSC2_ENVELOPE_PARAM_KEYS = Object.freeze([
+  'osc2Attack',
+  'osc2Decay',
+  'osc2Sustain',
+  'osc2Release',
+]);
 const EMPTY_CORRIDOR = Object.freeze({ left: '0%', width: '0%' });
 
 const hasTextDictionary = (config) =>
   Boolean(config.isTextParam && config.dictionaryKey);
+
+const isBooleanControl = (config) => Boolean(config.isBooleanParam);
+
+const storesDictionaryAudioValue = (config) =>
+  Boolean(config.storesDictionaryAudioValue);
 
 const hasBypassIndicatorConfig = (config) =>
   Boolean(config.isEffect && typeof config.bypassValue === 'number');
@@ -66,6 +79,38 @@ const hasSupportedEnginesList = (config) =>
 const isNumericValue = (value) => typeof value === 'number';
 
 const isPositiveRange = (range) => range > ZERO_AUDIO_AMPLITUDE;
+
+const isOsc2ControlLocked = (paramName, config, instrumentSettings) => {
+  if (
+    config.group !== PARAM_GROUP_OSC2 ||
+    paramName === OSC2_ACTIVE_PARAM_KEY
+  ) {
+    return false;
+  }
+
+  const isOsc2Enabled = Boolean(instrumentSettings?.osc2Active);
+  if (!isOsc2Enabled) {
+    return true;
+  }
+
+  const isAdsrSynced = Boolean(instrumentSettings?.oscAdsrSync);
+  return isAdsrSynced && OSC2_ENVELOPE_PARAM_KEYS.includes(paramName);
+};
+
+const resolveDictionarySliderIndex = (rawValue, targetDictionary) => {
+  if (!targetDictionary) {
+    return rawValue;
+  }
+
+  if (isNumericValue(rawValue)) {
+    return rawValue;
+  }
+
+  const matchedIndex = targetDictionary.audioValues.indexOf(rawValue);
+  return matchedIndex >= SYNC_SLIDER_MIN_INDEX
+    ? matchedIndex
+    : SYNC_SLIDER_MIN_INDEX;
+};
 
 const findDeviceByPredicate = (config, predicate) => {
   const devices = Object.values(EFFECT_DEVICES);
@@ -255,6 +300,7 @@ const resolveSliderViewModel = ({
       value: syncNoteIndex,
       targetParamName: rateDevice.syncNoteKey,
       usesDictionaryDirectSet: false,
+      storesDictionaryAudioValue: false,
       displayValue: resolveSyncNoteLabel(syncNoteIndex),
     };
   }
@@ -267,18 +313,26 @@ const resolveSliderViewModel = ({
       value: freeDelaySec,
       targetParamName: timeDevice.freeTimeKey,
       usesDictionaryDirectSet: false,
+      storesDictionaryAudioValue: false,
       displayValue: `${freeDelaySec.toFixed(SECONDS_DECIMAL_PLACES)} s`,
     };
   }
+
+  const resolvedIndex = storesDictionaryAudioValue(config)
+    ? resolveDictionarySliderIndex(sliderValue, targetDictionary)
+    : sliderValue;
 
   return {
     min: config.min,
     max: config.max,
     step: config.step,
-    value: sliderValue,
+    value: resolvedIndex,
     targetParamName: paramName,
-    usesDictionaryDirectSet: Boolean(targetDictionary),
-    displayValue: formatDefaultDisplayValue(sliderValue, targetDictionary),
+    usesDictionaryDirectSet: Boolean(
+      targetDictionary && !storesDictionaryAudioValue(config),
+    ),
+    storesDictionaryAudioValue: storesDictionaryAudioValue(config),
+    displayValue: formatDefaultDisplayValue(resolvedIndex, targetDictionary),
   };
 };
 
@@ -288,7 +342,7 @@ export const buildAudioParamControlViewModel = ({
   initialValue,
   instrumentSettings,
 }) => {
-  const sliderValue =
+  const rawInitialValue =
     initialValue ?? config.defaultValue ?? ZERO_AUDIO_AMPLITUDE;
   const targetDictionary = hasTextDictionary(config)
     ? TEXT_PARAM_DICTIONARIES[config.dictionaryKey]
@@ -317,14 +371,16 @@ export const buildAudioParamControlViewModel = ({
     instrumentSettings?.[timeDevice?.freeTimeKey] ?? DEFAULT_DELAY_TIME_SEC;
 
   const engineType = instrumentSettings?.engineType || DEFAULT_ENGINE_TYPE;
-  const isDisabled = hasSupportedEnginesList(config)
+  const isEngineUnsupported = hasSupportedEnginesList(config)
     ? !config.supportedEngines.includes(engineType)
     : false;
+  const isDisabled =
+    isEngineUnsupported ||
+    isOsc2ControlLocked(paramName, config, instrumentSettings);
   const hasBypassIndicator = hasBypassIndicatorConfig(config);
   const isEffectActive = hasBypassIndicator
-    ? sliderValue !== config.bypassValue
+    ? rawInitialValue !== config.bypassValue
     : false;
-
   const isLfoTarget =
     Boolean(instrumentSettings?.lfoActive) &&
     instrumentSettings?.lfoTarget === paramName &&
@@ -332,14 +388,15 @@ export const buildAudioParamControlViewModel = ({
     !isRateSync &&
     !isFreeDelay;
   const lfoDepth = instrumentSettings?.lfoDepth ?? ZERO_AUDIO_AMPLITUDE;
-
   return {
     isDisabled,
+    isBoolean: isBooleanControl(config),
+    booleanValue: Boolean(initialValue),
     hasBypassIndicator,
     isEffectActive,
     isLfoTarget,
     corridor: isLfoTarget
-      ? calculateLfoCorridorBounds(config, sliderValue, lfoDepth)
+      ? calculateLfoCorridorBounds(config, rawInitialValue, lfoDepth)
       : EMPTY_CORRIDOR,
     modeToggle: resolveModeToggle({
       paramName,
@@ -347,7 +404,7 @@ export const buildAudioParamControlViewModel = ({
       rateDevice,
       timeDevice,
       targetDictionary,
-      sliderValue,
+      sliderValue: rawInitialValue,
       syncNoteIndex,
       freeDelaySec,
       isRateSync,
@@ -363,7 +420,7 @@ export const buildAudioParamControlViewModel = ({
       isFreeDelay,
       syncNoteIndex,
       freeDelaySec,
-      sliderValue,
+      sliderValue: rawInitialValue,
       targetDictionary,
     }),
   };

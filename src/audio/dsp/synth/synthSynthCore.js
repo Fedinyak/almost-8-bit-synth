@@ -1,4 +1,5 @@
 import { noteToFrequency } from './synthMath';
+import { calculateCombinedDetuneCents } from '../shared/dualOscillatorMath';
 import {
   isValidVolumeNumber,
   isValidDetuneNumber,
@@ -29,6 +30,7 @@ import {
   setupEternalMonoOscillator,
   triggerMonoSynthVoice,
   triggerPolySynthVoice,
+  updateDualOscillatorMixNodes,
 } from './synthVoiceController';
 import {
   SYNTH_DEFAULTS,
@@ -42,6 +44,15 @@ const logSynthCreationWarning = (presetConfig) => {
   console.warn(
     `[🛠️ СИНТ СОЗДАН ЗАНОВО]: Фабрика сработала. Громкость пресета = ${presetConfig?.volume}`,
   );
+};
+
+const syncCopiedSecondaryEnvelope = (state, settingsSnapshot) => {
+  if (!settingsSnapshot) return;
+
+  state.osc2AttackTime = settingsSnapshot.osc2Attack ?? state.attackTime;
+  state.osc2DecayTime = settingsSnapshot.osc2Decay ?? state.decayTime;
+  state.osc2SustainLevel = settingsSnapshot.osc2Sustain ?? state.sustainLevel;
+  state.osc2ReleaseTime = settingsSnapshot.osc2Release ?? state.releaseTime;
 };
 
 // --- ОСНОВНАЯ ФАБРИКА АДАПТЕРА СИНТЕЗАТОРА ---
@@ -60,10 +71,44 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
     getModulationNodes() {
       return {
         nativeOsc: state.nativeOsc,
+        nativeOsc2: state.nativeOsc2,
         nativeBiquad: state.nativeBiquad,
         nativeHighpassBiquad: state.nativeHighpassBiquad,
         filterEnvModParam: state.filterEnvModSource?.offset ?? null,
       };
+    },
+
+    applyOscillatorParam(paramName, value, settingsSnapshot = null) {
+      if (paramName === 'oscillatorType' && state.nativeOsc) {
+        state.nativeOsc.type = value;
+        return;
+      }
+
+      if (paramName === 'osc2Type' && state.nativeOsc2) {
+        state.nativeOsc2.type = value;
+        return;
+      }
+
+      if (paramName === 'osc2Active' || paramName === 'oscMix') {
+        if (paramName === 'osc2Active' && value === true) {
+          syncCopiedSecondaryEnvelope(state, settingsSnapshot);
+        }
+        updateDualOscillatorMixNodes(state);
+        return;
+      }
+
+      if (paramName === 'oscAdsrSync' && value === false) {
+        syncCopiedSecondaryEnvelope(state, settingsSnapshot);
+        return;
+      }
+
+      if (paramName === 'osc2Detune' && state.nativeOsc2 && state.ctx) {
+        applyInstantDetune(
+          state.nativeOsc2,
+          calculateCombinedDetuneCents(state.detuneValue, value),
+          state.ctx.currentTime,
+        );
+      }
     },
 
     getVolume() {
@@ -87,6 +132,13 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
 
       if (canUpdateActiveMonoDetune(isMonoEngine, state)) {
         applyInstantDetune(state.nativeOsc, val, state.ctx.currentTime);
+        if (state.nativeOsc2) {
+          applyInstantDetune(
+            state.nativeOsc2,
+            calculateCombinedDetuneCents(val, state.osc2Detune),
+            state.ctx.currentTime,
+          );
+        }
       }
     },
 
@@ -192,7 +244,9 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       );
       if (hasActiveMonoOscillator(isMonoEngine, state)) {
         safelyStopHardwareOscillator(state.nativeOsc);
+        safelyStopHardwareOscillator(state.nativeOsc2);
         state.nativeOsc = null;
+        state.nativeOsc2 = null;
       }
       executeFilterDisconnect(state);
       executeVcaDisconnect(state);

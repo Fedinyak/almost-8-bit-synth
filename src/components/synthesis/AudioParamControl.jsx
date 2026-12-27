@@ -109,10 +109,24 @@ export const AudioParamControl = ({
     }
   };
 
+  const handleBooleanToggle = (nextValue) => {
+    if (model.isDisabled || model.booleanValue === nextValue) return;
+
+    const mergedSettings = {
+      ...(instrumentSettings || {}),
+      [paramName]: nextValue,
+    };
+    emitParamUpdate(paramName, nextValue, mergedSettings);
+  };
+
   const handleSliderChange = (event) => {
     if (model.isDisabled) return;
 
-    const nextValue = Number(event.target.value);
+    const numericIndex = Number(event.target.value);
+    const nextValue = model.slider.storesDictionaryAudioValue
+      ? (model.targetDictionary?.audioValues?.[numericIndex] ?? numericIndex)
+      : numericIndex;
+
     emitParamUpdate(model.slider.targetParamName, nextValue);
 
     if (model.slider.usesDictionaryDirectSet) {
@@ -120,7 +134,7 @@ export const AudioParamControl = ({
         synthName,
         config,
         model.targetDictionary,
-        nextValue,
+        numericIndex,
       );
     }
   };
@@ -169,72 +183,98 @@ export const AudioParamControl = ({
         {config.label}:
       </label>
 
-      {model.modeToggle && (
+      {model.isBoolean ? (
         <>
           <button
             type="button"
-            disabled={!model.modeToggle.isSyncActive || model.isDisabled}
-            onClick={() => handleModeToggle(false)}
+            disabled={model.booleanValue || model.isDisabled}
+            onClick={() => handleBooleanToggle(true)}
           >
-            {model.modeToggle.freeLabel}
+            ON
           </button>
           <button
             type="button"
-            disabled={model.modeToggle.isSyncActive || model.isDisabled}
-            onClick={() => handleModeToggle(true)}
+            disabled={!model.booleanValue || model.isDisabled}
+            onClick={() => handleBooleanToggle(false)}
           >
-            {model.modeToggle.syncLabel}
+            OFF
           </button>
         </>
-      )}
+      ) : (
+        <>
+          {model.modeToggle && (
+            <>
+              <button
+                type="button"
+                disabled={!model.modeToggle.isSyncActive || model.isDisabled}
+                onClick={() => handleModeToggle(false)}
+              >
+                {model.modeToggle.freeLabel}
+              </button>
+              <button
+                type="button"
+                disabled={model.modeToggle.isSyncActive || model.isDisabled}
+                onClick={() => handleModeToggle(true)}
+              >
+                {model.modeToggle.syncLabel}
+              </button>
+            </>
+          )}
 
-      <div
-        className="param-slider-wrapper"
-        style={{
-          position: 'relative',
-          display: 'inline-flex',
-          alignItems: 'center',
-          width: '150px',
-          height: '20px',
-        }}
-      >
-        <input
-          type="range"
-          min={model.slider.min}
-          max={model.slider.max}
-          step={model.slider.step}
-          value={model.slider.value}
-          onChange={handleSliderChange}
-          disabled={model.isDisabled}
-          style={{ width: '100%', margin: 0, position: 'relative', zIndex: 1 }}
-        />
-
-        {model.isLfoTarget && (
           <div
-            className="lfo-modulation-corridor"
+            className="param-slider-wrapper"
             style={{
-              position: 'absolute',
-              height: '4px',
-              backgroundColor: '#006600',
-              pointerEvents: 'none',
-              left: model.corridor.left,
-              width: model.corridor.width,
-              zIndex: 2,
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              width: '150px',
+              height: '20px',
             }}
-          />
-        )}
-      </div>
+          >
+            <input
+              type="range"
+              min={model.slider.min}
+              max={model.slider.max}
+              step={model.slider.step}
+              value={model.slider.value}
+              onChange={handleSliderChange}
+              disabled={model.isDisabled}
+              style={{
+                width: '100%',
+                margin: 0,
+                position: 'relative',
+                zIndex: 1,
+              }}
+            />
 
-      <span
-        className="param-value-display"
-        style={{
-          marginLeft: '8px',
-          fontFamily: 'monospace',
-          color: model.isDisabled ? DISABLED_LABEL_COLOR : 'inherit',
-        }}
-      >
-        {model.slider.displayValue}
-      </span>
+            {model.isLfoTarget && (
+              <div
+                className="lfo-modulation-corridor"
+                style={{
+                  position: 'absolute',
+                  height: '4px',
+                  backgroundColor: '#006600',
+                  pointerEvents: 'none',
+                  left: model.corridor.left,
+                  width: model.corridor.width,
+                  zIndex: 2,
+                }}
+              />
+            )}
+          </div>
+
+          <span
+            className="param-value-display"
+            style={{
+              marginLeft: '8px',
+              fontFamily: 'monospace',
+              color: model.isDisabled ? DISABLED_LABEL_COLOR : 'inherit',
+            }}
+          >
+            {model.slider.displayValue}
+          </span>
+        </>
+      )}
     </div>
   );
 };

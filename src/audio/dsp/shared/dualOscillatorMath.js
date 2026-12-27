@@ -1,0 +1,48 @@
+import {
+  ZERO_AUDIO_AMPLITUDE,
+  SIGNAL_MAX_AMPLITUDE,
+  AUDIO_DEFAULT_DETUNE,
+  DEFAULT_OSC_MIX_RATIO,
+} from '../../../constants/audioEngineConfig';
+
+const QUARTER_TURN_RADIANS = Math.PI / 2;
+
+const clampMixRatio = (mixValue) => {
+  const numericMix =
+    typeof mixValue === 'number' ? mixValue : DEFAULT_OSC_MIX_RATIO;
+  return Math.min(
+    SIGNAL_MAX_AMPLITUDE,
+    Math.max(ZERO_AUDIO_AMPLITUDE, numericMix),
+  );
+};
+
+export const calculateDualOscillatorWeights = (osc2Active, oscMix) => {
+  if (!osc2Active) {
+    return {
+      primaryWeight: SIGNAL_MAX_AMPLITUDE,
+      secondaryWeight: ZERO_AUDIO_AMPLITUDE,
+    };
+  }
+
+  const normalizedMix = clampMixRatio(oscMix);
+  const angle = normalizedMix * QUARTER_TURN_RADIANS;
+
+  return {
+    primaryWeight: Math.cos(angle),
+    secondaryWeight: Math.sin(angle),
+  };
+};
+
+export const resolveSecondaryEnvelope = ({
+  oscAdsrSync,
+  primaryEnvelope,
+  secondaryEnvelope,
+}) => (oscAdsrSync ? primaryEnvelope : secondaryEnvelope);
+
+export const calculateCombinedDetuneCents = (baseDetune, osc2Detune) =>
+  (baseDetune ?? AUDIO_DEFAULT_DETUNE) + (osc2Detune ?? AUDIO_DEFAULT_DETUNE);
+
+export const resolveLongestTailDuration = (
+  primaryDuration,
+  secondaryDuration,
+) => Math.max(primaryDuration, secondaryDuration);

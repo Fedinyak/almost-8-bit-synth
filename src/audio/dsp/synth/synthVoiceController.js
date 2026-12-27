@@ -1,4 +1,12 @@
-import { DSP_SILENT_INITIAL_FREQUENCY_HZ } from '../../../constants/audioEngineConfig';
+import {
+  ZERO_AUDIO_AMPLITUDE,
+  DSP_SILENT_INITIAL_FREQUENCY_HZ,
+} from '../../../constants/audioEngineConfig';
+import {
+  calculateDualOscillatorWeights,
+  resolveSecondaryEnvelope,
+  calculateCombinedDetuneCents,
+} from '../shared/dualOscillatorMath';
 import { extractNativeAudioContext, getOscillatorType } from './synthHardware';
 import { assembleNativeSynthGraph } from './synthEngineModel';
 import {
@@ -9,6 +17,53 @@ import {
 import { applyPitchSmoothingRamp } from './synthAudioGraph';
 
 const UNITY_ENVELOPE_DECIBELS = 0;
+
+const createVoiceBranchNodes = (ctx, targetNode, initialMixWeight) => {
+  const envGain = ctx.createGain();
+  envGain.gain.value = ZERO_AUDIO_AMPLITUDE;
+
+  const mixGain = ctx.createGain();
+  mixGain.gain.value = initialMixWeight;
+
+  envGain.connect(mixGain);
+  mixGain.connect(targetNode);
+
+  return { envGain, mixGain };
+};
+
+const buildSecondaryEnvelopeState = (state) => {
+  const primaryEnvelope = {
+    attackTime: state.attackTime,
+    decayTime: state.decayTime,
+    sustainLevel: state.sustainLevel,
+    releaseTime: state.releaseTime,
+  };
+  const secondaryEnvelope = {
+    attackTime: state.osc2AttackTime ?? state.attackTime,
+    decayTime: state.osc2DecayTime ?? state.decayTime,
+    sustainLevel: state.osc2SustainLevel ?? state.sustainLevel,
+    releaseTime: state.osc2ReleaseTime ?? state.releaseTime,
+  };
+
+  return resolveSecondaryEnvelope({
+    oscAdsrSync: Boolean(state.oscAdsrSync),
+    primaryEnvelope,
+    secondaryEnvelope,
+  });
+};
+
+export const updateDualOscillatorMixNodes = (state) => {
+  if (!state.ctx || !state.osc1MixGain || !state.osc2MixGain) return;
+
+  const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
+    Boolean(state.osc2Active),
+    state.oscMix,
+  );
+  const now = state.ctx.currentTime;
+
+  state.osc1MixGain.gain.setValueAtTime(primaryWeight, now);
+  state.osc2MixGain.gain.setValueAtTime(secondaryWeight, now);
+};
 
 export const initializeNativeSynthGraph = (state, pannerNode) => {
   state.ctx = extractNativeAudioContext(pannerNode);
@@ -25,16 +80,50 @@ export const initializeNativeSynthGraph = (state, pannerNode) => {
 };
 
 export const setupEternalMonoOscillator = (state, presetConfig) => {
+  const primaryType = state.oscillatorType || getOscillatorType(presetConfig);
+  const secondaryType = state.osc2Type || primaryType;
+  const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
+    Boolean(state.osc2Active),
+    state.oscMix,
+  );
+
+  const primaryBranch = createVoiceBranchNodes(
+    state.ctx,
+    state.nativeBiquad,
+    primaryWeight,
+  );
+  const secondaryBranch = createVoiceBranchNodes(
+    state.ctx,
+    state.nativeBiquad,
+    secondaryWeight,
+  );
+
   const osc = state.ctx.createOscillator();
   applyOscillatorParameters(
     osc,
-    getOscillatorType(presetConfig),
-    DSP_SILENT_INITIAL_FREQUENCY_HZ, // Стартуем в тишину, частота прилетит на первом тике
+    primaryType,
+    DSP_SILENT_INITIAL_FREQUENCY_HZ,
     state.detuneValue,
-    state.nativeBiquad,
+    primaryBranch.envGain,
   );
   osc.start(state.ctx.currentTime);
-  state.nativeOsc = osc; // Фиксируем вечную ноду в стейте чипа
+
+  const osc2 = state.ctx.createOscillator();
+  applyOscillatorParameters(
+    osc2,
+    secondaryType,
+    DSP_SILENT_INITIAL_FREQUENCY_HZ,
+    calculateCombinedDetuneCents(state.detuneValue, state.osc2Detune),
+    secondaryBranch.envGain,
+  );
+  osc2.start(state.ctx.currentTime);
+
+  state.osc1EnvGain = primaryBranch.envGain;
+  state.osc1MixGain = primaryBranch.mixGain;
+  state.osc2EnvGain = secondaryBranch.envGain;
+  state.osc2MixGain = secondaryBranch.mixGain;
+  state.nativeOsc = osc;
+  state.nativeOsc2 = osc2;
   console.log('   └─> [🎯 ВЕЧНЫЙ МОНОФОНИЧЕСКИЙ ОСЦИЛЛЯТОР ИНИЦИАЛИЗИРОВАН]');
 };
 
@@ -45,10 +134,6 @@ export const triggerMonoSynthVoice = (
   parsedDuration,
   synthDefaults,
 ) => {
-  // СТРАТЕГИЯ А: Жесткое нативное моно (Note Stealing / Phase Restart)
-  // АНТИ-СЛЭП ЧАСТОТЫ (Pitch De-clicking): Полностью убран ступенчатый setValueAtTime для частоты.
-  // Заставляем частоту вечного осциллятора плавно перетечь к новой ноте за ультра-короткий
-  // интервал в 2 миллисекунды (0.002s) или за время портаменто, если оно включено.
   applyPitchSmoothingRamp(
     state.nativeOsc,
     targetFrequency,
@@ -56,7 +141,15 @@ export const triggerMonoSynthVoice = (
     state.portamentoTime,
   );
 
-  // Запускаем огибающую среза фильтра (если ENV MOD > 0 или модулируется через LFO)
+  if (state.nativeOsc2) {
+    applyPitchSmoothingRamp(
+      state.nativeOsc2,
+      targetFrequency,
+      ctxTime,
+      state.portamentoTime,
+    );
+  }
+
   applyFilterEnvelopeAutomations(
     state.nativeBiquad,
     ctxTime,
@@ -65,15 +158,30 @@ export const triggerMonoSynthVoice = (
     synthDefaults,
   );
 
-  // Передаем пинок экспоненциальной огибающей громкости, которая сработает синхронно
+  const primaryTargetGain = state.osc1EnvGain
+    ? state.osc1EnvGain.gain
+    : state.vcaNode.gain;
+
   applyEnvelopeAutomations(
-    state.vcaNode.gain,
+    primaryTargetGain,
     ctxTime,
     parsedDuration,
     UNITY_ENVELOPE_DECIBELS,
     state,
     synthDefaults,
   );
+
+  if (state.osc2EnvGain) {
+    const secondaryEnvelopeState = buildSecondaryEnvelopeState(state);
+    applyEnvelopeAutomations(
+      state.osc2EnvGain.gain,
+      ctxTime,
+      parsedDuration,
+      UNITY_ENVELOPE_DECIBELS,
+      secondaryEnvelopeState,
+      synthDefaults,
+    );
+  }
 };
 
 export const triggerPolySynthVoice = (
@@ -84,7 +192,6 @@ export const triggerPolySynthVoice = (
   parsedDuration,
   synthDefaults,
 ) => {
-  // СТРАТЕГИЯ Б: Полифонический сэмплерный триггер для перкуссии (Барабанов)
   const osc = state.ctx.createOscillator();
 
   applyOscillatorParameters(

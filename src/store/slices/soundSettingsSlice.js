@@ -1,6 +1,15 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { DRUM_PRESETS, SYNTH_PRESETS } from '../../constants/soundParamsConfig';
 import {
+  AUDIO_DEFAULT_ATTACK,
+  AUDIO_DEFAULT_DECAY,
+  AUDIO_DEFAULT_SUSTAIN,
+  AUDIO_DEFAULT_RELEASE,
+  ENGINE_TYPE_MONO_SYNTH,
+  DEFAULT_OSC2_ACTIVE,
+  DEFAULT_OSC2_WAVEFORM,
+  DEFAULT_OSC_MIX_RATIO,
+  DEFAULT_OSC2_DETUNE_CENTS,
   LFO_DEFAULT_PAN_VALUE,
   LFO_DEFAULT_ACTIVE_STATE,
   LFO_DEFAULT_RATE_HZ,
@@ -11,6 +20,22 @@ import {
   LFO_DEFAULT_TARGET_PARAM,
 } from '../../constants/audioEngineConfig';
 
+const isMonoSynthConfig = (config) =>
+  config.engineType === ENGINE_TYPE_MONO_SYNTH;
+
+const shouldCopyPrimaryEnvelope = (paramName, value) =>
+  (paramName === 'osc2Active' && value === true) ||
+  (paramName === 'oscAdsrSync' && value === false);
+
+const copyPrimaryEnvelopeToSecondary = (instrumentState) => {
+  instrumentState.osc2Attack = instrumentState.attack ?? AUDIO_DEFAULT_ATTACK;
+  instrumentState.osc2Decay = instrumentState.decay ?? AUDIO_DEFAULT_DECAY;
+  instrumentState.osc2Sustain =
+    instrumentState.sustain ?? AUDIO_DEFAULT_SUSTAIN;
+  instrumentState.osc2Release =
+    instrumentState.release ?? AUDIO_DEFAULT_RELEASE;
+};
+
 const preprocessedSynths = {};
 
 const allInstrumentsPayload = { ...DRUM_PRESETS, ...SYNTH_PRESETS };
@@ -19,9 +44,20 @@ const totalInstruments = instrumentEntries.length;
 
 for (let i = 0; i < totalInstruments; i++) {
   const [name, config] = instrumentEntries[i];
+  const initialWaveform = config.oscillatorType ?? DEFAULT_OSC2_WAVEFORM;
 
   preprocessedSynths[name] = {
     ...config,
+    oscillatorType: initialWaveform,
+    osc2Active: DEFAULT_OSC2_ACTIVE,
+    osc2Type: initialWaveform,
+    oscMix: DEFAULT_OSC_MIX_RATIO,
+    osc2Detune: DEFAULT_OSC2_DETUNE_CENTS,
+    oscAdsrSync: isMonoSynthConfig(config),
+    osc2Attack: config.attack ?? AUDIO_DEFAULT_ATTACK,
+    osc2Decay: config.decay ?? AUDIO_DEFAULT_DECAY,
+    osc2Sustain: config.sustain ?? AUDIO_DEFAULT_SUSTAIN,
+    osc2Release: config.release ?? AUDIO_DEFAULT_RELEASE,
     pan: LFO_DEFAULT_PAN_VALUE,
     lfoActive: LFO_DEFAULT_ACTIVE_STATE,
     lfoRate: LFO_DEFAULT_RATE_HZ,
@@ -43,8 +79,13 @@ export const soundSettingsSlice = createSlice({
   reducers: {
     updateSynthParam: (state, action) => {
       const { synthName, paramName, value } = action.payload;
-      if (state.synths[synthName]) {
-        state.synths[synthName][paramName] = value;
+      const instrumentState = state.synths[synthName];
+      if (!instrumentState) return;
+
+      instrumentState[paramName] = value;
+
+      if (shouldCopyPrimaryEnvelope(paramName, value)) {
+        copyPrimaryEnvelopeToSecondary(instrumentState);
       }
     },
   },

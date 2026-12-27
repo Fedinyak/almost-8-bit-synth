@@ -26,6 +26,20 @@ export const WAVEFORM_SQUARE = 'square';
 export const WAVEFORM_SAWTOOTH = 'sawtooth';
 export const WAVEFORM_TRIANGLE = 'triangle';
 
+export const WAVEFORM_SINE = 'sine';
+export const WAVEFORM_OPTIONS = Object.freeze([
+  WAVEFORM_SINE,
+  WAVEFORM_SQUARE,
+  WAVEFORM_SAWTOOTH,
+  WAVEFORM_TRIANGLE,
+]);
+
+export const DEFAULT_OSC2_ACTIVE = false;
+export const DEFAULT_OSC2_WAVEFORM = WAVEFORM_SINE;
+export const DEFAULT_OSC_MIX_RATIO = 0.5;
+export const DEFAULT_OSC2_DETUNE_CENTS = 0;
+export const PARAM_GROUP_OSC2 = 'osc2';
+
 // --- ДЕФОЛТНЫЕ СТУДИЙНЫЕ ЗНАЧЕНИЯ ---
 export const AUDIO_DEFAULT_ATTACK = 0.005;
 export const AUDIO_DEFAULT_DECAY = 0.1;
@@ -231,12 +245,21 @@ export const SYNTH_ATOMIC_PARAM_KEYS = Object.freeze({
 });
 
 export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
+  oscillatorType: 'oscillatorType',
   attack: 'attackTime',
   decay: 'decayTime',
   sustain: 'sustainLevel',
   release: 'releaseTime',
+  osc2Active: 'osc2Active',
+  osc2Type: 'osc2Type',
+  oscMix: 'oscMix',
+  osc2Detune: 'osc2Detune',
+  oscAdsrSync: 'oscAdsrSync',
+  osc2Attack: 'osc2AttackTime',
+  osc2Decay: 'osc2DecayTime',
+  osc2Sustain: 'osc2SustainLevel',
+  osc2Release: 'osc2ReleaseTime',
 });
-
 // --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И ЭКСПОНЕНЦИАЛЬНОГО СГЛАЖИВАНИЯ ---
 export const MINIMUM_AUDIO_CHAIN_NODES = 2;
 export const AUDIO_CHAIN_LOOP_OFFSET = 1;
@@ -315,6 +338,10 @@ export const ENVELOPE_STATE_KEYS = Object.freeze({
   DECAY: 'decayTime',
   SUSTAIN: 'sustainLevel',
   RELEASE: 'releaseTime',
+  OSC2_ATTACK: 'osc2AttackTime',
+  OSC2_DECAY: 'osc2DecayTime',
+  OSC2_SUSTAIN: 'osc2SustainLevel',
+  OSC2_RELEASE: 'osc2ReleaseTime',
 });
 
 export const BEATS_PER_MEASURE = 4;

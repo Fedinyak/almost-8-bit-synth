@@ -35,6 +35,14 @@ const applyNodeDetune = (audioNode, detuneValue, ctxTime) => {
   }
 };
 
+const detachSourceOnEnded = (sourceNode, targetNode) => {
+  sourceNode.onended = () => {
+    try {
+      sourceNode.disconnect(targetNode);
+    } catch (e) {}
+  };
+};
+
 const generateBipolarWhiteNoiseSample = () =>
   Math.random() * DSP_BIPOLAR_RANGE_MULTIPLIER - SIGNAL_MAX_AMPLITUDE;
 
@@ -75,9 +83,10 @@ export const synthesisMembraneDrum = (
   ctxTime,
   duration,
   detuneValue = AUDIO_DEFAULT_DETUNE,
+  oscillatorType = DSP_KICK_OSCILLATOR_TYPE,
 ) => {
   const osc = ctx.createOscillator();
-  osc.type = DSP_KICK_OSCILLATOR_TYPE;
+  osc.type = oscillatorType || DSP_KICK_OSCILLATOR_TYPE;
   osc.frequency.setValueAtTime(DSP_KICK_START_FREQ_HZ, ctxTime);
   osc.frequency.exponentialRampToValueAtTime(
     DSP_KICK_END_FREQ_HZ,
@@ -85,6 +94,7 @@ export const synthesisMembraneDrum = (
   );
   applyNodeDetune(osc, detuneValue, ctxTime);
   osc.connect(targetNode);
+  detachSourceOnEnded(osc, targetNode);
   osc.start(ctxTime);
   osc.stop(ctxTime + duration);
 };

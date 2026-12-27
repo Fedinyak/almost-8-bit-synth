@@ -1,5 +1,6 @@
 import {
   PARAM_GROUP_ENVELOPE,
+  PARAM_GROUP_OSC2,
   SYNTH_ATOMIC_PARAM_KEYS,
   ENVELOPE_PARAM_TO_FACADE_FIELD_MAP,
   CHANNEL_PARAM_ROUTES,
@@ -17,13 +18,17 @@ const LFO_PARAM_VALUES = Object.values(LFO_PARAM_KEYS);
 const isPresent = (target) => Boolean(target);
 const isGlideParam = (paramName) => paramName === SYNTH_ATOMIC_PARAM_KEYS.GLIDE;
 const isLfoParam = (paramName) => LFO_PARAM_VALUES.includes(paramName);
-const isEnvelopeGroup = (config) => config.group === PARAM_GROUP_ENVELOPE;
+const isEnvelopeOrOsc2Group = (config) =>
+  config.group === PARAM_GROUP_ENVELOPE || config.group === PARAM_GROUP_OSC2;
 const isConfigurableEffect = (config) =>
   Boolean(config.isEffect && config.nodeKey);
 const isTextEffectParam = (config) => Boolean(config.isTextParam);
 
 const hasNativeDetuneSetter = (instrumentInstance) =>
   typeof instrumentInstance.setDetune === 'function';
+
+const hasOscillatorParamHook = (instrumentInstance) =>
+  typeof instrumentInstance.instrument?.applyOscillatorParam === 'function';
 
 const hasNativeLfoController = (instrumentInstance) =>
   Boolean(
@@ -48,13 +53,26 @@ const applyLfoCommand = (instrumentInstance, settingsSnapshot) => {
   }
 };
 
-const applyEnvelopeParamCommand = (instrumentInstance, paramName, value) => {
+const applyEnvelopeParamCommand = (
+  instrumentInstance,
+  paramName,
+  value,
+  settingsSnapshot,
+) => {
   const envelopeState = instrumentInstance.instrument?.envelope;
   if (!isPresent(envelopeState)) return;
 
   const targetField = ENVELOPE_PARAM_TO_FACADE_FIELD_MAP[paramName];
   if (isPresent(targetField)) {
     envelopeState[targetField] = value;
+
+    if (hasOscillatorParamHook(instrumentInstance)) {
+      instrumentInstance.instrument.applyOscillatorParam(
+        paramName,
+        value,
+        settingsSnapshot,
+      );
+    }
     return;
   }
 
@@ -67,7 +85,6 @@ const applyEffectParamCommand = (instrumentInstance, config, value) => {
   const fxNode = instrumentInstance[config.nodeKey];
   if (!isPresent(fxNode)) return;
 
-  // Если параметр текстовый (нотная нотация Delay), маппинг идет на уровне handleChange
   if (isTextEffectParam(config)) return;
 
   if (canApplyEffectBatchSetter(fxNode, config)) {
@@ -86,7 +103,6 @@ export const dispatchAtomicParameterCommand = (
   const instrumentInstance = resolveInstrumentInstance(synthName);
   if (!isPresent(instrumentInstance)) return;
 
-  // 1. Импульсное обновление LFO в реальном времени
   if (isLfoParam(paramName)) {
     const mergedSettings = {
       ...(fullSettingsSnapshot || {}),
@@ -96,7 +112,6 @@ export const dispatchAtomicParameterCommand = (
     return;
   }
 
-  // 2. Единый реестр маршрутов канала (volume, pan, detune, filterLowpassCutoff, filterHighpassCutoff, filterQ, filterEnvOctaves, synthGlide)
   const channelRoute = findChannelParamRoute(paramName);
   if (isPresent(channelRoute)) {
     applyChannelParamRoute(
@@ -121,13 +136,16 @@ export const dispatchAtomicParameterCommand = (
   const config = SOUND_PARAMS[paramName];
   if (!isPresent(config)) return;
 
-  // 3. Обработка параметров огибающих ADSR через прокси-фасады рэка
-  if (isEnvelopeGroup(config)) {
-    applyEnvelopeParamCommand(instrumentInstance, paramName, value);
+  if (isEnvelopeOrOsc2Group(config)) {
+    applyEnvelopeParamCommand(
+      instrumentInstance,
+      paramName,
+      value,
+      fullSettingsSnapshot,
+    );
     return;
   }
 
-  // 4. Обработка фильтров и динамических эффектов рэка (Saturator, Crusher, Distortion и т.д.)
   if (isConfigurableEffect(config)) {
     applyEffectParamCommand(instrumentInstance, config, value);
   }

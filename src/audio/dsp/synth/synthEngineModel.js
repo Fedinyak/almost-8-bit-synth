@@ -2,6 +2,10 @@ import {
   ZERO_AUDIO_AMPLITUDE,
   SIGNAL_MAX_AMPLITUDE,
   ANALYSER_SIZE,
+  DEFAULT_OSC2_ACTIVE,
+  DEFAULT_OSC2_WAVEFORM,
+  DEFAULT_OSC_MIX_RATIO,
+  DEFAULT_OSC2_DETUNE_CENTS,
 } from '../../../constants/audioEngineConfig';
 import { SYNTH_PARAM_STATE_MAP } from '../../../constants/soundParamsConfig';
 import {
@@ -92,7 +96,17 @@ export const executeFilterDisconnect = ({
   disconnectAudioNodeSafely(filterEnvModAnalyser);
 };
 
-export const executeVcaDisconnect = ({ vcaNode }) => {
+export const executeVcaDisconnect = ({
+  vcaNode,
+  osc1EnvGain,
+  osc1MixGain,
+  osc2EnvGain,
+  osc2MixGain,
+}) => {
+  disconnectAudioNodeSafely(osc1EnvGain);
+  disconnectAudioNodeSafely(osc1MixGain);
+  disconnectAudioNodeSafely(osc2EnvGain);
+  disconnectAudioNodeSafely(osc2MixGain);
   disconnectAudioNodeSafely(vcaNode);
 };
 
@@ -102,12 +116,25 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     defaults,
     SYNTH_PARAM_STATE_MAP,
   );
+  const initialWaveform = presetConfig?.oscillatorType ?? DEFAULT_OSC2_WAVEFORM;
 
   return {
     ...coreAndEnvelopeParams,
+    oscillatorType: initialWaveform,
+    osc2Active: Boolean(presetConfig?.osc2Active ?? DEFAULT_OSC2_ACTIVE),
+    osc2Type: presetConfig?.osc2Type ?? initialWaveform,
+    oscMix: presetConfig?.oscMix ?? DEFAULT_OSC_MIX_RATIO,
+    osc2Detune: presetConfig?.osc2Detune ?? DEFAULT_OSC2_DETUNE_CENTS,
+    oscAdsrSync: presetConfig?.oscAdsrSync ?? true,
     isInitialized: false,
     isConnectedToHardware: false,
     ctx: null,
+    nativeOsc: null,
+    nativeOsc2: null,
+    osc1EnvGain: null,
+    osc1MixGain: null,
+    osc2EnvGain: null,
+    osc2MixGain: null,
     vcaNode: null,
     outputNode: null,
     rackOutputNode: null,
@@ -121,7 +148,7 @@ export const createInitialSynthState = (presetConfig, defaults) => {
 
 export const assembleNativeSynthGraph = (state, pannerNode) => {
   const vcaNode = state.ctx.createGain();
-  vcaNode.gain.value = ZERO_AUDIO_AMPLITUDE;
+  vcaNode.gain.value = SIGNAL_MAX_AMPLITUDE;
 
   const outputNode = state.ctx.createGain();
   outputNode.gain.value = SIGNAL_MAX_AMPLITUDE;

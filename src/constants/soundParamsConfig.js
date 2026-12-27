@@ -15,6 +15,11 @@ import {
   RAW_DRUM_PRESETS,
   STATIC_DRUM_TYPE_MAP,
   AUDIO_DEFAULT_HIGHPASS_CUTOFF,
+  WAVEFORM_OPTIONS,
+  DEFAULT_OSC2_ACTIVE,
+  DEFAULT_OSC2_WAVEFORM,
+  DEFAULT_OSC_MIX_RATIO,
+  DEFAULT_OSC2_DETUNE_CENTS,
 } from './audioEngineConfig';
 
 import {
@@ -31,10 +36,15 @@ export const TEXT_PARAM_DICTIONARIES = {
     options: ['1/2', '1/4', '1/8', '1/16', '1/32'], // Отображение в UI
     audioValues: ['2n', '4n', '8n', '16n', '32n'], // Команда для Tone.js
   },
+  WAVEFORM_TYPES: {
+    options: [...WAVEFORM_OPTIONS],
+    audioValues: [...WAVEFORM_OPTIONS],
+  },
 };
 
 export const SOUND_PARAM_GROUPS = [
-  { key: 'envelope', label: 'ENVELOPE:' },
+  { key: 'envelope', label: 'OSC 1:' },
+  { key: 'osc2', label: 'OSC 2:' },
   { key: 'filter', label: 'FILTER:' },
 ];
 
@@ -125,6 +135,30 @@ export const SYNTH_PARAM_STATE_MAP = {
   synthGlide: {
     stateKey: 'portamentoTime',
     defaultKey: 'DEFAULT_PORTAMENTO_SEC',
+  },
+  oscMix: {
+    stateKey: 'oscMix',
+    defaultFallback: DEFAULT_OSC_MIX_RATIO,
+  },
+  osc2Detune: {
+    stateKey: 'osc2Detune',
+    defaultFallback: DEFAULT_OSC2_DETUNE_CENTS,
+  },
+  osc2Attack: {
+    stateKey: 'osc2AttackTime',
+    defaultKey: 'DEFAULT_ATTACK_RAMP_TIME_SEC',
+  },
+  osc2Decay: {
+    stateKey: 'osc2DecayTime',
+    defaultKey: 'DEFAULT_DECAY_RAMP_TIME_SEC',
+  },
+  osc2Sustain: {
+    stateKey: 'osc2SustainLevel',
+    defaultKey: 'DEFAULT_SUSTAIN_GAIN_MULTIPLIER',
+  },
+  osc2Release: {
+    stateKey: 'osc2ReleaseTime',
+    defaultKey: 'DEFAULT_RELEASE_RAMP_TIME_SEC',
   },
 };
 // ============================================================================
@@ -298,6 +332,18 @@ const DEFAULT_FX_SWITCHES = Object.values(EFFECT_DEVICES).reduce((acc, dev) => {
 // 3. РАБОЧИЙ ПАСПОРТ РУЧЕК (Добавили Detune, Сатуратор и Хорус)
 // ============================================================================
 export const SOUND_PARAMS = {
+  oscillatorType: {
+    min: 0,
+    max: WAVEFORM_OPTIONS.length - 1,
+    step: 1,
+    default: DEFAULT_OSC2_WAVEFORM,
+    label: 'WAVEFORM',
+    group: 'envelope',
+    isTextParam: true,
+    storesDictionaryAudioValue: true,
+    dictionaryKey: 'WAVEFORM_TYPES',
+    supportedEngines: ['monoSynth', 'membraneSynth'],
+  },
   attack: {
     min: 0.005,
     max: 2.0,
@@ -361,6 +407,76 @@ export const SOUND_PARAMS = {
     label: 'GLIDE (GLIDE/PORTAMENTO)',
     group: 'envelope',
     supportedEngines: ['monoSynth'],
+  },
+  osc2Active: {
+    default: DEFAULT_OSC2_ACTIVE,
+    label: 'OSC 2 ACTIVE',
+    group: 'osc2',
+    isBooleanParam: true,
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Type: {
+    min: 0,
+    max: WAVEFORM_OPTIONS.length - 1,
+    step: 1,
+    default: DEFAULT_OSC2_WAVEFORM,
+    label: 'WAVEFORM',
+    group: 'osc2',
+    isTextParam: true,
+    storesDictionaryAudioValue: true,
+    dictionaryKey: 'WAVEFORM_TYPES',
+    supportedEngines: ALL_ENGINES,
+  },
+  oscMix: {
+    ...RANGE_MIX_WET,
+    default: DEFAULT_OSC_MIX_RATIO,
+    label: 'OSC MIX (1 / 2)',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Detune: {
+    ...RANGE_DETUNE_CENTS,
+    default: DEFAULT_OSC2_DETUNE_CENTS,
+    label: 'DETUNE (OSC 2 CENT)',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
+  },
+  oscAdsrSync: {
+    default: true,
+    label: 'ADSR SYNC',
+    group: 'osc2',
+    isBooleanParam: true,
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Attack: {
+    min: 0.005,
+    max: 2.0,
+    step: 0.005,
+    default: AUDIO_DEFAULT_ATTACK,
+    label: 'ATTACK',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Decay: {
+    ...RANGE_TIME_ADR,
+    default: AUDIO_DEFAULT_DECAY,
+    label: 'DECAY',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Sustain: {
+    ...RANGE_MIX_WET,
+    default: AUDIO_DEFAULT_SUSTAIN,
+    label: 'SUSTAIN',
+    group: 'osc2',
+    supportedEngines: ['monoSynth'],
+  },
+  osc2Release: {
+    ...RANGE_TIME_ADR,
+    default: AUDIO_DEFAULT_RELEASE,
+    label: 'RELEASE',
+    group: 'osc2',
+    supportedEngines: ['monoSynth', 'membraneSynth'],
   },
 
   filterLowpassCutoff: {

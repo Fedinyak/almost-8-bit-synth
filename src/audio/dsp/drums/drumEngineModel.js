@@ -1,4 +1,7 @@
-import { MEMBRANE_SYNTH_TYPE } from '../../../constants/audioEngineConfig';
+import {
+  MEMBRANE_SYNTH_TYPE,
+  DSP_KICK_OSCILLATOR_TYPE,
+} from '../../../constants/audioEngineConfig';
 import {
   buildDualBiquadFilterChain,
   updateBiquadFilterFrequency,
@@ -68,6 +71,7 @@ export const dispatchDrumSynthesis = (
   ctxTime,
   totalDrumDuration,
   detuneValue,
+  oscillatorType = DSP_KICK_OSCILLATOR_TYPE,
 ) => {
   if (isMembraneSynth(typeString)) {
     synthesisMembraneDrum(
@@ -76,6 +80,7 @@ export const dispatchDrumSynthesis = (
       ctxTime,
       totalDrumDuration,
       detuneValue,
+      oscillatorType,
     );
     return;
   }
