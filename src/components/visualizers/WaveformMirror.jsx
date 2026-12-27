@@ -1,20 +1,20 @@
 import React, { useEffect, useRef } from 'react';
-// 🆕 ИМПОРТИРУЕМ ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ ДЛЯ ЦЕПОЧКИ ЭФФЕКТОВ:
+import {
+  WAVEFORM_SQUARE,
+  WAVEFORM_SINE,
+} from '../../constants/audioEngineConfig';
 import { DRUM_EFFECTS_CHAIN } from '../../constants/soundParamsConfig';
 import { calculateDualOscillatorWeights } from '../../audio/dsp/shared/dualOscillatorMath';
 
-// ============================================================================
-// 1. ДЕКЛАРАТИВНЫЙ СЛОВАРЬ МАТЕМАТИЧЕСКИХ ТРАНСФОРМАЦИЙ ВОЛНЫ
-// ============================================================================
+const WAVEFORM_PREVIEW_POINTS = 200;
+
 const EFFECT_TRANSFORMERS = {
   crusher: (points, settings) => {
-    // 🆕 ЧЕСТНАЯ ПРОВЕРКА КНОПКИ: Если крашер выключен кнопкой, пропускаем деформацию
     const isActive = settings?.bitcrusherActive ?? true;
     const wet = settings?.bitcrusherWet ?? 0;
     if (!isActive || wet <= 0) return points;
 
     const bits = settings?.bitcrusherBits ?? 4;
-    // Квантование на основе ручки BITS
     const steps = Math.max(2, Math.round(Math.pow(2, bits)));
 
     return points.map((p) => {
@@ -27,13 +27,11 @@ const EFFECT_TRANSFORMERS = {
   },
 
   distortion: (points, settings) => {
-    // 🆕 ЧЕСТНАЯ ПРОВЕРКА КНОПКИ: Если дисторшн выключен кнопкой, пропускаем деформацию
     const isActive = settings?.distortionActive ?? true;
     const wet = settings?.distortionWet ?? 0;
     if (!isActive || wet <= 0) return points;
 
     const drive = settings?.distortionDrive ?? 1.5;
-    // Уровень среза динамически зависит от DISTORTION DRIVE
     const limit = Math.max(0.1, 1 / (1 + drive * 2));
 
     return points.map((p) => {
@@ -49,7 +47,6 @@ const EFFECT_TRANSFORMERS = {
   },
 
   filter: (points, settings) => {
-    // ПОЧИНЕНО: Подвязываемся под новое имя ручки из паспорта параметров
     const cutoffHz = settings?.filterLowpassCutoff ?? 10000;
     const filterQ = settings?.filterQ ?? 1;
 
@@ -77,27 +74,21 @@ const EFFECT_TRANSFORMERS = {
     return smoothedPoints;
   },
 
-  // Временный пропуск для highpass-ноды в визуализаторе, чтобы конвейер не ругался
   filterHigh: (points) => points,
 
-  // 🆕 СТИЛЬНАЯ ВИЗУАЛИЗАЦИЯ КЛАССИЧЕСКОГО ДИЛЕЯ
   delay: (points, settings) => {
     const isActive = settings?.delayActive ?? true;
     const wet = settings?.delayWet ?? 0;
     if (!isActive || wet <= 0) return points;
 
     const feedback = settings?.delayFeedback ?? 0.4;
-    const timeIndex = settings?.delayTime ?? 2; // Берем индекс (0 - длинный, 4 - короткий)
-
-    // Чем меньше индекс (длиннее дилей), тем больше физический сдвиг эха по оси X
+    const timeIndex = settings?.delayTime ?? 2;
     const shiftSamples = Math.max(4, (5 - timeIndex) * 8);
 
     return points.map((p, i) => {
-      // Ищем предыдущую точку в истории буфера на расстоянии shiftSamples
       const pastPoint = points[i - shiftSamples];
       const echoY = pastPoint ? pastPoint.y * feedback : 0;
 
-      // Подмешиваем затухающее эхо к основному сигналу по правилу Wet микса
       return {
         ...p,
         y: p.y * (1 - wet) + (p.y + echoY) * wet,
@@ -105,7 +96,6 @@ const EFFECT_TRANSFORMERS = {
     });
   },
 
-  // 🆕 СТИЛЬНАЯ ВИЗУАЛИЗАЦИЯ ПИНГ-ПОНГ ДИЛЕЯ
   pingpong: (points, settings) => {
     const isActive = settings?.pingpongActive ?? true;
     const wet = settings?.pingpongWet ?? 0;
@@ -113,8 +103,6 @@ const EFFECT_TRANSFORMERS = {
 
     const feedback = settings?.pingpongFeedback ?? 0.3;
     const timeIndex = settings?.pingpongTime ?? 2;
-
-    // Пинг-понг летает по каналам, сделаем его сдвиг чуть более асимметричным
     const shiftSamples = Math.max(6, (5 - timeIndex) * 11);
 
     return points.map((p, i) => {
@@ -129,9 +117,6 @@ const EFFECT_TRANSFORMERS = {
   },
 };
 
-// ============================================================================
-// 2. ВСПОМОГАТЕЛЬНЫЙ ГЕНЕРАТОР ЧИСТЫХ ТОЧЕК ОСЦИЛЛЯТОРА
-// ============================================================================
 const generateBaseOscillatorPoints = (
   oscillatorType,
   filterEnvOctaves,
@@ -167,9 +152,47 @@ const generateBaseOscillatorPoints = (
   return wavePoints;
 };
 
-// ============================================================================
-// 3. REACT КОМПОНЕНТ ВИЗУАЛИЗАТОРА
-// ============================================================================
+const isSecondaryWaveformEnabled = (instrumentSettings) =>
+  Boolean(instrumentSettings?.osc2Active);
+
+const buildBlendedOscillatorPoints = (
+  instrumentSettings,
+  filterEnvOctaves,
+  padding,
+  renderWidth,
+) => {
+  const primaryType = instrumentSettings?.oscillatorType || WAVEFORM_SQUARE;
+  const primaryPoints = generateBaseOscillatorPoints(
+    primaryType,
+    filterEnvOctaves,
+    WAVEFORM_PREVIEW_POINTS,
+    padding,
+    renderWidth,
+  );
+
+  if (!isSecondaryWaveformEnabled(instrumentSettings)) {
+    return primaryPoints;
+  }
+
+  const secondaryType = instrumentSettings?.osc2Type || WAVEFORM_SINE;
+  const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
+    true,
+    instrumentSettings?.oscMix,
+  );
+  const secondaryPoints = generateBaseOscillatorPoints(
+    secondaryType,
+    filterEnvOctaves,
+    WAVEFORM_PREVIEW_POINTS,
+    padding,
+    renderWidth,
+  );
+
+  return primaryPoints.map((point, index) => ({
+    x: point.x,
+    y: point.y * primaryWeight + secondaryPoints[index].y * secondaryWeight,
+  }));
+};
+
 export const WaveformMirror = ({
   synthName,
   activeParamGroup,
@@ -189,12 +212,10 @@ export const WaveformMirror = ({
     const renderHeight = height - padding * 2;
     const centerY = height / 2;
 
-    // Сброс и отрисовка темного бэкграунда
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = '#1e1e1e';
     ctx.fillRect(0, 0, width, height);
 
-    // Отрисовка центральной осевой линии
     ctx.strokeStyle = '#2d2d2d';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -202,43 +223,15 @@ export const WaveformMirror = ({
     ctx.lineTo(width, centerY);
     ctx.stroke();
 
-    // Чтение базовых параметров осциллятора
-    const oscillatorType = instrumentSettings?.oscillatorType || 'square';
     const filterEnvOctaves = instrumentSettings?.filterEnvOctaves ?? 0;
 
-    // Шаг 1: Генерируем исходную волну и подмешиваем второй осциллятор
-    const primaryPoints = generateBaseOscillatorPoints(
-      oscillatorType,
+    let wavePoints = buildBlendedOscillatorPoints(
+      instrumentSettings,
       filterEnvOctaves,
-      200,
       padding,
       renderWidth,
     );
-    const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
-      Boolean(instrumentSettings?.osc2Active),
-      instrumentSettings?.oscMix,
-    );
-    const secondaryPoints = instrumentSettings?.osc2Active
-      ? generateBaseOscillatorPoints(
-          instrumentSettings?.osc2Type || 'sine',
-          filterEnvOctaves,
-          200,
-          padding,
-          renderWidth,
-        )
-      : null;
 
-    let wavePoints = secondaryPoints
-      ? primaryPoints.map((point, index) => ({
-          x: point.x,
-          y:
-            point.y * primaryWeight +
-            secondaryPoints[index].y * secondaryWeight,
-        }))
-      : primaryPoints;
-
-    // Шаг 2: ПОЛНОСТЬЮ ДИНАМИЧЕСКИЙ КОНВЕЙЕР ДЕФОРМАЦИИ (Pipeline)
-    // Метод .reduce() последовательно прогоняет точки по цепочке DRUM_EFFECTS_CHAIN из глобального паспорта
     wavePoints = DRUM_EFFECTS_CHAIN.reduce((currentPoints, effectKey) => {
       const transformer = EFFECT_TRANSFORMERS[effectKey];
       return transformer
@@ -246,7 +239,6 @@ export const WaveformMirror = ({
         : currentPoints;
     }, wavePoints);
 
-    // Шаг 3: ОТРИСОВКА ФИНАЛЬНОЙ СТАБИЛЬНОЙ ЗЕЛЕНОЙ ВОЛНЫ НА ХОЛСТЕ
     ctx.strokeStyle = '#00ffaa';
     ctx.lineWidth = 2.5;
     ctx.shadowBlur = 5;
@@ -262,7 +254,6 @@ export const WaveformMirror = ({
     });
     ctx.stroke();
 
-    // Очищаем размытие тени для оптимизации производительности
     ctx.shadowBlur = 0;
   }, [synthName, instrumentSettings]);
 

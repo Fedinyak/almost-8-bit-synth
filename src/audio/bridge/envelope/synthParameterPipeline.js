@@ -27,8 +27,11 @@ const isTextEffectParam = (config) => Boolean(config.isTextParam);
 const hasNativeDetuneSetter = (instrumentInstance) =>
   typeof instrumentInstance.setDetune === 'function';
 
-const hasOscillatorParamHook = (instrumentInstance) =>
-  typeof instrumentInstance.instrument?.applyOscillatorParam === 'function';
+const resolveOscillatorParamHandler = (instrumentInstance) => {
+  const targetInstrument = instrumentInstance?.instrument;
+  const handler = targetInstrument?.applyOscillatorParam;
+  return typeof handler === 'function' ? handler.bind(targetInstrument) : null;
+};
 
 const hasNativeLfoController = (instrumentInstance) =>
   Boolean(
@@ -66,12 +69,10 @@ const applyEnvelopeParamCommand = (
   if (isPresent(targetField)) {
     envelopeState[targetField] = value;
 
-    if (hasOscillatorParamHook(instrumentInstance)) {
-      instrumentInstance.instrument.applyOscillatorParam(
-        paramName,
-        value,
-        settingsSnapshot,
-      );
+    const applyOscillatorParam =
+      resolveOscillatorParamHandler(instrumentInstance);
+    if (isPresent(applyOscillatorParam)) {
+      applyOscillatorParam(paramName, value, settingsSnapshot);
     }
     return;
   }

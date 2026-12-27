@@ -3,6 +3,10 @@ import { useSelector, useDispatch } from 'react-redux';
 import SoundParamGroup from './SoundParamGroup';
 import { updateSynthParam } from '../../store/slices/soundSettingsSlice';
 import {
+  PARAM_GROUP_ENVELOPE,
+  PARAM_GROUP_OSC2,
+} from '../../constants/audioEngineConfig';
+import {
   SOUND_PARAM_GROUPS,
   UI_EFFECTS_LIST,
   EFFECT_DEVICES,
@@ -10,10 +14,13 @@ import {
 import { WaveformMirror } from '../visualizers/WaveformMirror';
 import LfoModulationPanel from './LfoModulationPanel';
 
-const DEFAULT_ACTIVE_GROUP = 'envelope';
+const DEFAULT_ACTIVE_GROUP = PARAM_GROUP_ENVELOPE;
 const DEFAULT_ACTIVE_FX_TAB = 'crusher';
 const EFFECT_GROUP_NAME = 'effects';
-const DUAL_OSC_GROUP_KEYS = Object.freeze(['envelope', 'osc2']);
+const DUAL_OSC_GROUP_KEYS = Object.freeze([
+  PARAM_GROUP_ENVELOPE,
+  PARAM_GROUP_OSC2,
+]);
 
 const isEffectActiveInSettings = (synthSettings, activeKey) =>
   synthSettings[activeKey] !== false;

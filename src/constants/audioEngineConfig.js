@@ -37,6 +37,27 @@ export const WAVEFORM_OPTIONS = Object.freeze([
 export const DEFAULT_OSC2_ACTIVE = false;
 export const DEFAULT_OSC2_WAVEFORM = WAVEFORM_SINE;
 export const DEFAULT_OSC_MIX_RATIO = 0.5;
+export const EQUAL_POWER_QUARTER_TURN_RAD = Math.PI / 2;
+export const OSC2_ACTIVE_PARAM_KEY = 'osc2Active';
+export const OSC_ADSR_SYNC_PARAM_KEY = 'oscAdsrSync';
+export const OSC2_ENVELOPE_PARAM_KEYS = Object.freeze([
+  'osc2Attack',
+  'osc2Decay',
+  'osc2Sustain',
+  'osc2Release',
+]);
+export const PITCHED_OSCILLATOR_ENGINES = Object.freeze([
+  'monoSynth',
+  'membraneSynth',
+]);
+export const WAVEFORM_INDEX_MIN = 0;
+export const WAVEFORM_INDEX_STEP = 1;
+export const RANGE_OSC2_ATTACK = Object.freeze({
+  min: 0.005,
+  max: 2.0,
+  step: 0.005,
+});
+
 export const DEFAULT_OSC2_DETUNE_CENTS = 0;
 export const DEFAULT_OSC2_OCTAVE_OFFSET = 0;
 export const RANGE_OSC2_OCTAVES = { min: -2, max: 2, step: 1 };

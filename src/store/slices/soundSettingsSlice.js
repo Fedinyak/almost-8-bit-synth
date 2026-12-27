@@ -6,6 +6,8 @@ import {
   AUDIO_DEFAULT_SUSTAIN,
   AUDIO_DEFAULT_RELEASE,
   ENGINE_TYPE_MONO_SYNTH,
+  OSC2_ACTIVE_PARAM_KEY,
+  OSC_ADSR_SYNC_PARAM_KEY,
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
@@ -24,30 +26,27 @@ import {
 const isMonoSynthConfig = (config) =>
   config.engineType === ENGINE_TYPE_MONO_SYNTH;
 
+const isActivatingSecondaryOsc = (paramName, value) =>
+  paramName === OSC2_ACTIVE_PARAM_KEY && value === true;
+
+const isDisablingAdsrSync = (paramName, value) =>
+  paramName === OSC_ADSR_SYNC_PARAM_KEY && value === false;
+
 const shouldCopyPrimaryEnvelope = (paramName, value) =>
-  (paramName === 'osc2Active' && value === true) ||
-  (paramName === 'oscAdsrSync' && value === false);
+  isActivatingSecondaryOsc(paramName, value) ||
+  isDisablingAdsrSync(paramName, value);
 
-const copyPrimaryEnvelopeToSecondary = (instrumentState) => {
-  instrumentState.osc2Attack = instrumentState.attack ?? AUDIO_DEFAULT_ATTACK;
-  instrumentState.osc2Decay = instrumentState.decay ?? AUDIO_DEFAULT_DECAY;
-  instrumentState.osc2Sustain =
-    instrumentState.sustain ?? AUDIO_DEFAULT_SUSTAIN;
-  instrumentState.osc2Release =
-    instrumentState.release ?? AUDIO_DEFAULT_RELEASE;
-};
+const buildCopiedSecondaryEnvelope = (instrumentState) => ({
+  osc2Attack: instrumentState.attack ?? AUDIO_DEFAULT_ATTACK,
+  osc2Decay: instrumentState.decay ?? AUDIO_DEFAULT_DECAY,
+  osc2Sustain: instrumentState.sustain ?? AUDIO_DEFAULT_SUSTAIN,
+  osc2Release: instrumentState.release ?? AUDIO_DEFAULT_RELEASE,
+});
 
-const preprocessedSynths = {};
-
-const allInstrumentsPayload = { ...DRUM_PRESETS, ...SYNTH_PRESETS };
-const instrumentEntries = Object.entries(allInstrumentsPayload);
-const totalInstruments = instrumentEntries.length;
-
-for (let i = 0; i < totalInstruments; i++) {
-  const [name, config] = instrumentEntries[i];
+const buildInitialInstrumentSettings = (config) => {
   const initialWaveform = config.oscillatorType ?? DEFAULT_OSC2_WAVEFORM;
 
-  preprocessedSynths[name] = {
+  return {
     ...config,
     oscillatorType: initialWaveform,
     osc1Octave: DEFAULT_OSC2_OCTAVE_OFFSET,
@@ -70,7 +69,15 @@ for (let i = 0; i < totalInstruments; i++) {
     lfoWaveform: LFO_DEFAULT_WAVEFORM,
     lfoTarget: LFO_DEFAULT_TARGET_PARAM,
   };
-}
+};
+
+const allInstrumentsPayload = { ...DRUM_PRESETS, ...SYNTH_PRESETS };
+const preprocessedSynths = Object.fromEntries(
+  Object.entries(allInstrumentsPayload).map(([name, config]) => [
+    name,
+    buildInitialInstrumentSettings(config),
+  ]),
+);
 
 const initialState = {
   synths: preprocessedSynths,
@@ -88,7 +95,10 @@ export const soundSettingsSlice = createSlice({
       instrumentState[paramName] = value;
 
       if (shouldCopyPrimaryEnvelope(paramName, value)) {
-        copyPrimaryEnvelopeToSecondary(instrumentState);
+        Object.assign(
+          instrumentState,
+          buildCopiedSecondaryEnvelope(instrumentState),
+        );
       }
     },
   },

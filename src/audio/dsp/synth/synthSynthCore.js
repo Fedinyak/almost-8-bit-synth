@@ -33,8 +33,8 @@ import {
   setupEternalMonoOscillator,
   triggerMonoSynthVoice,
   triggerPolySynthVoice,
-  updateDualOscillatorMixNodes,
 } from './synthVoiceController';
+import { applySynthOscillatorParamAction } from './synthOscillatorParamActions';
 import {
   SYNTH_DEFAULTS,
   isMonoSynthPreset,
@@ -43,22 +43,13 @@ import {
   resolvePlaybackDuration,
 } from './synthAdapterConfig';
 
+const hasSecondaryOscillator = (state) => Boolean(state.nativeOsc2);
+
 const logSynthCreationWarning = (presetConfig) => {
   console.warn(
     `[🛠️ СИНТ СОЗДАН ЗАНОВО]: Фабрика сработала. Громкость пресета = ${presetConfig?.volume}`,
   );
 };
-
-const syncCopiedSecondaryEnvelope = (state, settingsSnapshot) => {
-  if (!settingsSnapshot) return;
-
-  state.osc2AttackTime = settingsSnapshot.osc2Attack ?? state.attackTime;
-  state.osc2DecayTime = settingsSnapshot.osc2Decay ?? state.decayTime;
-  state.osc2SustainLevel = settingsSnapshot.osc2Sustain ?? state.sustainLevel;
-  state.osc2ReleaseTime = settingsSnapshot.osc2Release ?? state.releaseTime;
-};
-
-// --- ОСНОВНАЯ ФАБРИКА АДАПТЕРА СИНТЕЗАТОРА ---
 
 export const createNativeMonoSynthAdapter = (presetConfig) => {
   logSynthCreationWarning(presetConfig);
@@ -82,53 +73,12 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
     },
 
     applyOscillatorParam(paramName, value, settingsSnapshot = null) {
-      if (paramName === 'oscillatorType' && state.nativeOsc) {
-        state.nativeOsc.type = value;
-        return;
-      }
-
-      if (paramName === 'osc1Octave' && state.nativeOsc && state.ctx) {
-        applyInstantDetune(
-          state.nativeOsc,
-          calculatePrimaryDetuneCents(state.detuneValue, value),
-          state.ctx.currentTime,
-        );
-        return;
-      }
-
-      if (paramName === 'osc2Type' && state.nativeOsc2) {
-        state.nativeOsc2.type = value;
-        return;
-      }
-
-      if (paramName === 'osc2Active' || paramName === 'oscMix') {
-        if (paramName === 'osc2Active' && value === true) {
-          syncCopiedSecondaryEnvelope(state, settingsSnapshot);
-        }
-        updateDualOscillatorMixNodes(state);
-        return;
-      }
-
-      if (paramName === 'oscAdsrSync' && value === false) {
-        syncCopiedSecondaryEnvelope(state, settingsSnapshot);
-        return;
-      }
-
-      if (
-        (paramName === 'osc2Detune' || paramName === 'osc2Octave') &&
-        state.nativeOsc2 &&
-        state.ctx
-      ) {
-        applyInstantDetune(
-          state.nativeOsc2,
-          calculateCombinedDetuneCents(
-            state.detuneValue,
-            state.osc2Detune,
-            state.osc2Octave,
-          ),
-          state.ctx.currentTime,
-        );
-      }
+      applySynthOscillatorParamAction(
+        state,
+        paramName,
+        value,
+        settingsSnapshot,
+      );
     },
 
     getVolume() {
@@ -156,7 +106,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
           calculatePrimaryDetuneCents(val, state.osc1Octave),
           state.ctx.currentTime,
         );
-        if (state.nativeOsc2) {
+        if (hasSecondaryOscillator(state)) {
           applyInstantDetune(
             state.nativeOsc2,
             calculateCombinedDetuneCents(

@@ -19,14 +19,19 @@ import {
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
-  DEFAULT_OSC2_DETUNE_CENTS,
   DEFAULT_OSC2_OCTAVE_OFFSET,
   RANGE_OSC2_OCTAVES,
+  DEFAULT_OSC2_DETUNE_CENTS,
+  PITCHED_OSCILLATOR_ENGINES,
+  WAVEFORM_INDEX_MIN,
+  WAVEFORM_INDEX_STEP,
+  RANGE_OSC2_ATTACK,
   STRATEGY_TYPE_OSCILLATOR,
   STRATEGY_TYPE_NESTED,
   STRATEGY_TYPE_VALUE,
 } from './audioEngineConfig';
 
+const WAVEFORM_INDEX_MAX = WAVEFORM_OPTIONS.length - WAVEFORM_INDEX_STEP;
 // ============================================================================
 // 1. ГЛОБАЛЬНЫЕ ТЕКСТОВЫЕ СЛОВАРИ
 // ============================================================================
@@ -340,23 +345,23 @@ const DEFAULT_FX_SWITCHES = Object.values(EFFECT_DEVICES).reduce((acc, dev) => {
 // ============================================================================
 export const SOUND_PARAMS = {
   oscillatorType: {
-    min: 0,
-    max: WAVEFORM_OPTIONS.length - 1,
-    step: 1,
+    min: WAVEFORM_INDEX_MIN,
+    max: WAVEFORM_INDEX_MAX,
+    step: WAVEFORM_INDEX_STEP,
     default: DEFAULT_OSC2_WAVEFORM,
     label: 'WAVEFORM',
     group: 'envelope',
     isTextParam: true,
     storesDictionaryAudioValue: true,
     dictionaryKey: 'WAVEFORM_TYPES',
-    supportedEngines: ['monoSynth', 'membraneSynth'],
+    supportedEngines: PITCHED_OSCILLATOR_ENGINES,
   },
   osc1Octave: {
     ...RANGE_OSC2_OCTAVES,
     default: DEFAULT_OSC2_OCTAVE_OFFSET,
     label: 'OCTAVE (OSC 1)',
     group: 'envelope',
-    supportedEngines: ['monoSynth', 'membraneSynth'],
+    supportedEngines: PITCHED_OSCILLATOR_ENGINES,
   },
   attack: {
     min: 0.005,
@@ -406,13 +411,13 @@ export const SOUND_PARAMS = {
     supportedEngines: ALL_ENGINES,
     hasLFO: true,
   },
-  osc2Octave: {
-    ...RANGE_OSC2_OCTAVES,
-    default: DEFAULT_OSC2_OCTAVE_OFFSET,
-    label: 'OCTAVE (OSC 2)',
-    group: 'osc2',
-    supportedEngines: ALL_ENGINES,
-  },
+  // osc2Octave: {
+  //   ...RANGE_OSC2_OCTAVES,
+  //   default: DEFAULT_OSC2_OCTAVE_OFFSET,
+  //   label: 'OCTAVE (OSC 2)',
+  //   group: 'osc2',
+  //   supportedEngines: ALL_ENGINES,
+  // },
   detune: {
     ...RANGE_DETUNE_CENTS,
     default: AUDIO_DEFAULT_DETUNE,
@@ -437,9 +442,9 @@ export const SOUND_PARAMS = {
     supportedEngines: ALL_ENGINES,
   },
   osc2Type: {
-    min: 0,
-    max: WAVEFORM_OPTIONS.length - 1,
-    step: 1,
+    min: WAVEFORM_INDEX_MIN,
+    max: WAVEFORM_INDEX_MAX,
+    step: WAVEFORM_INDEX_STEP,
     default: DEFAULT_OSC2_WAVEFORM,
     label: 'WAVEFORM',
     group: 'osc2',
@@ -452,6 +457,13 @@ export const SOUND_PARAMS = {
     ...RANGE_MIX_WET,
     default: DEFAULT_OSC_MIX_RATIO,
     label: 'OSC MIX (1 / 2)',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
+  },
+  osc2Octave: {
+    ...RANGE_OSC2_OCTAVES,
+    default: DEFAULT_OSC2_OCTAVE_OFFSET,
+    label: 'OCTAVE (OSC 2)',
     group: 'osc2',
     supportedEngines: ALL_ENGINES,
   },
@@ -470,9 +482,7 @@ export const SOUND_PARAMS = {
     supportedEngines: ALL_ENGINES,
   },
   osc2Attack: {
-    min: 0.005,
-    max: 2.0,
-    step: 0.005,
+    ...RANGE_OSC2_ATTACK,
     default: AUDIO_DEFAULT_ATTACK,
     label: 'ATTACK',
     group: 'osc2',
@@ -497,9 +507,8 @@ export const SOUND_PARAMS = {
     default: AUDIO_DEFAULT_RELEASE,
     label: 'RELEASE',
     group: 'osc2',
-    supportedEngines: ['monoSynth', 'membraneSynth'],
+    supportedEngines: PITCHED_OSCILLATOR_ENGINES,
   },
-
   filterLowpassCutoff: {
     ...RANGE_FILTER_HZ,
     default: AUDIO_DEFAULT_CUTOFF,

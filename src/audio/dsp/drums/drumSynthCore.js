@@ -10,9 +10,7 @@ import {
 } from '../../../constants/audioEngineConfig';
 import {
   calculateDualOscillatorWeights,
-  resolveSecondaryEnvelope,
   calculateDrumPrimaryDetune,
-  calculateDrumCombinedDetune,
 } from '../shared/dualOscillatorMath';
 import {
   createInitialDrumState,
@@ -38,10 +36,14 @@ import {
   assembleNativeDrumGraph,
   dispatchDrumSynthesis,
 } from './drumEngineModel';
-import { synthesisMembraneDrum } from './drumSynthesis';
+import {
+  applyDrumOscillatorParamAction,
+  resolvePrimaryDrumSegment,
+  triggerSecondaryDrumVoice,
+} from './drumDualVoiceHelper';
 
 const hasOutputNode = (state) => Boolean(state && state.outputNode);
-
+const isSecondaryDrumLayerInactive = (isOsc2Active) => !isOsc2Active;
 const resolveDrumInputNode = (state) => state.nativeBiquad || state.outputNode;
 
 const createDrumEnvelopeState = (presetConfig) => {
@@ -76,38 +78,6 @@ const createDrumEnvelopeState = (presetConfig) => {
   return envelopeState;
 };
 
-const syncDrumCopiedSecondaryEnvelope = (envelopeState, settingsSnapshot) => {
-  if (!settingsSnapshot) return;
-
-  envelopeState.osc2AttackTime =
-    settingsSnapshot.osc2Attack ??
-    envelopeState.attackTime ??
-    envelopeState.attack;
-  envelopeState.osc2DecayTime =
-    settingsSnapshot.osc2Decay ??
-    envelopeState.decayTime ??
-    envelopeState.decay;
-  envelopeState.osc2ReleaseTime =
-    settingsSnapshot.osc2Release ??
-    envelopeState.releaseTime ??
-    envelopeState.release;
-};
-
-const resolvePrimaryDrumSegment = (envelopeState) => ({
-  attack: envelopeState.attackTime ?? envelopeState.attack,
-  decay: envelopeState.decayTime ?? envelopeState.decay,
-});
-
-const resolveSecondaryDrumSegment = (envelopeState, primarySegment) =>
-  resolveSecondaryEnvelope({
-    oscAdsrSync: Boolean(envelopeState.oscAdsrSync),
-    primaryEnvelope: primarySegment,
-    secondaryEnvelope: {
-      attack: envelopeState.osc2AttackTime ?? primarySegment.attack,
-      decay: envelopeState.osc2DecayTime ?? primarySegment.decay,
-    },
-  });
-
 const initializeDrumOutputGraph = (state, pannerNode) => {
   state.ctx = extractNativeAudioContext(pannerNode);
 
@@ -118,9 +88,6 @@ const initializeDrumOutputGraph = (state, pannerNode) => {
   state.isInitialized = true;
 };
 
-/**
- * Изолированная фабрика низкоуровневого движка синтеза звука барабана
- */
 export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
   const state = createInitialDrumState(presetConfig);
   const envelope = createDrumEnvelopeState(presetConfig);
@@ -139,14 +106,12 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
     },
 
     applyOscillatorParam(paramName, value, settingsSnapshot = null) {
-      if (paramName === 'osc2Active' && value === true) {
-        syncDrumCopiedSecondaryEnvelope(envelope, settingsSnapshot);
-        return;
-      }
-
-      if (paramName === 'oscAdsrSync' && value === false) {
-        syncDrumCopiedSecondaryEnvelope(envelope, settingsSnapshot);
-      }
+      applyDrumOscillatorParamAction(
+        envelope,
+        paramName,
+        value,
+        settingsSnapshot,
+      );
     },
 
     getVolume() {
@@ -224,13 +189,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
     },
 
     triggerAttackRelease(noteOrDuration, duration, time) {
-      const {
-        isInitialized,
-        ctx,
-        lastGainParam,
-        lastSecondaryGainParam,
-        detuneValue,
-      } = state;
+      const { isInitialized, ctx, lastGainParam, detuneValue } = state;
 
       if (!isDrumReadyForPlayback(isInitialized, ctx)) return;
       ensureAudioContextIsActive(ctx);
@@ -278,50 +237,19 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         adapter.envelope.oscillatorType,
       );
 
-      if (!isOsc2Active) {
+      if (isSecondaryDrumLayerInactive(isOsc2Active)) {
         state.lastSecondaryGainParam = null;
         return;
       }
 
-      const secondarySegment = resolveSecondaryDrumSegment(
-        adapter.envelope,
+      triggerSecondaryDrumVoice({
+        state,
+        envelopeState: adapter.envelope,
         primarySegment,
-      );
-      const secondaryTiming = calculateTimelineTimes(
-        ctx,
-        time,
-        secondarySegment.attack,
-        secondarySegment.decay,
-      );
-      const secondaryGain = createDrumSignalChain(
-        ctx,
         targetInputNode,
-        lastSecondaryGainParam,
-        secondaryTiming.ctxTime,
-      );
-
-      state.lastSecondaryGainParam = secondaryGain.gain;
-
-      applyGainEnvelope(
-        secondaryGain.gain,
-        secondaryTiming.ctxTime,
-        secondarySegment.attack,
-        secondaryTiming.totalDrumDuration,
-        baseLinearGain * secondaryWeight,
-      );
-
-      synthesisMembraneDrum(
-        ctx,
-        secondaryGain,
-        secondaryTiming.ctxTime,
-        secondaryTiming.totalDrumDuration,
-        calculateDrumCombinedDetune(
-          detuneValue,
-          adapter.envelope.osc2Detune,
-          adapter.envelope.osc2Octave,
-        ),
-        adapter.envelope.osc2Type,
-      );
+        time,
+        secondaryLinearGain: baseLinearGain * secondaryWeight,
+      });
     },
   };
 

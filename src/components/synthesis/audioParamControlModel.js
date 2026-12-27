@@ -4,6 +4,8 @@ import {
 } from '../../constants/soundParamsConfig';
 import {
   PARAM_GROUP_OSC2,
+  OSC2_ACTIVE_PARAM_KEY,
+  OSC2_ENVELOPE_PARAM_KEYS,
   LFO_DEFAULT_SYNC_STATE,
   LFO_DEFAULT_SYNC_NOTE_INDEX,
   ZERO_AUDIO_AMPLITUDE,
@@ -41,13 +43,6 @@ const NUMERIC_DECIMAL_PLACES = 3;
 const SECONDS_DECIMAL_PLACES = 2;
 const FALLBACK_DISPLAY_TEXT = '0.000';
 const ERROR_DISPLAY_TEXT = 'error';
-const OSC2_ACTIVE_PARAM_KEY = 'osc2Active';
-const OSC2_ENVELOPE_PARAM_KEYS = Object.freeze([
-  'osc2Attack',
-  'osc2Decay',
-  'osc2Sustain',
-  'osc2Release',
-]);
 const EMPTY_CORRIDOR = Object.freeze({ left: '0%', width: '0%' });
 
 const hasTextDictionary = (config) =>
@@ -80,16 +75,18 @@ const isNumericValue = (value) => typeof value === 'number';
 
 const isPositiveRange = (range) => range > ZERO_AUDIO_AMPLITUDE;
 
+const isSecondaryGroupControl = (paramName, config) =>
+  config.group === PARAM_GROUP_OSC2 && paramName !== OSC2_ACTIVE_PARAM_KEY;
+
+const isOsc2DisabledInSettings = (instrumentSettings) =>
+  !Boolean(instrumentSettings?.osc2Active);
+
 const isOsc2ControlLocked = (paramName, config, instrumentSettings) => {
-  if (
-    config.group !== PARAM_GROUP_OSC2 ||
-    paramName === OSC2_ACTIVE_PARAM_KEY
-  ) {
+  if (!isSecondaryGroupControl(paramName, config)) {
     return false;
   }
 
-  const isOsc2Enabled = Boolean(instrumentSettings?.osc2Active);
-  if (!isOsc2Enabled) {
+  if (isOsc2DisabledInSettings(instrumentSettings)) {
     return true;
   }
 
