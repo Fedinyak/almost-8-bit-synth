@@ -170,26 +170,36 @@ const buildBlendedOscillatorPoints = (
     renderWidth,
   );
 
-  if (!isSecondaryWaveformEnabled(instrumentSettings)) {
-    return primaryPoints;
+  const basePoints = isSecondaryWaveformEnabled(instrumentSettings)
+    ? (() => {
+        const secondaryType = instrumentSettings?.osc2Type || WAVEFORM_SINE;
+        const { primaryWeight, secondaryWeight } =
+          calculateDualOscillatorWeights(true, instrumentSettings?.oscMix);
+        const secondaryPoints = generateBaseOscillatorPoints(
+          secondaryType,
+          filterEnvOctaves,
+          WAVEFORM_PREVIEW_POINTS,
+          padding,
+          renderWidth,
+        );
+
+        return primaryPoints.map((point, index) => ({
+          x: point.x,
+          y:
+            point.y * primaryWeight +
+            secondaryPoints[index].y * secondaryWeight,
+        }));
+      })()
+    : primaryPoints;
+
+  const noiseLevel = instrumentSettings?.noiseLevel ?? 0;
+  if (noiseLevel <= 0) {
+    return basePoints;
   }
 
-  const secondaryType = instrumentSettings?.osc2Type || WAVEFORM_SINE;
-  const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
-    true,
-    instrumentSettings?.oscMix,
-  );
-  const secondaryPoints = generateBaseOscillatorPoints(
-    secondaryType,
-    filterEnvOctaves,
-    WAVEFORM_PREVIEW_POINTS,
-    padding,
-    renderWidth,
-  );
-
-  return primaryPoints.map((point, index) => ({
+  return basePoints.map((point) => ({
     x: point.x,
-    y: point.y * primaryWeight + secondaryPoints[index].y * secondaryWeight,
+    y: point.y + (Math.random() * 2 - 1) * noiseLevel,
   }));
 };
 

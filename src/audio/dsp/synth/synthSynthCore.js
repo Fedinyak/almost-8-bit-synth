@@ -225,6 +225,7 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         safelyStopHardwareOscillator(state.nativeOsc2);
         state.nativeOsc = null;
         state.nativeOsc2 = null;
+        state.noiseSource = null;
       }
       executeFilterDisconnect(state);
       executeVcaDisconnect(state);

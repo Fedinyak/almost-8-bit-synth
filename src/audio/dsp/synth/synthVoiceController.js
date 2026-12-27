@@ -1,5 +1,7 @@
 import {
   ZERO_AUDIO_AMPLITUDE,
+  DEFAULT_NOISE_LEVEL,
+  DEFAULT_NOISE_COLOR,
   DSP_SILENT_INITIAL_FREQUENCY_HZ,
 } from '../../../constants/audioEngineConfig';
 import {
@@ -8,6 +10,7 @@ import {
   calculatePrimaryDetuneCents,
   calculateCombinedDetuneCents,
 } from '../shared/dualOscillatorMath';
+import { createColoredNoiseBuffer } from '../shared/noiseBufferGenerator';
 import { extractNativeAudioContext, getOscillatorType } from './synthHardware';
 import { assembleNativeSynthGraph } from './synthEngineModel';
 import {
@@ -30,6 +33,26 @@ const createVoiceBranchNodes = (ctx, targetNode, initialMixWeight) => {
   mixGain.connect(targetNode);
 
   return { envGain, mixGain };
+};
+
+const setupNoiseBranch = (state) => {
+  const noiseBranch = createVoiceBranchNodes(
+    state.ctx,
+    state.nativeBiquad,
+    state.noiseLevel ?? DEFAULT_NOISE_LEVEL,
+  );
+  const noiseSource = state.ctx.createBufferSource();
+  noiseSource.buffer = createColoredNoiseBuffer(
+    state.ctx,
+    state.noiseColor ?? DEFAULT_NOISE_COLOR,
+  );
+  noiseSource.loop = true;
+  noiseSource.connect(noiseBranch.envGain);
+  noiseSource.start(state.ctx.currentTime);
+
+  state.noiseSource = noiseSource;
+  state.noiseEnvGain = noiseBranch.envGain;
+  state.noiseLevelGain = noiseBranch.mixGain;
 };
 
 const buildSecondaryEnvelopeState = (state) => {
@@ -129,6 +152,8 @@ export const setupEternalMonoOscillator = (state, presetConfig) => {
   state.osc2MixGain = secondaryBranch.mixGain;
   state.nativeOsc = osc;
   state.nativeOsc2 = osc2;
+
+  setupNoiseBranch(state);
   console.log('   └─> [🎯 ВЕЧНЫЙ МОНОФОНИЧЕСКИЙ ОСЦИЛЛЯТОР ИНИЦИАЛИЗИРОВАН]');
 };
 
@@ -175,6 +200,17 @@ export const triggerMonoSynthVoice = (
     state,
     synthDefaults,
   );
+
+  if (state.noiseEnvGain) {
+    applyEnvelopeAutomations(
+      state.noiseEnvGain.gain,
+      ctxTime,
+      parsedDuration,
+      UNITY_ENVELOPE_DECIBELS,
+      state,
+      synthDefaults,
+    );
+  }
 
   if (state.osc2EnvGain) {
     const secondaryEnvelopeState = buildSecondaryEnvelopeState(state);

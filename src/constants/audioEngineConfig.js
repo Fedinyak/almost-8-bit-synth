@@ -33,6 +33,16 @@ export const WAVEFORM_OPTIONS = Object.freeze([
   WAVEFORM_SAWTOOTH,
   WAVEFORM_TRIANGLE,
 ]);
+export const NOISE_COLOR_WHITE = 'white';
+export const NOISE_COLOR_PINK = 'pink';
+export const NOISE_COLOR_BROWN = 'brown';
+export const NOISE_COLOR_OPTIONS = Object.freeze([
+  NOISE_COLOR_WHITE,
+  NOISE_COLOR_PINK,
+  NOISE_COLOR_BROWN,
+]);
+export const DEFAULT_NOISE_LEVEL = 0.0;
+export const DEFAULT_NOISE_COLOR = NOISE_COLOR_PINK;
 
 export const DEFAULT_OSC2_ACTIVE = false;
 export const DEFAULT_OSC2_WAVEFORM = WAVEFORM_SINE;
@@ -287,6 +297,8 @@ export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
   osc2Release: 'osc2ReleaseTime',
   osc2Octave: 'osc2Octave',
   osc1Octave: 'osc1Octave',
+  noiseLevel: 'noiseLevel',
+  noiseColor: 'noiseColor',
 });
 // --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И ЭКСПОНЕНЦИАЛЬНОГО СГЛАЖИВАНИЯ ---
 export const MINIMUM_AUDIO_CHAIN_NODES = 2;

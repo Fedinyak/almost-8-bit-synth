@@ -2,6 +2,7 @@ import {
   calculatePrimaryDetuneCents,
   calculateCombinedDetuneCents,
 } from '../shared/dualOscillatorMath';
+import { createColoredNoiseBuffer } from '../shared/noiseBufferGenerator';
 import { applyInstantDetune } from './synthAudioGraph';
 import { updateDualOscillatorMixNodes } from './synthVoiceController';
 
@@ -12,8 +13,20 @@ const canRetunePrimaryOscillator = (state) =>
   hasLivePrimaryOscillator(state) && hasAudioContext(state);
 const canRetuneSecondaryOscillator = (state) =>
   hasLiveSecondaryOscillator(state) && hasAudioContext(state);
+const canUpdateNoiseLevel = (state) =>
+  Boolean(state.noiseLevelGain && state.ctx);
+const canRestartNoiseBuffer = (state) =>
+  Boolean(state.noiseEnvGain && state.ctx);
 const isEnablingFlag = (value) => value === true;
 const isDisablingFlag = (value) => value === false;
+
+const stopPreviousNoiseSource = (noiseSource) => {
+  if (!noiseSource) return;
+  try {
+    noiseSource.stop();
+    noiseSource.disconnect();
+  } catch (e) {}
+};
 
 const syncCopiedSecondaryEnvelope = (state, settingsSnapshot) => {
   if (!settingsSnapshot) return;
@@ -77,6 +90,23 @@ const applySecondaryPitchOffset = (state) => {
   );
 };
 
+const applyNoiseLevel = (state, value) => {
+  if (!canUpdateNoiseLevel(state)) return;
+  state.noiseLevelGain.gain.setValueAtTime(value, state.ctx.currentTime);
+};
+
+const applyNoiseColor = (state, value) => {
+  if (!canRestartNoiseBuffer(state)) return;
+
+  stopPreviousNoiseSource(state.noiseSource);
+  const nextSource = state.ctx.createBufferSource();
+  nextSource.buffer = createColoredNoiseBuffer(state.ctx, value);
+  nextSource.loop = true;
+  nextSource.connect(state.noiseEnvGain);
+  nextSource.start(state.ctx.currentTime);
+  state.noiseSource = nextSource;
+};
+
 const SYNTH_OSCILLATOR_PARAM_HANDLERS = Object.freeze({
   oscillatorType: applyPrimaryWaveform,
   osc1Octave: applyPrimaryOctave,
@@ -86,6 +116,8 @@ const SYNTH_OSCILLATOR_PARAM_HANDLERS = Object.freeze({
   oscAdsrSync: applyAdsrSyncToggle,
   osc2Detune: applySecondaryPitchOffset,
   osc2Octave: applySecondaryPitchOffset,
+  noiseLevel: applyNoiseLevel,
+  noiseColor: applyNoiseColor,
 });
 
 export const applySynthOscillatorParamAction = (

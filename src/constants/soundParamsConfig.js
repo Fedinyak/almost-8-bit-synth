@@ -29,9 +29,14 @@ import {
   STRATEGY_TYPE_OSCILLATOR,
   STRATEGY_TYPE_NESTED,
   STRATEGY_TYPE_VALUE,
+  NOISE_COLOR_OPTIONS,
+  DEFAULT_NOISE_LEVEL,
+  DEFAULT_NOISE_COLOR,
 } from './audioEngineConfig';
 
 const WAVEFORM_INDEX_MAX = WAVEFORM_OPTIONS.length - WAVEFORM_INDEX_STEP;
+const NOISE_COLOR_INDEX_MAX = NOISE_COLOR_OPTIONS.length - WAVEFORM_INDEX_STEP;
+
 // ============================================================================
 // 1. ГЛОБАЛЬНЫЕ ТЕКСТОВЫЕ СЛОВАРИ
 // ============================================================================
@@ -43,6 +48,10 @@ export const TEXT_PARAM_DICTIONARIES = {
   WAVEFORM_TYPES: {
     options: [...WAVEFORM_OPTIONS],
     audioValues: [...WAVEFORM_OPTIONS],
+  },
+  NOISE_COLORS: {
+    options: [...NOISE_COLOR_OPTIONS],
+    audioValues: [...NOISE_COLOR_OPTIONS],
   },
 };
 
@@ -171,6 +180,10 @@ export const SYNTH_PARAM_STATE_MAP = {
   osc1Octave: {
     stateKey: 'osc1Octave',
     defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
+  },
+  noiseLevel: {
+    stateKey: 'noiseLevel',
+    defaultFallback: DEFAULT_NOISE_LEVEL,
   },
 };
 // ============================================================================
@@ -432,6 +445,25 @@ export const SOUND_PARAMS = {
     default: 0.0,
     label: 'GLIDE (GLIDE/PORTAMENTO)',
     group: 'envelope',
+    supportedEngines: ['monoSynth'],
+  },
+  noiseLevel: {
+    ...RANGE_MIX_WET,
+    default: DEFAULT_NOISE_LEVEL,
+    label: 'NOISE LEVEL',
+    group: 'envelope',
+    supportedEngines: ['monoSynth'],
+  },
+  noiseColor: {
+    min: WAVEFORM_INDEX_MIN,
+    max: NOISE_COLOR_INDEX_MAX,
+    step: WAVEFORM_INDEX_STEP,
+    default: DEFAULT_NOISE_COLOR,
+    label: 'NOISE COLOR',
+    group: 'envelope',
+    isTextParam: true,
+    storesDictionaryAudioValue: true,
+    dictionaryKey: 'NOISE_COLORS',
     supportedEngines: ['monoSynth'],
   },
   osc2Active: {
