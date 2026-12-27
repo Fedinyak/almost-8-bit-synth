@@ -12,6 +12,7 @@ import {
   EFFECT_DEVICES,
 } from '../../constants/soundParamsConfig';
 import { WaveformMirror } from '../visualizers/WaveformMirror';
+import { EnvelopeMirror } from '../visualizers/EnvelopeMirror';
 import LfoModulationPanel from './LfoModulationPanel';
 
 const DEFAULT_ACTIVE_GROUP = PARAM_GROUP_ENVELOPE;
@@ -59,6 +60,11 @@ export const SoundEnginePanel = ({ synthName }) => {
         <WaveformMirror
           synthName={synthName}
           activeParamGroup={activeGroup}
+          instrumentSettings={synthSettings}
+        />
+
+        <EnvelopeMirror
+          synthName={synthName}
           instrumentSettings={synthSettings}
         />
       </div>
