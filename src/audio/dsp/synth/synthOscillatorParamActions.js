@@ -40,12 +40,14 @@ const syncCopiedSecondaryEnvelope = (state, settingsSnapshot) => {
 };
 
 const applyPrimaryWaveform = (state, value) => {
+  state.oscillatorType = value;
   if (hasLivePrimaryOscillator(state)) {
     state.nativeOsc.type = value;
   }
 };
 
 const applyPrimaryOctave = (state, value) => {
+  state.osc1Octave = value;
   if (!canRetunePrimaryOscillator(state)) return;
 
   applyInstantDetune(
@@ -56,53 +58,68 @@ const applyPrimaryOctave = (state, value) => {
 };
 
 const applySecondaryWaveform = (state, value) => {
+  state.osc2Type = value;
   if (hasLiveSecondaryOscillator(state)) {
     state.nativeOsc2.type = value;
   }
 };
 
 const applySecondaryActiveToggle = (state, value, settingsSnapshot) => {
+  state.osc2Active = Boolean(value);
   if (isEnablingFlag(value)) {
     syncCopiedSecondaryEnvelope(state, settingsSnapshot);
   }
   updateDualOscillatorMixNodes(state);
 };
 
-const applySecondaryMix = (state) => {
+const applySecondaryMix = (state, value) => {
+  state.oscMix = value;
   updateDualOscillatorMixNodes(state);
 };
 
 const applyAdsrSyncToggle = (state, value, settingsSnapshot) => {
+  state.oscAdsrSync = Boolean(value);
   if (isDisablingFlag(value)) {
     syncCopiedSecondaryEnvelope(state, settingsSnapshot);
   }
 };
 
-const applySecondaryPitchOffset = (state) => {
+const applySecondaryDetune = (state, value) => {
+  state.osc2Detune = value;
   if (!canRetuneSecondaryOscillator(state)) return;
 
   applyInstantDetune(
     state.nativeOsc2,
-    calculateCombinedDetuneCents(
-      state.detuneValue,
-      state.osc2Detune,
-      state.osc2Octave,
-    ),
+    calculateCombinedDetuneCents(state.detuneValue, value, state.osc2Octave),
+    state.ctx.currentTime,
+  );
+};
+
+const applySecondaryOctave = (state, value) => {
+  state.osc2Octave = value;
+  if (!canRetuneSecondaryOscillator(state)) return;
+
+  applyInstantDetune(
+    state.nativeOsc2,
+    calculateCombinedDetuneCents(state.detuneValue, state.osc2Detune, value),
     state.ctx.currentTime,
   );
 };
 
 const applyNoiseLevel = (state, value) => {
+  state.noiseLevel = value;
   if (!canUpdateNoiseLevel(state)) return;
   state.noiseLevelGain.gain.setValueAtTime(value, state.ctx.currentTime);
 };
 
 const applyNoiseTone = (state, value) => {
+  state.noiseTone = value;
   if (!canUpdateNoiseTone(state)) return;
   updateBiquadFilterFrequency(state.noiseFilter, state.ctx, value);
 };
 
 const applyNoiseColor = (state, value) => {
+  state.noiseColor = value;
   if (!canRestartNoiseBuffer(state)) return;
 
   stopPreviousNoiseSource(state.noiseSource);
@@ -121,8 +138,8 @@ const SYNTH_OSCILLATOR_PARAM_HANDLERS = Object.freeze({
   osc2Active: applySecondaryActiveToggle,
   oscMix: applySecondaryMix,
   oscAdsrSync: applyAdsrSyncToggle,
-  osc2Detune: applySecondaryPitchOffset,
-  osc2Octave: applySecondaryPitchOffset,
+  osc2Detune: applySecondaryDetune,
+  osc2Octave: applySecondaryOctave,
   noiseLevel: applyNoiseLevel,
   noiseTone: applyNoiseTone,
   noiseColor: applyNoiseColor,

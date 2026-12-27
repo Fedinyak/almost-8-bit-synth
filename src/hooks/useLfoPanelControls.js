@@ -4,7 +4,6 @@ import { updateSynthParam } from '../store/slices/soundSettingsSlice';
 import { convertLfoRateAutomationMode } from '../store/slices/lfoAutomationSlice';
 import { SOUND_PARAMS } from '../constants/soundParamsConfig';
 import {
-  SUPPORTED_LFO_TARGETS,
   LFO_DEFAULT_ACTIVE_STATE,
   LFO_DEFAULT_RATE_HZ,
   LFO_DEFAULT_SYNC_STATE,
@@ -34,22 +33,14 @@ import {
   resolveLiveAutomatedValues,
   resolveMaxSyncIndex,
 } from '../components/synthesis/lfoAutomationControlModel';
+import {
+  buildGroupedLfoTargets,
+  resolveLfoTargetLockReason,
+} from '../components/synthesis/lfoTargetCatalog';
 
-const DEFAULT_ENGINE_TYPE = 'monoSynth';
 const EMPTY_HELD_SLIDERS = Object.freeze({ rate: null, depth: null });
 
 const isHeldValuePresent = (value) => value !== null && value !== undefined;
-
-const isTargetAvailableForEngine = (paramKey, paramConfig, engineType) => {
-  if (!SUPPORTED_LFO_TARGETS.includes(paramKey)) return false;
-  if (
-    paramConfig.supportedEngines &&
-    !paramConfig.supportedEngines.includes(engineType)
-  ) {
-    return false;
-  }
-  return true;
-};
 
 export const useLfoPanelControls = (synthName) => {
   const dispatch = useDispatch();
@@ -97,7 +88,6 @@ export const useLfoPanelControls = (synthName) => {
     instrumentSettings.lfoWaveform ?? LFO_DEFAULT_WAVEFORM;
   const currentTarget =
     instrumentSettings.lfoTarget ?? LFO_DEFAULT_TARGET_PARAM;
-  const engineType = instrumentSettings.engineType || DEFAULT_ENGINE_TYPE;
 
   const activeCoordinates = resolveActiveStepCoordinates({
     playState,
@@ -218,14 +208,12 @@ export const useLfoPanelControls = (synthName) => {
     );
   };
 
-  const availableTargets = Object.entries(SOUND_PARAMS)
-    .filter(([paramKey, paramConfig]) =>
-      isTargetAvailableForEngine(paramKey, paramConfig, engineType),
-    )
-    .map(([paramKey, paramConfig]) => ({
-      key: paramKey,
-      label: paramConfig.label || paramKey,
-    }));
+  const targetGroups = buildGroupedLfoTargets(instrumentSettings);
+  const selectedTargetLockReason = resolveLfoTargetLockReason(
+    currentTarget,
+    SOUND_PARAMS[currentTarget],
+    instrumentSettings,
+  );
 
   return {
     instrumentSettings,
@@ -246,7 +234,8 @@ export const useLfoPanelControls = (synthName) => {
     rateDisplayLabel: isSync
       ? resolveSyncNoteLabel(shownSyncNote)
       : `${shownRate.toFixed(LFO_AUTOMATION_LIMITS.RATE_DECIMALS)} Hz`,
-    availableTargets,
+    targetGroups,
+    selectedTargetLockReason,
     handleParamChange,
     handleSliderHoldStart,
     handleAutomatedSliderInput,

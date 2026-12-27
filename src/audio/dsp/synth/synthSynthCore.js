@@ -66,6 +66,8 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       return {
         nativeOsc: state.nativeOsc,
         nativeOsc2: state.nativeOsc2,
+        noiseLevelGain: state.noiseLevelGain,
+        noiseFilter: state.noiseFilter,
         nativeBiquad: state.nativeBiquad,
         nativeHighpassBiquad: state.nativeHighpassBiquad,
         filterEnvModParam: state.filterEnvModSource?.offset ?? null,

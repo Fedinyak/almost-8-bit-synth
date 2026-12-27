@@ -173,12 +173,23 @@ export const LfoModulationPanel = ({ synthName }) => {
             panel.handleParamChange(LFO_PARAM_KEYS.TARGET, e.target.value)
           }
         >
-          {panel.availableTargets.map((target) => (
-            <option key={target.key} value={target.key}>
-              {target.label}
-            </option>
+          {panel.targetGroups.map((group) => (
+            <optgroup key={group.groupLabel} label={group.groupLabel}>
+              {group.options.map((target) => (
+                <option
+                  key={target.key}
+                  value={target.key}
+                  disabled={target.isDisabled}
+                >
+                  {target.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
+        {panel.selectedTargetLockReason && (
+          <span> PAUSED: {panel.selectedTargetLockReason}</span>
+        )}
       </div>
     </div>
   );
