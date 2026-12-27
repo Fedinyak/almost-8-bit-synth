@@ -8,33 +8,15 @@ import {
   NOISE_COLOR_WHITE,
   NOISE_COLOR_PINK,
   NOISE_COLOR_BROWN,
+  PINK_NOISE_COEFFICIENTS,
+  BROWN_NOISE_COEFFICIENTS,
 } from '../../../constants/audioEngineConfig';
 
-const PINK_COEFFICIENTS = Object.freeze({
-  B0_DECAY: 0.99886,
-  B0_WHITE: 0.0555179,
-  B1_DECAY: 0.99332,
-  B1_WHITE: 0.0750759,
-  B2_DECAY: 0.969,
-  B2_WHITE: 0.153852,
-  B3_DECAY: 0.8665,
-  B3_WHITE: 0.3104856,
-  B4_DECAY: 0.55,
-  B4_WHITE: 0.5329522,
-  B5_DECAY: -0.7616,
-  B5_WHITE: -0.016898,
-  B6_WHITE: 0.115926,
-  SUM_WHITE: 0.5362,
-  OUTPUT_SCALE: 0.11,
-});
-
-const BROWN_COEFFICIENTS = Object.freeze({
-  INTEGRATION_WEIGHT: 0.02,
-  LEAK_DIVISOR: 1.02,
-  OUTPUT_SCALE: 3.5,
-});
-
 const CONTEXT_NOISE_BUFFER_CACHE = new WeakMap();
+
+const isSupportedNoiseColor = (filler) => typeof filler === 'function';
+const hasCachedBucket = (bucket) => Boolean(bucket);
+const hasCachedBuffer = (buffer) => Boolean(buffer);
 
 const generateWhiteSample = () =>
   Math.random() * DSP_BIPOLAR_RANGE_MULTIPLIER - SIGNAL_MAX_AMPLITUDE;
@@ -59,17 +41,36 @@ const fillPinkNoiseChannel = (channelData) => {
 
   for (let i = 0; i < channelData.length; i++) {
     const white = generateWhiteSample();
-    b0 = PINK_COEFFICIENTS.B0_DECAY * b0 + white * PINK_COEFFICIENTS.B0_WHITE;
-    b1 = PINK_COEFFICIENTS.B1_DECAY * b1 + white * PINK_COEFFICIENTS.B1_WHITE;
-    b2 = PINK_COEFFICIENTS.B2_DECAY * b2 + white * PINK_COEFFICIENTS.B2_WHITE;
-    b3 = PINK_COEFFICIENTS.B3_DECAY * b3 + white * PINK_COEFFICIENTS.B3_WHITE;
-    b4 = PINK_COEFFICIENTS.B4_DECAY * b4 + white * PINK_COEFFICIENTS.B4_WHITE;
-    b5 = PINK_COEFFICIENTS.B5_DECAY * b5 + white * PINK_COEFFICIENTS.B5_WHITE;
+    b0 =
+      PINK_NOISE_COEFFICIENTS.B0_DECAY * b0 +
+      white * PINK_NOISE_COEFFICIENTS.B0_WHITE;
+    b1 =
+      PINK_NOISE_COEFFICIENTS.B1_DECAY * b1 +
+      white * PINK_NOISE_COEFFICIENTS.B1_WHITE;
+    b2 =
+      PINK_NOISE_COEFFICIENTS.B2_DECAY * b2 +
+      white * PINK_NOISE_COEFFICIENTS.B2_WHITE;
+    b3 =
+      PINK_NOISE_COEFFICIENTS.B3_DECAY * b3 +
+      white * PINK_NOISE_COEFFICIENTS.B3_WHITE;
+    b4 =
+      PINK_NOISE_COEFFICIENTS.B4_DECAY * b4 +
+      white * PINK_NOISE_COEFFICIENTS.B4_WHITE;
+    b5 =
+      PINK_NOISE_COEFFICIENTS.B5_DECAY * b5 +
+      white * PINK_NOISE_COEFFICIENTS.B5_WHITE;
     const rawPink =
-      b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * PINK_COEFFICIENTS.SUM_WHITE;
-    b6 = white * PINK_COEFFICIENTS.B6_WHITE;
+      b0 +
+      b1 +
+      b2 +
+      b3 +
+      b4 +
+      b5 +
+      b6 +
+      white * PINK_NOISE_COEFFICIENTS.SUM_WHITE;
+    b6 = white * PINK_NOISE_COEFFICIENTS.B6_WHITE;
     channelData[i] = clampBipolarSample(
-      rawPink * PINK_COEFFICIENTS.OUTPUT_SCALE,
+      rawPink * PINK_NOISE_COEFFICIENTS.OUTPUT_SCALE,
     );
   }
 };
@@ -80,10 +81,10 @@ const fillBrownNoiseChannel = (channelData) => {
   for (let i = 0; i < channelData.length; i++) {
     const white = generateWhiteSample();
     lastOutput =
-      (lastOutput + BROWN_COEFFICIENTS.INTEGRATION_WEIGHT * white) /
-      BROWN_COEFFICIENTS.LEAK_DIVISOR;
+      (lastOutput + BROWN_NOISE_COEFFICIENTS.INTEGRATION_WEIGHT * white) /
+      BROWN_NOISE_COEFFICIENTS.LEAK_DIVISOR;
     channelData[i] = clampBipolarSample(
-      lastOutput * BROWN_COEFFICIENTS.OUTPUT_SCALE,
+      lastOutput * BROWN_NOISE_COEFFICIENTS.OUTPUT_SCALE,
     );
   }
 };
@@ -95,11 +96,13 @@ const NOISE_CHANNEL_FILLERS = Object.freeze({
 });
 
 const resolveNormalizedNoiseColor = (noiseColor) =>
-  NOISE_CHANNEL_FILLERS[noiseColor] ? noiseColor : NOISE_COLOR_WHITE;
+  isSupportedNoiseColor(NOISE_CHANNEL_FILLERS[noiseColor])
+    ? noiseColor
+    : NOISE_COLOR_WHITE;
 
 const resolveContextCacheBucket = (ctx) => {
   const existingBucket = CONTEXT_NOISE_BUFFER_CACHE.get(ctx);
-  if (existingBucket) {
+  if (hasCachedBucket(existingBucket)) {
     return existingBucket;
   }
 
@@ -130,7 +133,7 @@ export const createColoredNoiseBuffer = (
   const contextBucket = resolveContextCacheBucket(ctx);
   const cachedBuffer = contextBucket[colorKey];
 
-  if (cachedBuffer) {
+  if (hasCachedBuffer(cachedBuffer)) {
     return cachedBuffer;
   }
 

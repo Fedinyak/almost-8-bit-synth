@@ -37,47 +37,73 @@ const EFFECT_DEVICE_BY_NODE_KEY = Object.freeze(
   }, {}),
 );
 
+const isPresent = (value) => Boolean(value);
 const isBooleanParam = (config) => Boolean(config?.isBooleanParam);
 const isTextParam = (config) => Boolean(config?.isTextParam);
 const isEffectSyncParam = (config) => config?.group === EFFECT_SYNC_GROUP_KEY;
 const isDelayTimeParam = (paramKey) => DELAY_TIME_PARAM_KEYS.includes(paramKey);
+const isLockedTextParam = (paramKey, config) =>
+  isTextParam(config) && !isDelayTimeParam(paramKey);
 const hasNumericBounds = (config) =>
   typeof config?.min === 'number' && typeof config?.max === 'number';
 
+const resolveInstrumentEngine = (instrumentSettings) =>
+  instrumentSettings?.engineType || DEFAULT_ENGINE_TYPE;
+
+const isUnsupportedEngine = (paramConfig, instrumentSettings) =>
+  Array.isArray(paramConfig.supportedEngines) &&
+  !paramConfig.supportedEngines.includes(
+    resolveInstrumentEngine(instrumentSettings),
+  );
+
+const isLockedSecondaryControl = (paramKey, paramConfig, instrumentSettings) =>
+  paramConfig.group === PARAM_GROUP_OSC2 &&
+  paramKey !== OSC2_ACTIVE_PARAM_KEY &&
+  !instrumentSettings?.osc2Active;
+
+const isSyncedSecondaryEnvelope = (paramKey, instrumentSettings) =>
+  Boolean(instrumentSettings?.oscAdsrSync) &&
+  OSC2_ENVELOPE_PARAM_KEYS.includes(paramKey);
+
+const resolveEffectDevice = (nodeKey) =>
+  nodeKey ? EFFECT_DEVICE_BY_NODE_KEY[nodeKey] : null;
+
+const isBypassedEffectParam = (paramConfig, instrumentSettings) => {
+  if (!paramConfig.isEffect) return false;
+  const device = resolveEffectDevice(paramConfig.nodeKey);
+  return Boolean(
+    device?.activeKey && instrumentSettings?.[device.activeKey] === false,
+  );
+};
+
 export const isModulatableLfoParam = (paramKey, paramConfig) => {
-  if (!paramKey || !paramConfig) return false;
+  if (!isPresent(paramKey) || !isPresent(paramConfig)) return false;
   if (isBooleanParam(paramConfig) || isEffectSyncParam(paramConfig)) {
     return false;
   }
-  if (isTextParam(paramConfig) && !isDelayTimeParam(paramKey)) {
-    return false;
-  }
+  if (isLockedTextParam(paramKey, paramConfig)) return false;
   return hasNumericBounds(paramConfig);
 };
 
-const resolveTargetGroupLabel = (config) => {
-  if (config.group === PARAM_GROUP_ENVELOPE) return GROUP_LABELS.OSC1;
-  if (config.group === PARAM_GROUP_OSC2) return GROUP_LABELS.OSC2;
-  if (config.group === FILTER_GROUP_KEY) return GROUP_LABELS.FILTER;
-  return GROUP_LABELS.FX;
+const GROUP_LABEL_BY_KEY = Object.freeze({
+  [PARAM_GROUP_ENVELOPE]: GROUP_LABELS.OSC1,
+  [PARAM_GROUP_OSC2]: GROUP_LABELS.OSC2,
+  [FILTER_GROUP_KEY]: GROUP_LABELS.FILTER,
+});
+
+const resolveTargetGroupLabel = (config) =>
+  GROUP_LABEL_BY_KEY[config.group] ?? GROUP_LABELS.FX;
+
+const resolveEffectPrefix = (config) => {
+  const device = resolveEffectDevice(config.nodeKey);
+  return device?.label || config.group?.toUpperCase() || GROUP_LABELS.FX;
 };
 
 const resolveTargetDisplayLabel = (paramKey, config) => {
   const baseLabel = config.label || paramKey;
+  const directGroupLabel = GROUP_LABEL_BY_KEY[config.group];
+  const prefix = directGroupLabel ?? resolveEffectPrefix(config);
 
-  if (config.group === PARAM_GROUP_ENVELOPE) {
-    return `${GROUP_LABELS.OSC1} — ${baseLabel}`;
-  }
-  if (config.group === PARAM_GROUP_OSC2) {
-    return `${GROUP_LABELS.OSC2} — ${baseLabel}`;
-  }
-  if (config.group === FILTER_GROUP_KEY) {
-    return `${GROUP_LABELS.FILTER} — ${baseLabel}`;
-  }
-
-  const device = EFFECT_DEVICE_BY_NODE_KEY[config.nodeKey];
-  const prefix =
-    device?.label || config.group?.toUpperCase() || GROUP_LABELS.FX;
   return `${prefix} — ${baseLabel}`;
 };
 
@@ -86,40 +112,25 @@ export const resolveLfoTargetLockReason = (
   paramConfig,
   instrumentSettings,
 ) => {
-  if (!paramConfig) return LOCK_REASONS.ENGINE;
-
-  const engineType = instrumentSettings?.engineType || DEFAULT_ENGINE_TYPE;
-  if (
-    Array.isArray(paramConfig.supportedEngines) &&
-    !paramConfig.supportedEngines.includes(engineType)
-  ) {
+  if (!isPresent(paramConfig)) return LOCK_REASONS.ENGINE;
+  if (isUnsupportedEngine(paramConfig, instrumentSettings)) {
     return LOCK_REASONS.ENGINE;
   }
-
-  if (
-    paramConfig.group === PARAM_GROUP_OSC2 &&
-    paramKey !== OSC2_ACTIVE_PARAM_KEY &&
-    !instrumentSettings?.osc2Active
-  ) {
+  if (isLockedSecondaryControl(paramKey, paramConfig, instrumentSettings)) {
     return LOCK_REASONS.OSC2_OFF;
   }
-
-  if (
-    Boolean(instrumentSettings?.oscAdsrSync) &&
-    OSC2_ENVELOPE_PARAM_KEYS.includes(paramKey)
-  ) {
+  if (isSyncedSecondaryEnvelope(paramKey, instrumentSettings)) {
     return LOCK_REASONS.ADSR_SYNCED;
   }
-
-  if (paramConfig.isEffect && paramConfig.nodeKey) {
-    const device = EFFECT_DEVICE_BY_NODE_KEY[paramConfig.nodeKey];
-    if (device?.activeKey && instrumentSettings?.[device.activeKey] === false) {
-      return LOCK_REASONS.FX_OFF;
-    }
+  if (isBypassedEffectParam(paramConfig, instrumentSettings)) {
+    return LOCK_REASONS.FX_OFF;
   }
 
   return null;
 };
+
+const formatOptionLabel = (baseLabel, lockReason) =>
+  isPresent(lockReason) ? `${baseLabel} (${lockReason})` : baseLabel;
 
 export const buildGroupedLfoTargets = (instrumentSettings) => {
   const groupOrder = [
@@ -143,8 +154,8 @@ export const buildGroupedLfoTargets = (instrumentSettings) => {
 
     buckets[groupLabel].push({
       key: paramKey,
-      label: lockReason ? `${baseLabel} (${lockReason})` : baseLabel,
-      isDisabled: Boolean(lockReason),
+      label: formatOptionLabel(baseLabel, lockReason),
+      isDisabled: isPresent(lockReason),
       lockReason,
     });
   });

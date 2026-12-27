@@ -6,6 +6,7 @@ import {
 import { defineProxyValueProperty } from '../../../utils/system/audioFacadeMetaprogramming';
 import {
   DRUM_ABSOLUTE_MIN_RAMP_TIME_SEC,
+  DRUM_DECAY_KNEE_GAIN_RATIO,
   AUDIO_DEFAULT_VOLUME,
   AUDIO_DEFAULT_DETUNE,
   AUDIO_DEFAULT_CUTOFF,
@@ -24,7 +25,6 @@ export {
 const VOLUME_PROXY_PROPERTY_KEY = 'volume';
 const VOLUME_GETTER_METHOD_NAME = 'getVolume';
 const VOLUME_SETTER_METHOD_NAME = 'setVolume';
-const DRUM_DECAY_KNEE_GAIN_RATIO = 0.35;
 
 export const isValidVolumeNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val);

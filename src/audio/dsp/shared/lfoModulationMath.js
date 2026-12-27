@@ -84,6 +84,9 @@ const wrapNormalizedPhase = (phase) =>
 const applyDirectionSign = (magnitude, depthMultiplier) =>
   isNegativeMultiplier(depthMultiplier) ? -magnitude : magnitude;
 
+const resolveBaseParamValue = (targetKey, paramConfig, settings, fallback) =>
+  settings?.[targetKey] ?? paramConfig?.default ?? fallback;
+
 const calculateLogFilterModulationDepth = (
   targetKey,
   settings,
@@ -92,8 +95,12 @@ const calculateLogFilterModulationDepth = (
   const paramConfig = SOUND_PARAMS[targetKey];
   const minSlider = paramConfig?.min ?? FILTER_MIN_FREQUENCY_HZ;
   const maxSlider = paramConfig?.max ?? FILTER_MAX_FREQUENCY_HZ;
-  const baseSliderValue =
-    settings?.[targetKey] ?? paramConfig?.default ?? minSlider;
+  const baseSliderValue = resolveBaseParamValue(
+    targetKey,
+    paramConfig,
+    settings,
+    minSlider,
+  );
   const halfSwing =
     (maxSlider - minSlider) *
     LFO_MODULATION_SPAN_RATIO *
@@ -117,8 +124,12 @@ const calculateLogFilterModulationDepth = (
 
 const calculateSafeFilterQModulation = (settings, depthMultiplier) => {
   const paramConfig = SOUND_PARAMS[FILTER_Q_TARGET_KEY];
-  const baseQSlider =
-    settings?.filterQ ?? paramConfig?.default ?? SYNTH_DEFAULT_FILTER_Q_VALUE;
+  const baseQSlider = resolveBaseParamValue(
+    FILTER_Q_TARGET_KEY,
+    paramConfig,
+    settings,
+    SYNTH_DEFAULT_FILTER_Q_VALUE,
+  );
   const activeScaledQ = baseQSlider * FILTER_Q_RESONANCE_MULTIPLIER;
   const fullRange =
     (paramConfig?.max ?? FILTER_MIN_FREQUENCY_HZ) -
@@ -235,8 +246,12 @@ export const resolveDelayTargetStep = (
 
   if (isSync) {
     const noteAudioValues = readNoteAudioValues();
-    const baseIndex =
-      settings?.[targetKey] ?? paramConfig.default ?? FIRST_OPTION_INDEX;
+    const baseIndex = resolveBaseParamValue(
+      targetKey,
+      paramConfig,
+      settings,
+      FIRST_OPTION_INDEX,
+    );
     const swing =
       (paramConfig.max - paramConfig.min) * LFO_MODULATION_SPAN_RATIO * depth;
     const nextIndex = quantizeToParamStep(
@@ -278,7 +293,12 @@ export const resolveStandardControlStep = (
 ) => {
   const min = paramConfig.min ?? ZERO_AUDIO_AMPLITUDE;
   const max = paramConfig.max ?? SIGNAL_MAX_AMPLITUDE;
-  const baseValue = settings?.[targetKey] ?? paramConfig.default ?? min;
+  const baseValue = resolveBaseParamValue(
+    targetKey,
+    paramConfig,
+    settings,
+    min,
+  );
   const depth = settings?.lfoDepth ?? LFO_DEFAULT_DEPTH_MULTIPLIER;
   const swing = (max - min) * LFO_MODULATION_SPAN_RATIO * depth;
   const nextValue = quantizeToParamStep(

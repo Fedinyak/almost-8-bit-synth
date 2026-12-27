@@ -1,6 +1,7 @@
 import {
   ZERO_AUDIO_AMPLITUDE,
   SIGNAL_MAX_AMPLITUDE,
+  DRUM_DECAY_KNEE_GAIN_RATIO,
   AUDIO_DEFAULT_ATTACK,
   AUDIO_DEFAULT_DECAY,
   AUDIO_DEFAULT_SUSTAIN,
@@ -10,7 +11,6 @@ import {
 import { resolveSecondaryEnvelope } from '../../audio/dsp/shared/dualOscillatorMath';
 
 const MEMBRANE_ENGINE_TYPE = 'membraneSynth';
-const DRUM_DECAY_KNEE_GAIN_RATIO = 0.35;
 const MIN_SEGMENT_DURATION_SEC = 0.005;
 const SUSTAIN_HOLD_PREVIEW_SEC = 0.25;
 const MIN_TOTAL_DURATION_SEC = 0.05;
