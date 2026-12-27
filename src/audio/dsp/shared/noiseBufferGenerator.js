@@ -34,6 +34,8 @@ const BROWN_COEFFICIENTS = Object.freeze({
   OUTPUT_SCALE: 3.5,
 });
 
+const CONTEXT_NOISE_BUFFER_CACHE = new WeakMap();
+
 const generateWhiteSample = () =>
   Math.random() * DSP_BIPOLAR_RANGE_MULTIPLIER - SIGNAL_MAX_AMPLITUDE;
 
@@ -92,10 +94,21 @@ const NOISE_CHANNEL_FILLERS = Object.freeze({
   [NOISE_COLOR_BROWN]: fillBrownNoiseChannel,
 });
 
-export const createColoredNoiseBuffer = (
-  ctx,
-  noiseColor = NOISE_COLOR_WHITE,
-) => {
+const resolveNormalizedNoiseColor = (noiseColor) =>
+  NOISE_CHANNEL_FILLERS[noiseColor] ? noiseColor : NOISE_COLOR_WHITE;
+
+const resolveContextCacheBucket = (ctx) => {
+  const existingBucket = CONTEXT_NOISE_BUFFER_CACHE.get(ctx);
+  if (existingBucket) {
+    return existingBucket;
+  }
+
+  const nextBucket = {};
+  CONTEXT_NOISE_BUFFER_CACHE.set(ctx, nextBucket);
+  return nextBucket;
+};
+
+const buildNoiseBuffer = (ctx, colorKey) => {
   const bufferSize = Math.floor(ctx.sampleRate * DSP_NOISE_BUFFER_DURATION_SEC);
   const buffer = ctx.createBuffer(
     DSP_MONO_CHANNEL_COUNT,
@@ -103,9 +116,28 @@ export const createColoredNoiseBuffer = (
     ctx.sampleRate,
   );
   const channelData = buffer.getChannelData(DSP_PRIMARY_CHANNEL_INDEX);
-  const fillChannel =
-    NOISE_CHANNEL_FILLERS[noiseColor] ?? fillWhiteNoiseChannel;
+  const fillChannel = NOISE_CHANNEL_FILLERS[colorKey];
 
   fillChannel(channelData);
   return buffer;
 };
+
+export const createColoredNoiseBuffer = (
+  ctx,
+  noiseColor = NOISE_COLOR_WHITE,
+) => {
+  const colorKey = resolveNormalizedNoiseColor(noiseColor);
+  const contextBucket = resolveContextCacheBucket(ctx);
+  const cachedBuffer = contextBucket[colorKey];
+
+  if (cachedBuffer) {
+    return cachedBuffer;
+  }
+
+  const generatedBuffer = buildNoiseBuffer(ctx, colorKey);
+  contextBucket[colorKey] = generatedBuffer;
+  return generatedBuffer;
+};
+
+export const resolveRandomNoiseOffset = (buffer) =>
+  Math.random() * (buffer?.duration ?? DSP_NOISE_BUFFER_DURATION_SEC);

@@ -8,7 +8,10 @@ import {
   resolveSecondaryEnvelope,
   calculateDrumCombinedDetune,
 } from '../shared/dualOscillatorMath';
-import { createColoredNoiseBuffer } from '../shared/noiseBufferGenerator';
+import {
+  createColoredNoiseBuffer,
+  resolveRandomNoiseOffset,
+} from '../shared/noiseBufferGenerator';
 import {
   calculateTimelineTimes,
   createDrumSignalChain,
@@ -158,14 +161,16 @@ export const triggerDrumNoiseLayer = ({
     primarySegment.decay,
   );
 
-  const noiseSource = state.ctx.createBufferSource();
-  noiseSource.buffer = createColoredNoiseBuffer(
+  const noiseBuffer = createColoredNoiseBuffer(
     state.ctx,
     envelopeState.noiseColor ?? DEFAULT_NOISE_COLOR,
   );
+  const noiseSource = state.ctx.createBufferSource();
+  noiseSource.buffer = noiseBuffer;
+  noiseSource.loop = true;
   noiseSource.connect(noiseGain);
   detachDrumSourceOnEnded(noiseSource, noiseGain);
-  noiseSource.start(noiseTiming.ctxTime);
+  noiseSource.start(noiseTiming.ctxTime, resolveRandomNoiseOffset(noiseBuffer));
   noiseSource.stop(noiseTiming.ctxTime + noiseTiming.totalDrumDuration);
 };
 

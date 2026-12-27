@@ -1,7 +1,4 @@
 import {
-  SIGNAL_MAX_AMPLITUDE,
-  DSP_BIPOLAR_RANGE_MULTIPLIER,
-  DSP_NOISE_BUFFER_DURATION_SEC,
   DSP_KICK_START_FREQ_HZ,
   DSP_KICK_END_FREQ_HZ,
   DSP_KICK_PITCH_DECAY_SEC,
@@ -12,11 +9,14 @@ import {
   DSP_SNARE_FILTER_TYPE,
   DSP_HIHAT_FILTER_TYPE,
   DSP_SNARE_IDENTIFIER_SUBSTRING,
-  DSP_MONO_CHANNEL_COUNT,
-  DSP_PRIMARY_CHANNEL_INDEX,
+  NOISE_COLOR_WHITE,
   AUDIO_DEFAULT_DETUNE,
   DRUM_DETUNE_SCALE_MULTIPLIER,
 } from '../../../constants/audioEngineConfig';
+import {
+  createColoredNoiseBuffer,
+  resolveRandomNoiseOffset,
+} from '../shared/noiseBufferGenerator';
 
 const isSnareDrum = (drumName) =>
   drumName.toLowerCase().includes(DSP_SNARE_IDENTIFIER_SUBSTRING);
@@ -41,25 +41,6 @@ const detachSourceOnEnded = (sourceNode, targetNode) => {
       sourceNode.disconnect(targetNode);
     } catch (e) {}
   };
-};
-
-const generateBipolarWhiteNoiseSample = () =>
-  Math.random() * DSP_BIPOLAR_RANGE_MULTIPLIER - SIGNAL_MAX_AMPLITUDE;
-
-// Генерация нативного буфера белого шума
-const createNoiseBuffer = (ctx) => {
-  const bufferSize = ctx.sampleRate * DSP_NOISE_BUFFER_DURATION_SEC;
-  const buffer = ctx.createBuffer(
-    DSP_MONO_CHANNEL_COUNT,
-    bufferSize,
-    ctx.sampleRate,
-  );
-  const channelData = buffer.getChannelData(DSP_PRIMARY_CHANNEL_INDEX);
-
-  for (let i = 0; i < bufferSize; i++) {
-    channelData[i] = generateBipolarWhiteNoiseSample();
-  }
-  return buffer;
 };
 
 const configureNoiseFilter = (filter, drumName, ctxTime, detuneValue) => {
@@ -108,14 +89,17 @@ export const synthesisNoiseDrum = (
   duration,
   detuneValue = AUDIO_DEFAULT_DETUNE,
 ) => {
+  const noiseBuffer = createColoredNoiseBuffer(ctx, NOISE_COLOR_WHITE);
   const noiseSource = ctx.createBufferSource();
-  noiseSource.buffer = createNoiseBuffer(ctx);
+  noiseSource.buffer = noiseBuffer;
+  noiseSource.loop = true;
 
   const filter = ctx.createBiquadFilter();
   configureNoiseFilter(filter, drumName, ctxTime, detuneValue);
 
   noiseSource.connect(filter);
   filter.connect(targetNode);
-  noiseSource.start(ctxTime);
+  detachSourceOnEnded(filter, targetNode);
+  noiseSource.start(ctxTime, resolveRandomNoiseOffset(noiseBuffer));
   noiseSource.stop(ctxTime + duration);
 };
