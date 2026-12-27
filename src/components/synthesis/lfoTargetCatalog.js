@@ -12,6 +12,7 @@ import {
 const FILTER_GROUP_KEY = 'filter';
 const EFFECT_SYNC_GROUP_KEY = 'effectSync';
 const DEFAULT_ENGINE_TYPE = 'monoSynth';
+const DELAY_TIME_PARAM_KEYS = Object.freeze(['delayTime', 'pingpongTime']);
 
 const GROUP_LABELS = Object.freeze({
   OSC1: 'OSC 1',
@@ -39,13 +40,18 @@ const EFFECT_DEVICE_BY_NODE_KEY = Object.freeze(
 const isBooleanParam = (config) => Boolean(config?.isBooleanParam);
 const isTextParam = (config) => Boolean(config?.isTextParam);
 const isEffectSyncParam = (config) => config?.group === EFFECT_SYNC_GROUP_KEY;
+const isDelayTimeParam = (paramKey) => DELAY_TIME_PARAM_KEYS.includes(paramKey);
 const hasNumericBounds = (config) =>
   typeof config?.min === 'number' && typeof config?.max === 'number';
 
 export const isModulatableLfoParam = (paramKey, paramConfig) => {
   if (!paramKey || !paramConfig) return false;
-  if (isBooleanParam(paramConfig) || isTextParam(paramConfig)) return false;
-  if (isEffectSyncParam(paramConfig)) return false;
+  if (isBooleanParam(paramConfig) || isEffectSyncParam(paramConfig)) {
+    return false;
+  }
+  if (isTextParam(paramConfig) && !isDelayTimeParam(paramKey)) {
+    return false;
+  }
   return hasNumericBounds(paramConfig);
 };
 
