@@ -163,6 +163,10 @@ export const SYNTH_PARAM_STATE_MAP = {
     stateKey: 'osc2ReleaseTime',
     defaultKey: 'DEFAULT_RELEASE_RAMP_TIME_SEC',
   },
+  osc1Octave: {
+    stateKey: 'osc1Octave',
+    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
+  },
 };
 // ============================================================================
 // 2. ЖЕЛЕЗНЫЕ ДЕВАЙСЫ ДЛЯ АУДИО-ДВИЖКА (Убран экспериментальный testLfo)
@@ -345,6 +349,13 @@ export const SOUND_PARAMS = {
     isTextParam: true,
     storesDictionaryAudioValue: true,
     dictionaryKey: 'WAVEFORM_TYPES',
+    supportedEngines: ['monoSynth', 'membraneSynth'],
+  },
+  osc1Octave: {
+    ...RANGE_OSC2_OCTAVES,
+    default: DEFAULT_OSC2_OCTAVE_OFFSET,
+    label: 'OCTAVE (OSC 1)',
+    group: 'envelope',
     supportedEngines: ['monoSynth', 'membraneSynth'],
   },
   attack: {

@@ -42,6 +42,20 @@ export const resolveSecondaryEnvelope = ({
   secondaryEnvelope,
 }) => (oscAdsrSync ? primaryEnvelope : secondaryEnvelope);
 
+export const calculatePrimaryDetuneCents = (
+  baseDetune,
+  osc1Octave = DEFAULT_OSC2_OCTAVE_OFFSET,
+) =>
+  (baseDetune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc1Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET) * CENTS_PER_OCTAVE;
+
+export const calculateDrumPrimaryDetune = (
+  baseDetune,
+  osc1Octave = DEFAULT_OSC2_OCTAVE_OFFSET,
+) =>
+  (baseDetune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc1Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET) * DRUM_OCTAVE_DETUNE_UNIT;
+
 export const calculateCombinedDetuneCents = (
   baseDetune,
   osc2Detune,

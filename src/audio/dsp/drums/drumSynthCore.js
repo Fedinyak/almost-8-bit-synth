@@ -11,6 +11,7 @@ import {
 import {
   calculateDualOscillatorWeights,
   resolveSecondaryEnvelope,
+  calculateDrumPrimaryDetune,
   calculateDrumCombinedDetune,
 } from '../shared/dualOscillatorMath';
 import {
@@ -51,6 +52,7 @@ const createDrumEnvelopeState = (presetConfig) => {
 
   const envelopeState = {
     oscillatorType: initialWaveform,
+    osc1Octave: presetConfig?.osc1Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET,
     attack: initialAttack,
     decay: initialDecay,
     release: initialRelease,
@@ -272,7 +274,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         drumName,
         ctxTime,
         totalDrumDuration,
-        detuneValue,
+        calculateDrumPrimaryDetune(detuneValue, adapter.envelope.osc1Octave),
         adapter.envelope.oscillatorType,
       );
 

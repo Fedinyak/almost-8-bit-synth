@@ -50,6 +50,7 @@ for (let i = 0; i < totalInstruments; i++) {
   preprocessedSynths[name] = {
     ...config,
     oscillatorType: initialWaveform,
+    osc1Octave: DEFAULT_OSC2_OCTAVE_OFFSET,
     osc2Active: DEFAULT_OSC2_ACTIVE,
     osc2Type: initialWaveform,
     oscMix: DEFAULT_OSC_MIX_RATIO,

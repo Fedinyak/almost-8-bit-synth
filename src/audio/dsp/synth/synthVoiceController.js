@@ -5,6 +5,7 @@ import {
 import {
   calculateDualOscillatorWeights,
   resolveSecondaryEnvelope,
+  calculatePrimaryDetuneCents,
   calculateCombinedDetuneCents,
 } from '../shared/dualOscillatorMath';
 import { extractNativeAudioContext, getOscillatorType } from './synthHardware';
@@ -103,7 +104,7 @@ export const setupEternalMonoOscillator = (state, presetConfig) => {
     osc,
     primaryType,
     DSP_SILENT_INITIAL_FREQUENCY_HZ,
-    state.detuneValue,
+    calculatePrimaryDetuneCents(state.detuneValue, state.osc1Octave),
     primaryBranch.envGain,
   );
   osc.start(state.ctx.currentTime);
@@ -202,7 +203,7 @@ export const triggerPolySynthVoice = (
     osc,
     getOscillatorType(presetConfig),
     targetFrequency,
-    state.detuneValue,
+    calculatePrimaryDetuneCents(state.detuneValue, state.osc1Octave),
     state.nativeBiquad,
   );
 

@@ -265,6 +265,7 @@ export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
   osc2Sustain: 'osc2SustainLevel',
   osc2Release: 'osc2ReleaseTime',
   osc2Octave: 'osc2Octave',
+  osc1Octave: 'osc1Octave',
 });
 // --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И ЭКСПОНЕНЦИАЛЬНОГО СГЛАЖИВАНИЯ ---
 export const MINIMUM_AUDIO_CHAIN_NODES = 2;

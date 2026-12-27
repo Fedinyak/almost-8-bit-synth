@@ -1,5 +1,8 @@
 import { noteToFrequency } from './synthMath';
-import { calculateCombinedDetuneCents } from '../shared/dualOscillatorMath';
+import {
+  calculatePrimaryDetuneCents,
+  calculateCombinedDetuneCents,
+} from '../shared/dualOscillatorMath';
 import {
   isValidVolumeNumber,
   isValidDetuneNumber,
@@ -84,6 +87,15 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         return;
       }
 
+      if (paramName === 'osc1Octave' && state.nativeOsc && state.ctx) {
+        applyInstantDetune(
+          state.nativeOsc,
+          calculatePrimaryDetuneCents(state.detuneValue, value),
+          state.ctx.currentTime,
+        );
+        return;
+      }
+
       if (paramName === 'osc2Type' && state.nativeOsc2) {
         state.nativeOsc2.type = value;
         return;
@@ -139,7 +151,11 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
       state.detuneValue = val;
 
       if (canUpdateActiveMonoDetune(isMonoEngine, state)) {
-        applyInstantDetune(state.nativeOsc, val, state.ctx.currentTime);
+        applyInstantDetune(
+          state.nativeOsc,
+          calculatePrimaryDetuneCents(val, state.osc1Octave),
+          state.ctx.currentTime,
+        );
         if (state.nativeOsc2) {
           applyInstantDetune(
             state.nativeOsc2,
