@@ -102,10 +102,18 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         return;
       }
 
-      if (paramName === 'osc2Detune' && state.nativeOsc2 && state.ctx) {
+      if (
+        (paramName === 'osc2Detune' || paramName === 'osc2Octave') &&
+        state.nativeOsc2 &&
+        state.ctx
+      ) {
         applyInstantDetune(
           state.nativeOsc2,
-          calculateCombinedDetuneCents(state.detuneValue, value),
+          calculateCombinedDetuneCents(
+            state.detuneValue,
+            state.osc2Detune,
+            state.osc2Octave,
+          ),
           state.ctx.currentTime,
         );
       }
@@ -135,7 +143,11 @@ export const createNativeMonoSynthAdapter = (presetConfig) => {
         if (state.nativeOsc2) {
           applyInstantDetune(
             state.nativeOsc2,
-            calculateCombinedDetuneCents(val, state.osc2Detune),
+            calculateCombinedDetuneCents(
+              val,
+              state.osc2Detune,
+              state.osc2Octave,
+            ),
             state.ctx.currentTime,
           );
         }

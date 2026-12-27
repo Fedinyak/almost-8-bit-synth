@@ -20,9 +20,8 @@ import {
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
   DEFAULT_OSC2_DETUNE_CENTS,
-} from './audioEngineConfig';
-
-import {
+  DEFAULT_OSC2_OCTAVE_OFFSET,
+  RANGE_OSC2_OCTAVES,
   STRATEGY_TYPE_OSCILLATOR,
   STRATEGY_TYPE_NESTED,
   STRATEGY_TYPE_VALUE,
@@ -143,6 +142,10 @@ export const SYNTH_PARAM_STATE_MAP = {
   osc2Detune: {
     stateKey: 'osc2Detune',
     defaultFallback: DEFAULT_OSC2_DETUNE_CENTS,
+  },
+  osc2Octave: {
+    stateKey: 'osc2Octave',
+    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
   },
   osc2Attack: {
     stateKey: 'osc2AttackTime',
@@ -391,6 +394,13 @@ export const SOUND_PARAMS = {
     targetParam: 'pan',
     supportedEngines: ALL_ENGINES,
     hasLFO: true,
+  },
+  osc2Octave: {
+    ...RANGE_OSC2_OCTAVES,
+    default: DEFAULT_OSC2_OCTAVE_OFFSET,
+    label: 'OCTAVE (OSC 2)',
+    group: 'osc2',
+    supportedEngines: ALL_ENGINES,
   },
   detune: {
     ...RANGE_DETUNE_CENTS,

@@ -38,6 +38,9 @@ export const DEFAULT_OSC2_ACTIVE = false;
 export const DEFAULT_OSC2_WAVEFORM = WAVEFORM_SINE;
 export const DEFAULT_OSC_MIX_RATIO = 0.5;
 export const DEFAULT_OSC2_DETUNE_CENTS = 0;
+export const DEFAULT_OSC2_OCTAVE_OFFSET = 0;
+export const RANGE_OSC2_OCTAVES = { min: -2, max: 2, step: 1 };
+export const CENTS_PER_OCTAVE = 1200;
 export const PARAM_GROUP_OSC2 = 'osc2';
 
 // --- ДЕФОЛТНЫЕ СТУДИЙНЫЕ ЗНАЧЕНИЯ ---
@@ -180,6 +183,8 @@ export const DSP_SNARE_FILTER_FREQ_HZ = 1000;
 export const DSP_SNARE_FILTER_Q_VALUE = 1.0;
 export const DSP_HATHAT_FILTER_FREQ_HZ = 3000;
 export const DRUM_DETUNE_SCALE_MULTIPLIER = 12;
+export const DRUM_OCTAVE_DETUNE_UNIT =
+  CENTS_PER_OCTAVE / DRUM_DETUNE_SCALE_MULTIPLIER;
 
 export const SYNTH_DEFAULT_FILTER_Q_VALUE = 1.0;
 export const SYNTH_DEFAULT_PLAYBACK_DURATION_SEC = 0.2;
@@ -259,6 +264,7 @@ export const ENVELOPE_PARAM_TO_FACADE_FIELD_MAP = Object.freeze({
   osc2Decay: 'osc2DecayTime',
   osc2Sustain: 'osc2SustainLevel',
   osc2Release: 'osc2ReleaseTime',
+  osc2Octave: 'osc2Octave',
 });
 // --- КОНСТАНТЫ ЗВУКОВОГО ГРАФА И ЭКСПОНЕНЦИАЛЬНОГО СГЛАЖИВАНИЯ ---
 export const MINIMUM_AUDIO_CHAIN_NODES = 2;

@@ -5,12 +5,13 @@ import {
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
+  DEFAULT_OSC2_OCTAVE_OFFSET,
   DEFAULT_OSC2_DETUNE_CENTS,
 } from '../../../constants/audioEngineConfig';
 import {
   calculateDualOscillatorWeights,
   resolveSecondaryEnvelope,
-  calculateCombinedDetuneCents,
+  calculateDrumCombinedDetune,
 } from '../shared/dualOscillatorMath';
 import {
   createInitialDrumState,
@@ -59,6 +60,7 @@ const createDrumEnvelopeState = (presetConfig) => {
     osc2Active: Boolean(presetConfig?.osc2Active ?? DEFAULT_OSC2_ACTIVE),
     osc2Type: presetConfig?.osc2Type ?? initialWaveform,
     oscMix: presetConfig?.oscMix ?? DEFAULT_OSC_MIX_RATIO,
+    osc2Octave: presetConfig?.osc2Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET,
     osc2Detune: presetConfig?.osc2Detune ?? DEFAULT_OSC2_DETUNE_CENTS,
     oscAdsrSync: Boolean(presetConfig?.oscAdsrSync ?? false),
     osc2AttackTime: presetConfig?.osc2Attack ?? initialAttack,
@@ -311,7 +313,11 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         secondaryGain,
         secondaryTiming.ctxTime,
         secondaryTiming.totalDrumDuration,
-        calculateCombinedDetuneCents(detuneValue, adapter.envelope.osc2Detune),
+        calculateDrumCombinedDetune(
+          detuneValue,
+          adapter.envelope.osc2Detune,
+          adapter.envelope.osc2Octave,
+        ),
         adapter.envelope.osc2Type,
       );
     },

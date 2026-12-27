@@ -3,6 +3,9 @@ import {
   SIGNAL_MAX_AMPLITUDE,
   AUDIO_DEFAULT_DETUNE,
   DEFAULT_OSC_MIX_RATIO,
+  DEFAULT_OSC2_OCTAVE_OFFSET,
+  CENTS_PER_OCTAVE,
+  DRUM_OCTAVE_DETUNE_UNIT,
 } from '../../../constants/audioEngineConfig';
 
 const QUARTER_TURN_RADIANS = Math.PI / 2;
@@ -39,8 +42,23 @@ export const resolveSecondaryEnvelope = ({
   secondaryEnvelope,
 }) => (oscAdsrSync ? primaryEnvelope : secondaryEnvelope);
 
-export const calculateCombinedDetuneCents = (baseDetune, osc2Detune) =>
-  (baseDetune ?? AUDIO_DEFAULT_DETUNE) + (osc2Detune ?? AUDIO_DEFAULT_DETUNE);
+export const calculateCombinedDetuneCents = (
+  baseDetune,
+  osc2Detune,
+  osc2Octave = DEFAULT_OSC2_OCTAVE_OFFSET,
+) =>
+  (baseDetune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc2Detune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc2Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET) * CENTS_PER_OCTAVE;
+
+export const calculateDrumCombinedDetune = (
+  baseDetune,
+  osc2Detune,
+  osc2Octave = DEFAULT_OSC2_OCTAVE_OFFSET,
+) =>
+  (baseDetune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc2Detune ?? AUDIO_DEFAULT_DETUNE) +
+  (osc2Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET) * DRUM_OCTAVE_DETUNE_UNIT;
 
 export const resolveLongestTailDuration = (
   primaryDuration,

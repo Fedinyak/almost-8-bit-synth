@@ -113,7 +113,11 @@ export const setupEternalMonoOscillator = (state, presetConfig) => {
     osc2,
     secondaryType,
     DSP_SILENT_INITIAL_FREQUENCY_HZ,
-    calculateCombinedDetuneCents(state.detuneValue, state.osc2Detune),
+    calculateCombinedDetuneCents(
+      state.detuneValue,
+      state.osc2Detune,
+      state.osc2Octave,
+    ),
     secondaryBranch.envGain,
   );
   osc2.start(state.ctx.currentTime);
