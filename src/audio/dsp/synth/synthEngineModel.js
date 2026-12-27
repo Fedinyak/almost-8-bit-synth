@@ -2,6 +2,7 @@ import {
   ZERO_AUDIO_AMPLITUDE,
   SIGNAL_MAX_AMPLITUDE,
   ANALYSER_SIZE,
+  AUDIO_DEFAULT_CUTOFF,
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
@@ -106,6 +107,7 @@ export const executeVcaDisconnect = ({
   osc2MixGain,
   noiseSource,
   noiseEnvGain,
+  noiseFilter,
   noiseLevelGain,
 }) => {
   safelyStopConstantSource(noiseSource);
@@ -114,6 +116,7 @@ export const executeVcaDisconnect = ({
   disconnectAudioNodeSafely(osc2EnvGain);
   disconnectAudioNodeSafely(osc2MixGain);
   disconnectAudioNodeSafely(noiseEnvGain);
+  disconnectAudioNodeSafely(noiseFilter);
   disconnectAudioNodeSafely(noiseLevelGain);
   disconnectAudioNodeSafely(vcaNode);
 };
@@ -131,6 +134,7 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     oscillatorType: initialWaveform,
     noiseLevel: presetConfig?.noiseLevel ?? DEFAULT_NOISE_LEVEL,
     noiseColor: presetConfig?.noiseColor ?? DEFAULT_NOISE_COLOR,
+    noiseTone: presetConfig?.noiseTone ?? AUDIO_DEFAULT_CUTOFF,
     osc2Active: Boolean(presetConfig?.osc2Active ?? DEFAULT_OSC2_ACTIVE),
     osc2Type: presetConfig?.osc2Type ?? initialWaveform,
     oscMix: presetConfig?.oscMix ?? DEFAULT_OSC_MIX_RATIO,
@@ -147,6 +151,7 @@ export const createInitialSynthState = (presetConfig, defaults) => {
     osc2MixGain: null,
     noiseSource: null,
     noiseEnvGain: null,
+    noiseFilter: null,
     noiseLevelGain: null,
     vcaNode: null,
     outputNode: null,

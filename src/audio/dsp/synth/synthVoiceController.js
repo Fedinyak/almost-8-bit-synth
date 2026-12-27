@@ -1,5 +1,6 @@
 import {
   ZERO_AUDIO_AMPLITUDE,
+  AUDIO_DEFAULT_CUTOFF,
   DEFAULT_NOISE_LEVEL,
   DEFAULT_NOISE_COLOR,
   DSP_SILENT_INITIAL_FREQUENCY_HZ,
@@ -21,6 +22,7 @@ import {
 import { applyPitchSmoothingRamp } from './synthAudioGraph';
 
 const UNITY_ENVELOPE_DECIBELS = 0;
+const NOISE_FILTER_TYPE = 'lowpass';
 
 const createVoiceBranchNodes = (ctx, targetNode, initialMixWeight) => {
   const envGain = ctx.createGain();
@@ -36,23 +38,36 @@ const createVoiceBranchNodes = (ctx, targetNode, initialMixWeight) => {
 };
 
 const setupNoiseBranch = (state) => {
-  const noiseBranch = createVoiceBranchNodes(
-    state.ctx,
-    state.nativeBiquad,
-    state.noiseLevel ?? DEFAULT_NOISE_LEVEL,
+  const envGain = state.ctx.createGain();
+  envGain.gain.value = ZERO_AUDIO_AMPLITUDE;
+
+  const noiseFilter = state.ctx.createBiquadFilter();
+  noiseFilter.type = NOISE_FILTER_TYPE;
+  noiseFilter.frequency.setValueAtTime(
+    state.noiseTone ?? AUDIO_DEFAULT_CUTOFF,
+    state.ctx.currentTime,
   );
+
+  const levelGain = state.ctx.createGain();
+  levelGain.gain.value = state.noiseLevel ?? DEFAULT_NOISE_LEVEL;
+
   const noiseSource = state.ctx.createBufferSource();
   noiseSource.buffer = createColoredNoiseBuffer(
     state.ctx,
     state.noiseColor ?? DEFAULT_NOISE_COLOR,
   );
   noiseSource.loop = true;
-  noiseSource.connect(noiseBranch.envGain);
+
+  noiseSource.connect(envGain);
+  envGain.connect(noiseFilter);
+  noiseFilter.connect(levelGain);
+  levelGain.connect(state.nativeBiquad);
   noiseSource.start(state.ctx.currentTime);
 
   state.noiseSource = noiseSource;
-  state.noiseEnvGain = noiseBranch.envGain;
-  state.noiseLevelGain = noiseBranch.mixGain;
+  state.noiseEnvGain = envGain;
+  state.noiseFilter = noiseFilter;
+  state.noiseLevelGain = levelGain;
 };
 
 const buildSecondaryEnvelopeState = (state) => {

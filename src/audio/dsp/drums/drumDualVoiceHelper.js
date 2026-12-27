@@ -1,5 +1,6 @@
 import {
   ZERO_AUDIO_AMPLITUDE,
+  AUDIO_DEFAULT_CUTOFF,
   DEFAULT_NOISE_LEVEL,
   DEFAULT_NOISE_COLOR,
   MEMBRANE_SYNTH_TYPE,
@@ -18,6 +19,8 @@ import {
   applyGainEnvelope,
 } from './drumHardware';
 import { synthesisMembraneDrum } from './drumSynthesis';
+
+const NOISE_FILTER_TYPE = 'lowpass';
 
 const isEnablingFlag = (value) => value === true;
 const isDisablingFlag = (value) => value === false;
@@ -161,6 +164,13 @@ export const triggerDrumNoiseLayer = ({
     primarySegment.decay,
   );
 
+  const noiseFilter = state.ctx.createBiquadFilter();
+  noiseFilter.type = NOISE_FILTER_TYPE;
+  noiseFilter.frequency.setValueAtTime(
+    envelopeState.noiseTone ?? AUDIO_DEFAULT_CUTOFF,
+    noiseTiming.ctxTime,
+  );
+
   const noiseBuffer = createColoredNoiseBuffer(
     state.ctx,
     envelopeState.noiseColor ?? DEFAULT_NOISE_COLOR,
@@ -168,8 +178,10 @@ export const triggerDrumNoiseLayer = ({
   const noiseSource = state.ctx.createBufferSource();
   noiseSource.buffer = noiseBuffer;
   noiseSource.loop = true;
-  noiseSource.connect(noiseGain);
-  detachDrumSourceOnEnded(noiseSource, noiseGain);
+
+  noiseSource.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  detachDrumSourceOnEnded(noiseFilter, noiseGain);
   noiseSource.start(noiseTiming.ctxTime, resolveRandomNoiseOffset(noiseBuffer));
   noiseSource.stop(noiseTiming.ctxTime + noiseTiming.totalDrumDuration);
 };

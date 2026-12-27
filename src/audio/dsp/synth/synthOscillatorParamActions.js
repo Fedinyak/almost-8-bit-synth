@@ -3,6 +3,7 @@ import {
   calculateCombinedDetuneCents,
 } from '../shared/dualOscillatorMath';
 import { createColoredNoiseBuffer } from '../shared/noiseBufferGenerator';
+import { updateBiquadFilterFrequency } from '../shared/biquadFilterUtils';
 import { applyInstantDetune } from './synthAudioGraph';
 import { updateDualOscillatorMixNodes } from './synthVoiceController';
 
@@ -15,6 +16,7 @@ const canRetuneSecondaryOscillator = (state) =>
   hasLiveSecondaryOscillator(state) && hasAudioContext(state);
 const canUpdateNoiseLevel = (state) =>
   Boolean(state.noiseLevelGain && state.ctx);
+const canUpdateNoiseTone = (state) => Boolean(state.noiseFilter && state.ctx);
 const canRestartNoiseBuffer = (state) =>
   Boolean(state.noiseEnvGain && state.ctx);
 const isEnablingFlag = (value) => value === true;
@@ -95,6 +97,11 @@ const applyNoiseLevel = (state, value) => {
   state.noiseLevelGain.gain.setValueAtTime(value, state.ctx.currentTime);
 };
 
+const applyNoiseTone = (state, value) => {
+  if (!canUpdateNoiseTone(state)) return;
+  updateBiquadFilterFrequency(state.noiseFilter, state.ctx, value);
+};
+
 const applyNoiseColor = (state, value) => {
   if (!canRestartNoiseBuffer(state)) return;
 
@@ -117,6 +124,7 @@ const SYNTH_OSCILLATOR_PARAM_HANDLERS = Object.freeze({
   osc2Detune: applySecondaryPitchOffset,
   osc2Octave: applySecondaryPitchOffset,
   noiseLevel: applyNoiseLevel,
+  noiseTone: applyNoiseTone,
   noiseColor: applyNoiseColor,
 });
 

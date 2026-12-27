@@ -134,6 +134,10 @@ export const SYNTH_PARAM_STATE_MAP = {
     stateKey: 'noiseLevel',
     defaultFallback: DEFAULT_NOISE_LEVEL,
   },
+  noiseTone: {
+    stateKey: 'noiseTone',
+    defaultFallback: AUDIO_DEFAULT_CUTOFF,
+  },
   oscMix: {
     stateKey: 'oscMix',
     defaultFallback: DEFAULT_OSC_MIX_RATIO,
@@ -295,6 +299,13 @@ export const SOUND_PARAMS = {
     isTextParam: true,
     storesDictionaryAudioValue: true,
     dictionaryKey: 'NOISE_COLORS',
+    supportedEngines: ALL_ENGINES,
+  },
+  noiseTone: {
+    ...RANGE_FILTER_HZ,
+    default: AUDIO_DEFAULT_CUTOFF,
+    label: 'NOISE TONE HZ',
+    group: 'envelope',
     supportedEngines: ALL_ENGINES,
   },
   osc2Active: {
