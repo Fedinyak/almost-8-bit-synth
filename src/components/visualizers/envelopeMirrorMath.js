@@ -9,13 +9,19 @@ import {
 } from '../../constants/audioEngineConfig';
 import { resolveSecondaryEnvelope } from '../../audio/dsp/shared/dualOscillatorMath';
 
+const MEMBRANE_ENGINE_TYPE = 'membraneSynth';
+const DRUM_DECAY_KNEE_GAIN_RATIO = 0.35;
 const MIN_SEGMENT_DURATION_SEC = 0.005;
 const SUSTAIN_HOLD_PREVIEW_SEC = 0.25;
 const MIN_TOTAL_DURATION_SEC = 0.05;
 
-const isMonoSynthEngine = (instrumentSettings) =>
-  (instrumentSettings?.engineType || ENGINE_TYPE_MONO_SYNTH) ===
-  ENGINE_TYPE_MONO_SYNTH;
+const resolveEngineType = (instrumentSettings) =>
+  instrumentSettings?.engineType || ENGINE_TYPE_MONO_SYNTH;
+
+const isMonoSynthEngine = (engineType) => engineType === ENGINE_TYPE_MONO_SYNTH;
+
+const isMembraneDrumEngine = (engineType) =>
+  engineType === MEMBRANE_ENGINE_TYPE;
 
 const isSecondaryLayerActive = (instrumentSettings) =>
   Boolean(instrumentSettings?.osc2Active);
@@ -62,19 +68,37 @@ const resolveSecondaryEnvelopeConfig = (instrumentSettings, primaryEnvelope) =>
     },
   });
 
-const calculateEnvelopeTotalTime = (envelope, isMonoSynth) =>
-  isMonoSynth
-    ? envelope.attack +
+const calculateEnvelopeTotalTime = (envelope, engineType) => {
+  if (isMonoSynthEngine(engineType)) {
+    return (
+      envelope.attack +
       envelope.decay +
       SUSTAIN_HOLD_PREVIEW_SEC +
       envelope.release
-    : envelope.attack + envelope.decay;
+    );
+  }
 
-const buildEnvelopeTimeNodes = (envelope, isMonoSynth) => {
+  if (isMembraneDrumEngine(engineType)) {
+    return envelope.attack + envelope.decay + envelope.release;
+  }
+
+  return envelope.attack + envelope.decay;
+};
+
+const buildEnvelopeTimeNodes = (envelope, engineType) => {
   const attackEnd = envelope.attack;
   const decayEnd = attackEnd + envelope.decay;
 
-  if (!isMonoSynth) {
+  if (isMembraneDrumEngine(engineType)) {
+    return [
+      { time: ZERO_AUDIO_AMPLITUDE, level: ZERO_AUDIO_AMPLITUDE },
+      { time: attackEnd, level: SIGNAL_MAX_AMPLITUDE },
+      { time: decayEnd, level: DRUM_DECAY_KNEE_GAIN_RATIO },
+      { time: decayEnd + envelope.release, level: ZERO_AUDIO_AMPLITUDE },
+    ];
+  }
+
+  if (!isMonoSynthEngine(engineType)) {
     return [
       { time: ZERO_AUDIO_AMPLITUDE, level: ZERO_AUDIO_AMPLITUDE },
       { time: attackEnd, level: SIGNAL_MAX_AMPLITUDE },
@@ -112,12 +136,12 @@ export const buildEnvelopeMirrorModel = ({
   renderWidth,
   renderHeight,
 }) => {
-  const isMonoSynth = isMonoSynthEngine(instrumentSettings);
+  const engineType = resolveEngineType(instrumentSettings);
   const primaryEnvelope = resolvePrimaryEnvelopeConfig(instrumentSettings);
-  const primaryNodes = buildEnvelopeTimeNodes(primaryEnvelope, isMonoSynth);
+  const primaryNodes = buildEnvelopeTimeNodes(primaryEnvelope, engineType);
   const primaryDuration = calculateEnvelopeTotalTime(
     primaryEnvelope,
-    isMonoSynth,
+    engineType,
   );
 
   const hasSecondary = isSecondaryLayerActive(instrumentSettings);
@@ -126,10 +150,10 @@ export const buildEnvelopeMirrorModel = ({
     ? resolveSecondaryEnvelopeConfig(instrumentSettings, primaryEnvelope)
     : null;
   const secondaryNodes = secondaryEnvelope
-    ? buildEnvelopeTimeNodes(secondaryEnvelope, isMonoSynth)
+    ? buildEnvelopeTimeNodes(secondaryEnvelope, engineType)
     : null;
   const secondaryDuration = secondaryEnvelope
-    ? calculateEnvelopeTotalTime(secondaryEnvelope, isMonoSynth)
+    ? calculateEnvelopeTotalTime(secondaryEnvelope, engineType)
     : ZERO_AUDIO_AMPLITUDE;
 
   const sharedTotalDuration = Math.max(

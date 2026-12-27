@@ -2,6 +2,7 @@ import {
   ZERO_AUDIO_AMPLITUDE,
   DEFAULT_NOISE_LEVEL,
   DEFAULT_NOISE_COLOR,
+  MEMBRANE_SYNTH_TYPE,
 } from '../../../constants/audioEngineConfig';
 import {
   resolveSecondaryEnvelope,
@@ -17,8 +18,14 @@ import { synthesisMembraneDrum } from './drumSynthesis';
 
 const isEnablingFlag = (value) => value === true;
 const isDisablingFlag = (value) => value === false;
+const isMembraneDrumType = (typeString) => typeString === MEMBRANE_SYNTH_TYPE;
 const hasActiveDrumNoiseLevel = (noiseLevel) =>
   typeof noiseLevel === 'number' && noiseLevel > ZERO_AUDIO_AMPLITUDE;
+
+const resolveDrumReleaseDuration = (typeString, releaseValue) =>
+  isMembraneDrumType(typeString)
+    ? (releaseValue ?? ZERO_AUDIO_AMPLITUDE)
+    : ZERO_AUDIO_AMPLITUDE;
 
 const detachDrumSourceOnEnded = (sourceNode, targetNode) => {
   sourceNode.onended = () => {
@@ -70,20 +77,48 @@ export const applyDrumOscillatorParamAction = (
   handler(envelopeState, value, settingsSnapshot);
 };
 
-export const resolvePrimaryDrumSegment = (envelopeState) => ({
-  attack: envelopeState.attackTime ?? envelopeState.attack,
-  decay: envelopeState.decayTime ?? envelopeState.decay,
-});
+export const resolvePrimaryDrumSegment = (
+  envelopeState,
+  typeString = MEMBRANE_SYNTH_TYPE,
+) => {
+  const attack = envelopeState.attackTime ?? envelopeState.attack;
+  const decay = envelopeState.decayTime ?? envelopeState.decay;
+  const release = resolveDrumReleaseDuration(
+    typeString,
+    envelopeState.releaseTime ?? envelopeState.release,
+  );
 
-const resolveSecondaryDrumSegment = (envelopeState, primarySegment) =>
-  resolveSecondaryEnvelope({
+  return {
+    attack,
+    decay,
+    release,
+    tailDuration: decay + release,
+  };
+};
+
+const resolveSecondaryDrumSegment = (
+  envelopeState,
+  primarySegment,
+  typeString,
+) => {
+  const resolved = resolveSecondaryEnvelope({
     oscAdsrSync: Boolean(envelopeState.oscAdsrSync),
     primaryEnvelope: primarySegment,
     secondaryEnvelope: {
       attack: envelopeState.osc2AttackTime ?? primarySegment.attack,
       decay: envelopeState.osc2DecayTime ?? primarySegment.decay,
+      release: envelopeState.osc2ReleaseTime ?? primarySegment.release,
     },
   });
+  const release = resolveDrumReleaseDuration(typeString, resolved.release);
+
+  return {
+    attack: resolved.attack,
+    decay: resolved.decay,
+    release,
+    tailDuration: resolved.decay + release,
+  };
+};
 
 export const triggerDrumNoiseLayer = ({
   state,
@@ -103,7 +138,7 @@ export const triggerDrumNoiseLayer = ({
     state.ctx,
     time,
     primarySegment.attack,
-    primarySegment.decay,
+    primarySegment.tailDuration,
   );
   const noiseGain = createDrumSignalChain(
     state.ctx,
@@ -120,6 +155,7 @@ export const triggerDrumNoiseLayer = ({
     primarySegment.attack,
     noiseTiming.totalDrumDuration,
     baseLinearGain * noiseLevel,
+    primarySegment.decay,
   );
 
   const noiseSource = state.ctx.createBufferSource();
@@ -135,6 +171,7 @@ export const triggerDrumNoiseLayer = ({
 
 export const triggerSecondaryDrumVoice = ({
   state,
+  typeString = MEMBRANE_SYNTH_TYPE,
   envelopeState,
   primarySegment,
   targetInputNode,
@@ -144,12 +181,13 @@ export const triggerSecondaryDrumVoice = ({
   const secondarySegment = resolveSecondaryDrumSegment(
     envelopeState,
     primarySegment,
+    typeString,
   );
   const secondaryTiming = calculateTimelineTimes(
     state.ctx,
     time,
     secondarySegment.attack,
-    secondarySegment.decay,
+    secondarySegment.tailDuration,
   );
   const secondaryGain = createDrumSignalChain(
     state.ctx,
@@ -166,6 +204,7 @@ export const triggerSecondaryDrumVoice = ({
     secondarySegment.attack,
     secondaryTiming.totalDrumDuration,
     secondaryLinearGain,
+    secondarySegment.decay,
   );
 
   synthesisMembraneDrum(

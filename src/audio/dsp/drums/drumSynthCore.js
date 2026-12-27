@@ -199,7 +199,10 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
       if (!isDrumReadyForPlayback(isInitialized, ctx)) return;
       ensureAudioContextIsActive(ctx);
 
-      const primarySegment = resolvePrimaryDrumSegment(adapter.envelope);
+      const primarySegment = resolvePrimaryDrumSegment(
+        adapter.envelope,
+        typeString,
+      );
       const isOsc2Active = Boolean(adapter.envelope.osc2Active);
       const { primaryWeight, secondaryWeight } = calculateDualOscillatorWeights(
         isOsc2Active,
@@ -211,7 +214,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         ctx,
         time,
         primarySegment.attack,
-        primarySegment.decay,
+        primarySegment.tailDuration,
       );
       const targetInputNode = resolveDrumInputNode(state);
       const drumGain = createDrumSignalChain(
@@ -229,6 +232,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         primarySegment.attack,
         totalDrumDuration,
         baseLinearGain * primaryWeight,
+        primarySegment.decay,
       );
 
       dispatchDrumSynthesis(
@@ -258,6 +262,7 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
 
       triggerSecondaryDrumVoice({
         state,
+        typeString,
         envelopeState: adapter.envelope,
         primarySegment,
         targetInputNode,

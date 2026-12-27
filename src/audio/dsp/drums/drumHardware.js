@@ -24,6 +24,7 @@ export {
 const VOLUME_PROXY_PROPERTY_KEY = 'volume';
 const VOLUME_GETTER_METHOD_NAME = 'getVolume';
 const VOLUME_SETTER_METHOD_NAME = 'setVolume';
+const DRUM_DECAY_KNEE_GAIN_RATIO = 0.35;
 
 export const isValidVolumeNumber = (val) =>
   typeof val === 'number' && !Number.isNaN(val);
@@ -44,6 +45,11 @@ const isFutureContextTime = (requestedTime, now) =>
 
 const hasConnectMethod = (node) =>
   Boolean(node && typeof node.connect === 'function');
+
+const hasTwoStageDecayKnee = (decayDuration, totalDuration, attack) =>
+  typeof decayDuration === 'number' &&
+  decayDuration > ZERO_AUDIO_AMPLITUDE &&
+  attack + decayDuration < totalDuration;
 
 const resolveNativeAudioDestination = (toneNode) => {
   const target = toneNode.input || toneNode;
@@ -161,9 +167,18 @@ export const applyGainEnvelope = (
   attack,
   totalDuration,
   targetGain,
+  decayDuration = null,
 ) => {
   gainParam.setValueAtTime(ZERO_AUDIO_AMPLITUDE, ctxTime);
   gainParam.linearRampToValueAtTime(targetGain, ctxTime + attack);
+
+  if (hasTwoStageDecayKnee(decayDuration, totalDuration, attack)) {
+    gainParam.linearRampToValueAtTime(
+      targetGain * DRUM_DECAY_KNEE_GAIN_RATIO,
+      ctxTime + attack + decayDuration,
+    );
+  }
+
   gainParam.linearRampToValueAtTime(
     ZERO_AUDIO_AMPLITUDE,
     ctxTime + totalDuration,
