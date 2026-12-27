@@ -1,7 +1,4 @@
-import {
-  EFFECT_DEVICES,
-  TEXT_PARAM_DICTIONARIES,
-} from '../../constants/soundParamsConfig';
+import { TEXT_PARAM_DICTIONARIES } from '../../constants/soundParamsConfig';
 import {
   PARAM_GROUP_OSC2,
   OSC2_ACTIVE_PARAM_KEY,
@@ -12,11 +9,8 @@ import {
   SIGNAL_MAX_AMPLITUDE,
 } from '../../constants/audioEngineConfig';
 import {
-  getNoteSyncOptions,
   clampSyncNoteIndex,
   resolveSyncNoteLabel,
-  convertSyncNoteToRateHz,
-  findNearestSyncNoteIndex,
 } from '../../audio/dsp/shared/lfoRateUtils';
 import {
   MIN_DELAY_TIME_SEC,
@@ -24,21 +18,19 @@ import {
   FREE_DELAY_STEP_SEC,
   DEFAULT_DELAY_TIME_SEC,
   DEFAULT_DELAY_SYNC_STATE,
-  convertDelayNotationToFreeSeconds,
-  findNearestDelayNoteIndex,
 } from '../../audio/dsp/shared/delayTimeUtils';
+import {
+  resolveRateSyncDevice,
+  resolveTimeSyncDevice,
+  resolveMaxSyncNoteIndex,
+  resolveModeToggle,
+} from './audioParamSyncModel';
 
-const FREQUENCY_TARGET_PARAM = 'frequency';
-const DELAY_TIME_TARGET_PARAM = 'delayTime';
 const DEFAULT_ENGINE_TYPE = 'monoSynth';
-const MODE_LABEL_HZ = 'HZ';
-const MODE_LABEL_SEC = 'SEC';
-const MODE_LABEL_SYNC = 'SYNC';
 const MAX_LFO_MODULATION_SPAN = 0.5;
 const PERCENT_MULTIPLIER = 100;
 const SYNC_SLIDER_MIN_INDEX = 0;
 const SYNC_SLIDER_STEP_INDEX = 1;
-const LAST_ITEM_OFFSET = 1;
 const NUMERIC_DECIMAL_PLACES = 3;
 const SECONDS_DECIMAL_PLACES = 2;
 const FALLBACK_DISPLAY_TEXT = '0.000';
@@ -56,18 +48,6 @@ const storesDictionaryAudioValue = (config) =>
 const hasBypassIndicatorConfig = (config) =>
   Boolean(config.isEffect && typeof config.bypassValue === 'number');
 
-const isFrequencyEffectParam = (config) =>
-  Boolean(config.isEffect && config.targetParam === FREQUENCY_TARGET_PARAM);
-
-const isDelayTimeEffectParam = (config) =>
-  Boolean(config.isEffect && config.targetParam === DELAY_TIME_TARGET_PARAM);
-
-const hasDeviceRateSyncKeys = (device) =>
-  Boolean(device?.syncKey && device?.syncNoteKey);
-
-const hasDeviceTimeSyncKeys = (device) =>
-  Boolean(device?.timeSyncKey && device?.freeTimeKey);
-
 const hasSupportedEnginesList = (config) =>
   Array.isArray(config.supportedEngines);
 
@@ -79,7 +59,7 @@ const isSecondaryGroupControl = (paramName, config) =>
   config.group === PARAM_GROUP_OSC2 && paramName !== OSC2_ACTIVE_PARAM_KEY;
 
 const isOsc2DisabledInSettings = (instrumentSettings) =>
-  !Boolean(instrumentSettings?.osc2Active);
+  !instrumentSettings?.osc2Active;
 
 const isOsc2ControlLocked = (paramName, config, instrumentSettings) => {
   if (!isSecondaryGroupControl(paramName, config)) {
@@ -107,30 +87,6 @@ const resolveDictionarySliderIndex = (rawValue, targetDictionary) => {
   return matchedIndex >= SYNC_SLIDER_MIN_INDEX
     ? matchedIndex
     : SYNC_SLIDER_MIN_INDEX;
-};
-
-const findDeviceByPredicate = (config, predicate) => {
-  const devices = Object.values(EFFECT_DEVICES);
-  return (
-    devices.find(
-      (device) => device.nodeKey === config.nodeKey && predicate(device),
-    ) ?? null
-  );
-};
-
-const resolveRateSyncDevice = (config) =>
-  isFrequencyEffectParam(config)
-    ? findDeviceByPredicate(config, hasDeviceRateSyncKeys)
-    : null;
-
-const resolveTimeSyncDevice = (config) =>
-  isDelayTimeEffectParam(config)
-    ? findDeviceByPredicate(config, hasDeviceTimeSyncKeys)
-    : null;
-
-const resolveMaxSyncNoteIndex = () => {
-  const options = getNoteSyncOptions();
-  return Math.max(SYNC_SLIDER_MIN_INDEX, options.length - LAST_ITEM_OFFSET);
 };
 
 const formatDefaultDisplayValue = (sliderValue, targetDictionary) => {
@@ -164,117 +120,6 @@ const calculateLfoCorridorBounds = (config, sliderValue, lfoDepth) => {
     left: `${leftBound * PERCENT_MULTIPLIER}%`,
     width: `${(rightBound - leftBound) * PERCENT_MULTIPLIER}%`,
   };
-};
-
-const buildRateModeTransition = ({
-  paramName,
-  config,
-  rateDevice,
-  sliderValue,
-  syncNoteIndex,
-  nextSync,
-}) => {
-  const convertedParamName = nextSync ? rateDevice.syncNoteKey : paramName;
-  const convertedValue = nextSync
-    ? findNearestSyncNoteIndex(sliderValue)
-    : convertSyncNoteToRateHz(
-        syncNoteIndex,
-        config.min,
-        config.max,
-        config.step,
-      );
-
-  return {
-    modeParamKey: rateDevice.syncKey,
-    nextSync,
-    convertedParamName,
-    convertedValue,
-    directDictionaryIndex: null,
-  };
-};
-
-const buildTimeModeTransition = ({
-  paramName,
-  timeDevice,
-  targetDictionary,
-  sliderValue,
-  freeDelaySec,
-  nextSync,
-}) => {
-  const audioValues = targetDictionary?.audioValues ?? [];
-
-  if (nextSync) {
-    const nearestIndex = findNearestDelayNoteIndex(freeDelaySec, audioValues);
-    return {
-      modeParamKey: timeDevice.timeSyncKey,
-      nextSync,
-      convertedParamName: paramName,
-      convertedValue: nearestIndex,
-      directDictionaryIndex: nearestIndex,
-    };
-  }
-
-  const currentNotation = audioValues[sliderValue];
-  const convertedSeconds = convertDelayNotationToFreeSeconds(currentNotation);
-
-  return {
-    modeParamKey: timeDevice.timeSyncKey,
-    nextSync,
-    convertedParamName: timeDevice.freeTimeKey,
-    convertedValue: convertedSeconds,
-    directDictionaryIndex: null,
-  };
-};
-
-const resolveModeToggle = ({
-  paramName,
-  config,
-  rateDevice,
-  timeDevice,
-  targetDictionary,
-  sliderValue,
-  syncNoteIndex,
-  freeDelaySec,
-  isRateSync,
-  isTimeSync,
-}) => {
-  if (rateDevice) {
-    return {
-      paramKey: rateDevice.syncKey,
-      freeLabel: MODE_LABEL_HZ,
-      syncLabel: MODE_LABEL_SYNC,
-      isSyncActive: isRateSync,
-      buildTransition: (nextSync) =>
-        buildRateModeTransition({
-          paramName,
-          config,
-          rateDevice,
-          sliderValue,
-          syncNoteIndex,
-          nextSync,
-        }),
-    };
-  }
-
-  if (timeDevice) {
-    return {
-      paramKey: timeDevice.timeSyncKey,
-      freeLabel: MODE_LABEL_SEC,
-      syncLabel: MODE_LABEL_SYNC,
-      isSyncActive: isTimeSync,
-      buildTransition: (nextSync) =>
-        buildTimeModeTransition({
-          paramName,
-          timeDevice,
-          targetDictionary,
-          sliderValue,
-          freeDelaySec,
-          nextSync,
-        }),
-    };
-  }
-
-  return null;
 };
 
 const resolveSliderViewModel = ({
@@ -378,6 +223,7 @@ export const buildAudioParamControlViewModel = ({
   const isEffectActive = hasBypassIndicator
     ? rawInitialValue !== config.bypassValue
     : false;
+
   const isLfoTarget =
     Boolean(instrumentSettings?.lfoActive) &&
     instrumentSettings?.lfoTarget === paramName &&
@@ -385,6 +231,7 @@ export const buildAudioParamControlViewModel = ({
     !isRateSync &&
     !isFreeDelay;
   const lfoDepth = instrumentSettings?.lfoDepth ?? ZERO_AUDIO_AMPLITUDE;
+
   return {
     isDisabled,
     isBoolean: isBooleanControl(config),

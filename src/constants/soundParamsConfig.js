@@ -12,10 +12,11 @@ import {
   RANGE_FILTER_HZ,
   RANGE_DETUNE_CENTS,
   ALL_ENGINES,
-  RAW_DRUM_PRESETS,
-  STATIC_DRUM_TYPE_MAP,
   AUDIO_DEFAULT_HIGHPASS_CUTOFF,
   WAVEFORM_OPTIONS,
+  NOISE_COLOR_OPTIONS,
+  DEFAULT_NOISE_LEVEL,
+  DEFAULT_NOISE_COLOR,
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
@@ -29,21 +30,27 @@ import {
   STRATEGY_TYPE_OSCILLATOR,
   STRATEGY_TYPE_NESTED,
   STRATEGY_TYPE_VALUE,
-  NOISE_COLOR_OPTIONS,
-  DEFAULT_NOISE_LEVEL,
-  DEFAULT_NOISE_COLOR,
 } from './audioEngineConfig';
+
+export {
+  EFFECT_DEVICES,
+  DRUM_EFFECTS_CHAIN,
+  UI_EFFECTS_LIST,
+} from './effectDevicesConfig';
+
+export {
+  SYNTH_PRESETS,
+  DRUM_PRESETS,
+  DRUM_TYPE_MAP,
+} from './instrumentPresetsConfig';
 
 const WAVEFORM_INDEX_MAX = WAVEFORM_OPTIONS.length - WAVEFORM_INDEX_STEP;
 const NOISE_COLOR_INDEX_MAX = NOISE_COLOR_OPTIONS.length - WAVEFORM_INDEX_STEP;
 
-// ============================================================================
-// 1. ГЛОБАЛЬНЫЕ ТЕКСТОВЫЕ СЛОВАРИ
-// ============================================================================
 export const TEXT_PARAM_DICTIONARIES = {
   NOTE_VALUES: {
-    options: ['1/2', '1/4', '1/8', '1/16', '1/32'], // Отображение в UI
-    audioValues: ['2n', '4n', '8n', '16n', '32n'], // Команда для Tone.js
+    options: ['1/2', '1/4', '1/8', '1/16', '1/32'],
+    audioValues: ['2n', '4n', '8n', '16n', '32n'],
   },
   WAVEFORM_TYPES: {
     options: [...WAVEFORM_OPTIONS],
@@ -61,7 +68,6 @@ export const SOUND_PARAM_GROUPS = [
   { key: 'filter', label: 'FILTER:' },
 ];
 
-// --- ИСЧЕРПЫВАЮЩАЯ КАРТА ДИНАМИЧЕСКИХ ПРОКСИ ДЛЯ UI СИНТЕЗАТОРА ---
 export const SYNTH_FACADE_ROUTING = {
   coreAccessors: {
     volume: { get: 'getVolume', set: 'setVolume' },
@@ -101,7 +107,6 @@ export const SYNTH_FACADE_ROUTING = {
       Q: { get: 'getFilterQ', set: 'setFilterQ' },
     },
   },
-  // Теперь стратегии жёстко привязаны к константам
   presetStrategies: {
     oscillatorType: { type: STRATEGY_TYPE_OSCILLATOR },
     portamento: {
@@ -116,9 +121,46 @@ export const SYNTH_FACADE_ROUTING = {
     },
   },
 };
+
 export const SYNTH_PARAM_STATE_MAP = {
   volume: { stateKey: 'volumeValue', defaultKey: 'DEFAULT_LOG_GAIN_DECIBELS' },
   detune: { stateKey: 'detuneValue', defaultFallback: 0 },
+  osc1Octave: {
+    stateKey: 'osc1Octave',
+    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
+  },
+  noiseLevel: {
+    stateKey: 'noiseLevel',
+    defaultFallback: DEFAULT_NOISE_LEVEL,
+  },
+  oscMix: {
+    stateKey: 'oscMix',
+    defaultFallback: DEFAULT_OSC_MIX_RATIO,
+  },
+  osc2Octave: {
+    stateKey: 'osc2Octave',
+    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
+  },
+  osc2Detune: {
+    stateKey: 'osc2Detune',
+    defaultFallback: DEFAULT_OSC2_DETUNE_CENTS,
+  },
+  osc2Attack: {
+    stateKey: 'osc2AttackTime',
+    defaultKey: 'DEFAULT_ATTACK_RAMP_TIME_SEC',
+  },
+  osc2Decay: {
+    stateKey: 'osc2DecayTime',
+    defaultKey: 'DEFAULT_DECAY_RAMP_TIME_SEC',
+  },
+  osc2Sustain: {
+    stateKey: 'osc2SustainLevel',
+    defaultKey: 'DEFAULT_SUSTAIN_GAIN_MULTIPLIER',
+  },
+  osc2Release: {
+    stateKey: 'osc2ReleaseTime',
+    defaultKey: 'DEFAULT_RELEASE_RAMP_TIME_SEC',
+  },
   filterLowpassCutoff: {
     stateKey: 'filterCutoffValue',
     defaultKey: 'DEFAULT_FILTER_CUTOFF_HZ',
@@ -149,213 +191,8 @@ export const SYNTH_PARAM_STATE_MAP = {
     stateKey: 'portamentoTime',
     defaultKey: 'DEFAULT_PORTAMENTO_SEC',
   },
-  oscMix: {
-    stateKey: 'oscMix',
-    defaultFallback: DEFAULT_OSC_MIX_RATIO,
-  },
-  osc2Detune: {
-    stateKey: 'osc2Detune',
-    defaultFallback: DEFAULT_OSC2_DETUNE_CENTS,
-  },
-  osc2Octave: {
-    stateKey: 'osc2Octave',
-    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
-  },
-  osc2Attack: {
-    stateKey: 'osc2AttackTime',
-    defaultKey: 'DEFAULT_ATTACK_RAMP_TIME_SEC',
-  },
-  osc2Decay: {
-    stateKey: 'osc2DecayTime',
-    defaultKey: 'DEFAULT_DECAY_RAMP_TIME_SEC',
-  },
-  osc2Sustain: {
-    stateKey: 'osc2SustainLevel',
-    defaultKey: 'DEFAULT_SUSTAIN_GAIN_MULTIPLIER',
-  },
-  osc2Release: {
-    stateKey: 'osc2ReleaseTime',
-    defaultKey: 'DEFAULT_RELEASE_RAMP_TIME_SEC',
-  },
-  osc1Octave: {
-    stateKey: 'osc1Octave',
-    defaultFallback: DEFAULT_OSC2_OCTAVE_OFFSET,
-  },
-  noiseLevel: {
-    stateKey: 'noiseLevel',
-    defaultFallback: DEFAULT_NOISE_LEVEL,
-  },
-};
-// ============================================================================
-// 2. ЖЕЛЕЗНЫЕ ДЕВАЙСЫ ДЛЯ АУДИО-ДВИЖКА (Убран экспериментальный testLfo)
-// ============================================================================
-export const EFFECT_DEVICES = {
-  saturator: {
-    nodeKey: 'fxSaturator',
-    // ClassRef: Tone.Chebyshev,
-    defaultParams: { order: 3 },
-    label: 'SATURATOR',
-    groupKey: 'saturator',
-    activeKey: 'saturatorActive',
-  }, // СЛЕСАРНЫЙ САУНД-ЖИР
-  crusher: {
-    nodeKey: 'fxBitcrusher',
-    // ClassRef: Tone.BitCrusher,
-    defaultParams: { bits: 4 },
-    label: 'BITCRUSHER',
-    groupKey: 'crusher',
-    activeKey: 'bitcrusherActive',
-  },
-  distortion: {
-    nodeKey: 'fxDistortion',
-    // ClassRef: Tone.Distortion,
-    defaultParams: { distortion: 1.5, oversample: '4x' },
-    label: 'DISTORTION',
-    groupKey: 'distortion',
-    activeKey: 'distortionActive',
-  },
-  filter: {
-    nodeKey: 'fxFilter',
-    // ClassRef: Tone.Filter,
-    defaultParams: { type: 'lowpass', frequency: 10000 },
-    label: 'LOWPASS FILTER',
-    groupKey: 'filter',
-  },
-  filterHigh: {
-    nodeKey: 'fxFilterHigh',
-    // ClassRef: Tone.Filter,
-    defaultParams: { type: 'highpass', frequency: 20 },
-    label: 'HIGHPASS FILTER',
-    groupKey: 'filter',
-  },
-  chorus: {
-    nodeKey: 'fxChorus',
-    // ClassRef: Tone.Chorus,
-    defaultParams: { frequency: 1.5, delayTime: 3.5, depth: 0.7 },
-    label: 'CHORUS / FLANGER',
-    groupKey: 'chorus',
-    activeKey: 'chorusActive',
-    syncKey: 'chorusSync',
-    syncNoteKey: 'chorusSyncNote',
-  }, // СТЕРЕО-ХОРУС ДЛЯ ОБЪЕМА
-  delay: {
-    nodeKey: 'fxDelay',
-    // ClassRef: Tone.FeedbackDelay,
-    defaultParams: { delayTime: 0.25, feedback: 0.25 },
-    label: 'DELAY',
-    groupKey: 'delay',
-    activeKey: 'delayActive',
-    timeSyncKey: 'delaySync',
-    freeTimeKey: 'delayTimeFree',
-  },
-  pingpong: {
-    nodeKey: 'fxPingPong',
-    // ClassRef: Tone.PingPongDelay,
-    defaultParams: { delayTime: 0.25, feedback: 0.3 },
-    label: 'PING-PONG DELAY',
-    groupKey: 'pingpong',
-    activeKey: 'pingpongActive',
-    timeSyncKey: 'pingpongSync',
-    freeTimeKey: 'pingpongTimeFree',
-  },
-  reverb: {
-    nodeKey: 'fxReverb',
-    // ClassRef: Tone.Reverb,
-    defaultParams: { roomSize: 0.7, wet: 0.3 },
-    label: 'SPACE REVERB',
-    groupKey: 'reverb',
-    activeKey: 'reverbActive',
-  },
-  panner: {
-    nodeKey: 'fxPanner',
-    // ClassRef: Tone.AutoPanner,
-    defaultParams: { frequency: 1.0, depth: 0.8 },
-    label: 'AUTO PANNER',
-    groupKey: 'panner',
-    activeKey: 'pannerActive',
-    syncKey: 'pannerSync',
-    syncNoteKey: 'pannerSyncNote',
-  },
-  phaser: {
-    nodeKey: 'fxPhaser',
-    // ClassRef: Tone.Phaser,
-    defaultParams: { frequency: 0.5, octaves: 3, baseFrequency: 350 },
-    label: 'PHASER',
-    groupKey: 'phaser',
-    activeKey: 'phaserActive',
-    syncKey: 'phaserSync',
-    syncNoteKey: 'phaserSyncNote',
-  },
-  tremolo: {
-    nodeKey: 'fxTremolo',
-    // ClassRef: Tone.Tremolo,
-    defaultParams: { frequency: 5.0, depth: 0.5 },
-    label: 'TREMOLO',
-    groupKey: 'tremolo',
-    activeKey: 'tremoloActive',
-    syncKey: 'tremoloSync',
-    syncNoteKey: 'tremoloSyncNote',
-  },
-  freqShifter: {
-    nodeKey: 'fxFreqShifter',
-    // ClassRef: Tone.FrequencyShifter,
-    defaultParams: { frequency: 0 },
-    label: 'FREQ SHIFTER',
-    groupKey: 'freqShifter',
-    activeKey: 'freqShifterActive',
-  },
-  pitchShifter: {
-    nodeKey: 'fxPitchShifter',
-    // ClassRef: Tone.PitchShift,
-    defaultParams: { pitch: 0 },
-    label: 'PITCH SHIFTER',
-    groupKey: 'pitchShifter',
-    activeKey: 'pitchShifterActive',
-  },
 };
 
-// СЕТКИ И ПОРЯДОК ЦЕПОЧЕК ЭФФЕКТОВ (Включаем новые модули в общую цепь)
-export const DRUM_EFFECTS_CHAIN = [
-  'saturator',
-  'crusher',
-  'distortion',
-  'filter',
-  'filterHigh',
-  'chorus',
-  'delay',
-  'pingpong',
-  'reverb',
-  'panner',
-  'phaser',
-  'tremolo',
-  'freqShifter',
-  'pitchShifter',
-];
-
-export const UI_EFFECTS_LIST = [
-  'saturator',
-  'crusher',
-  'distortion',
-  'chorus',
-  'delay',
-  'pingpong',
-  'reverb',
-  'panner',
-  'phaser',
-  'tremolo',
-  'freqShifter',
-  'pitchShifter',
-];
-
-// 🔥 АВТО-СБОРЩИК ДЕФОЛТОВ: Теперь он автоматически выставит saturatorActive: false и chorusActive: false на лету!
-const DEFAULT_FX_SWITCHES = Object.values(EFFECT_DEVICES).reduce((acc, dev) => {
-  if (dev.activeKey) acc[dev.activeKey] = false;
-  return acc;
-}, {});
-
-// ============================================================================
-// 3. РАБОЧИЙ ПАСПОРТ РУЧЕК (Добавили Detune, Сатуратор и Хорус)
-// ============================================================================
 export const SOUND_PARAMS = {
   oscillatorType: {
     min: WAVEFORM_INDEX_MIN,
@@ -424,13 +261,6 @@ export const SOUND_PARAMS = {
     supportedEngines: ALL_ENGINES,
     hasLFO: true,
   },
-  // osc2Octave: {
-  //   ...RANGE_OSC2_OCTAVES,
-  //   default: DEFAULT_OSC2_OCTAVE_OFFSET,
-  //   label: 'OCTAVE (OSC 2)',
-  //   group: 'osc2',
-  //   supportedEngines: ALL_ENGINES,
-  // },
   detune: {
     ...RANGE_DETUNE_CENTS,
     default: AUDIO_DEFAULT_DETUNE,
@@ -555,7 +385,6 @@ export const SOUND_PARAMS = {
     group: 'filter',
     supportedEngines: ALL_ENGINES,
   },
-
   filterQ: {
     min: 1.0,
     max: 15.0,
@@ -575,7 +404,6 @@ export const SOUND_PARAMS = {
     group: 'filter',
     supportedEngines: ['monoSynth'],
   },
-
   saturatorWet: {
     ...RANGE_MIX_WET,
     default: 0.35,
@@ -586,7 +414,7 @@ export const SOUND_PARAMS = {
     bypassValue: 0.0,
     group: 'saturator',
     supportedEngines: ALL_ENGINES,
-  }, // 🆕 Слайдеры сатуратора
+  },
   saturatorOrder: {
     min: 1,
     max: 6,
@@ -599,7 +427,6 @@ export const SOUND_PARAMS = {
     group: 'saturator',
     supportedEngines: ALL_ENGINES,
   },
-
   bitcrusherWet: {
     ...RANGE_MIX_WET,
     default: 0.4,
@@ -623,7 +450,6 @@ export const SOUND_PARAMS = {
     group: 'crusher',
     supportedEngines: ALL_ENGINES,
   },
-
   distortionWet: {
     ...RANGE_MIX_WET,
     default: 0.35,
@@ -647,7 +473,6 @@ export const SOUND_PARAMS = {
     group: 'distortion',
     supportedEngines: ALL_ENGINES,
   },
-
   chorusWet: {
     ...RANGE_MIX_WET,
     default: 0.4,
@@ -658,7 +483,7 @@ export const SOUND_PARAMS = {
     bypassValue: 0.0,
     group: 'chorus',
     supportedEngines: ALL_ENGINES,
-  }, // 🆕 Слайдеры космического хоруса
+  },
   chorusFrequency: {
     min: 0.1,
     max: 10.0,
@@ -683,7 +508,6 @@ export const SOUND_PARAMS = {
     group: 'chorus',
     supportedEngines: ALL_ENGINES,
   },
-
   delayWet: {
     ...RANGE_MIX_WET,
     default: 0.3,
@@ -721,7 +545,6 @@ export const SOUND_PARAMS = {
     dictionaryKey: 'NOTE_VALUES',
     supportedEngines: ALL_ENGINES,
   },
-
   pingpongWet: {
     ...RANGE_MIX_WET,
     default: 0.35,
@@ -782,8 +605,6 @@ export const SOUND_PARAMS = {
     group: 'reverb',
     supportedEngines: ALL_ENGINES,
   },
-
-  // 2. AUTO PANNER
   pannerWet: {
     ...RANGE_MIX_WET,
     default: 0.8,
@@ -807,8 +628,6 @@ export const SOUND_PARAMS = {
     group: 'panner',
     supportedEngines: ALL_ENGINES,
   },
-
-  // 3. PHASER
   phaserWet: {
     ...RANGE_MIX_WET,
     default: 0.4,
@@ -832,8 +651,6 @@ export const SOUND_PARAMS = {
     group: 'phaser',
     supportedEngines: ALL_ENGINES,
   },
-
-  // 4. TREMOLO
   tremoloWet: {
     ...RANGE_MIX_WET,
     default: 0.5,
@@ -857,8 +674,6 @@ export const SOUND_PARAMS = {
     group: 'tremolo',
     supportedEngines: ALL_ENGINES,
   },
-
-  // 5. FREQUENCY SHIFTER
   freqShifterWet: {
     ...RANGE_MIX_WET,
     default: 0.5,
@@ -882,8 +697,6 @@ export const SOUND_PARAMS = {
     group: 'freqShifter',
     supportedEngines: ALL_ENGINES,
   },
-
-  // 6. PITCH SHIFTER
   pitchShifterWet: {
     ...RANGE_MIX_WET,
     default: 0.5,
@@ -896,8 +709,8 @@ export const SOUND_PARAMS = {
     supportedEngines: ALL_ENGINES,
   },
   pitchShifterPitch: {
-    min: -12, // Вниз на октаву (в полутонах)
-    max: 12, // Вверх на октаву
+    min: -12,
+    max: 12,
     step: 1,
     default: 0,
     label: 'PITCH SHIFT (SEMITONES)',
@@ -992,79 +805,3 @@ export const SOUND_PARAMS = {
     defaultValue: 0.25,
   },
 };
-
-// ============================================================================
-// 4. ПРЕСЕТЫ СИНТОВ (Добавлены стартовые дефолты для сатуратора и хоруса)
-// ============================================================================
-export const SYNTH_PRESETS = {
-  synth1: {
-    ...DEFAULT_FX_SWITCHES,
-    engineType: 'monoSynth',
-    oscillatorType: 'square',
-    volume: -35,
-    attack: 0.005,
-    decay: 0.2,
-    sustain: 0.3,
-    release: 0.15,
-    detune: 0,
-    filterLowpassCutoff: 4500,
-    filterHighpassCutoff: 20,
-    bitcrusherWet: 0.15,
-    bitcrusherBits: 4,
-    distortionWet: 0.0,
-    distortionDrive: 1.5,
-    delayWet: 0.3,
-    delayFeedback: 0.4,
-    delayTime: 2,
-    pingpongWet: 0.35,
-    pingpongFeedback: 0.4,
-    pingpongTime: 2,
-    synthGlide: 0.0,
-    filterQ: 1.0,
-    filterEnvOctaves: 0.0,
-    saturatorWet: 0.35,
-    saturatorOrder: 3,
-    chorusWet: 0.4,
-    chorusFrequency: 1.5,
-    chorusDepth: 0.7, // 🆕 Инициализация значений
-    bitcrusherActive: true,
-    delayActive: true,
-  },
-  synth2: {
-    ...DEFAULT_FX_SWITCHES,
-    engineType: 'monoSynth',
-    oscillatorType: 'triangle',
-    volume: -35,
-    attack: 0.005,
-    decay: 0.5,
-    sustain: 0.6,
-    release: 0.2,
-    detune: 0,
-    filterLowpassCutoff: 800,
-    filterHighpassCutoff: 20,
-    delayTime: 2,
-    pingpongWet: 0.35,
-    pingpongFeedback: 0.4,
-    pingpongTime: 2,
-    synthGlide: 0.0,
-    filterQ: 1.0,
-    filterEnvOctaves: 0.0,
-    saturatorWet: 0.35,
-    saturatorOrder: 3,
-    chorusWet: 0.4,
-    chorusFrequency: 1.5,
-    chorusDepth: 0.7,
-  },
-};
-
-// ============================================================================
-// 5. ДИНАМИЧЕСКИЙ СБОРЩИК БАРАБАНОВ (Вклеивает новые флаги автоматически)
-// ============================================================================
-export const DRUM_PRESETS = Object.entries(RAW_DRUM_PRESETS).reduce(
-  (acc, [drumKey, drumConfig]) => {
-    acc[drumKey] = { ...DEFAULT_FX_SWITCHES, ...drumConfig };
-    return acc;
-  },
-  {},
-);
-export const DRUM_TYPE_MAP = STATIC_DRUM_TYPE_MAP;
