@@ -452,7 +452,7 @@ export const SOUND_PARAMS = {
     default: DEFAULT_NOISE_LEVEL,
     label: 'NOISE LEVEL',
     group: 'envelope',
-    supportedEngines: ['monoSynth'],
+    supportedEngines: ALL_ENGINES,
   },
   noiseColor: {
     min: WAVEFORM_INDEX_MIN,
@@ -464,7 +464,7 @@ export const SOUND_PARAMS = {
     isTextParam: true,
     storesDictionaryAudioValue: true,
     dictionaryKey: 'NOISE_COLORS',
-    supportedEngines: ['monoSynth'],
+    supportedEngines: ALL_ENGINES,
   },
   osc2Active: {
     default: DEFAULT_OSC2_ACTIVE,

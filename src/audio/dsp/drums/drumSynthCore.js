@@ -2,6 +2,8 @@ import {
   AUDIO_DEFAULT_ATTACK,
   AUDIO_DEFAULT_DECAY,
   AUDIO_DEFAULT_RELEASE,
+  DEFAULT_NOISE_LEVEL,
+  DEFAULT_NOISE_COLOR,
   DEFAULT_OSC2_ACTIVE,
   DEFAULT_OSC2_WAVEFORM,
   DEFAULT_OSC_MIX_RATIO,
@@ -39,6 +41,7 @@ import {
 import {
   applyDrumOscillatorParamAction,
   resolvePrimaryDrumSegment,
+  triggerDrumNoiseLayer,
   triggerSecondaryDrumVoice,
 } from './drumDualVoiceHelper';
 
@@ -55,6 +58,8 @@ const createDrumEnvelopeState = (presetConfig) => {
   const envelopeState = {
     oscillatorType: initialWaveform,
     osc1Octave: presetConfig?.osc1Octave ?? DEFAULT_OSC2_OCTAVE_OFFSET,
+    noiseLevel: presetConfig?.noiseLevel ?? DEFAULT_NOISE_LEVEL,
+    noiseColor: presetConfig?.noiseColor ?? DEFAULT_NOISE_COLOR,
     attack: initialAttack,
     decay: initialDecay,
     release: initialRelease,
@@ -236,6 +241,15 @@ export const createNativeDrumAdapter = (drumName, typeString, presetConfig) => {
         calculateDrumPrimaryDetune(detuneValue, adapter.envelope.osc1Octave),
         adapter.envelope.oscillatorType,
       );
+
+      triggerDrumNoiseLayer({
+        state,
+        envelopeState: adapter.envelope,
+        primarySegment,
+        targetInputNode,
+        time,
+        baseLinearGain,
+      });
 
       if (isSecondaryDrumLayerInactive(isOsc2Active)) {
         state.lastSecondaryGainParam = null;

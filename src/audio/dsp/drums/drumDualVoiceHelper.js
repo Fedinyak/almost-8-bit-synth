@@ -1,7 +1,13 @@
 import {
+  ZERO_AUDIO_AMPLITUDE,
+  DEFAULT_NOISE_LEVEL,
+  DEFAULT_NOISE_COLOR,
+} from '../../../constants/audioEngineConfig';
+import {
   resolveSecondaryEnvelope,
   calculateDrumCombinedDetune,
 } from '../shared/dualOscillatorMath';
+import { createColoredNoiseBuffer } from '../shared/noiseBufferGenerator';
 import {
   calculateTimelineTimes,
   createDrumSignalChain,
@@ -11,6 +17,16 @@ import { synthesisMembraneDrum } from './drumSynthesis';
 
 const isEnablingFlag = (value) => value === true;
 const isDisablingFlag = (value) => value === false;
+const hasActiveDrumNoiseLevel = (noiseLevel) =>
+  typeof noiseLevel === 'number' && noiseLevel > ZERO_AUDIO_AMPLITUDE;
+
+const detachDrumSourceOnEnded = (sourceNode, targetNode) => {
+  sourceNode.onended = () => {
+    try {
+      sourceNode.disconnect(targetNode);
+    } catch (e) {}
+  };
+};
 
 const syncDrumCopiedSecondaryEnvelope = (envelopeState, settingsSnapshot) => {
   if (!settingsSnapshot) return;
@@ -68,6 +84,54 @@ const resolveSecondaryDrumSegment = (envelopeState, primarySegment) =>
       decay: envelopeState.osc2DecayTime ?? primarySegment.decay,
     },
   });
+
+export const triggerDrumNoiseLayer = ({
+  state,
+  envelopeState,
+  primarySegment,
+  targetInputNode,
+  time,
+  baseLinearGain,
+}) => {
+  const noiseLevel = envelopeState.noiseLevel ?? DEFAULT_NOISE_LEVEL;
+  if (!hasActiveDrumNoiseLevel(noiseLevel)) {
+    state.lastNoiseGainParam = null;
+    return;
+  }
+
+  const noiseTiming = calculateTimelineTimes(
+    state.ctx,
+    time,
+    primarySegment.attack,
+    primarySegment.decay,
+  );
+  const noiseGain = createDrumSignalChain(
+    state.ctx,
+    targetInputNode,
+    state.lastNoiseGainParam,
+    noiseTiming.ctxTime,
+  );
+
+  state.lastNoiseGainParam = noiseGain.gain;
+
+  applyGainEnvelope(
+    noiseGain.gain,
+    noiseTiming.ctxTime,
+    primarySegment.attack,
+    noiseTiming.totalDrumDuration,
+    baseLinearGain * noiseLevel,
+  );
+
+  const noiseSource = state.ctx.createBufferSource();
+  noiseSource.buffer = createColoredNoiseBuffer(
+    state.ctx,
+    envelopeState.noiseColor ?? DEFAULT_NOISE_COLOR,
+  );
+  noiseSource.connect(noiseGain);
+  detachDrumSourceOnEnded(noiseSource, noiseGain);
+  noiseSource.start(noiseTiming.ctxTime);
+  noiseSource.stop(noiseTiming.ctxTime + noiseTiming.totalDrumDuration);
+};
 
 export const triggerSecondaryDrumVoice = ({
   state,
