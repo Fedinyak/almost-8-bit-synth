@@ -31,6 +31,18 @@ export const appendAutomationPattern = (state) => {
   });
 };
 
+export const duplicateAutomationPattern = (state, targetIndex) => {
+  const snapshot = clonePatternSlice(state.instruments, targetIndex);
+
+  Object.entries(state.instruments).forEach(([name, track]) => {
+    Object.entries(track).forEach(([paramKey, lane]) => {
+      const duplicatedSteps =
+        snapshot?.[name]?.[paramKey] ?? createPatternSteps(paramKey);
+      lane.patterns = [...lane.patterns, duplicatedSteps];
+    });
+  });
+};
+
 export const archiveAndDropAutomationPattern = (state, targetIndex) => {
   const snapshot = clonePatternSlice(state.instruments, targetIndex);
   state.deletedPatternsBuffer = [...state.deletedPatternsBuffer, snapshot];

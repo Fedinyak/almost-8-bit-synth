@@ -16,9 +16,14 @@ import {
 } from '../../audio/dsp/shared/lfoRateUtils';
 import {
   appendAutomationPattern,
+  duplicateAutomationPattern,
   archiveAndDropAutomationPattern,
 } from '../utils/lfoAutomationPatternSync';
-import { addPatternData, backupAndDropPatternData } from './patternsSlice';
+import {
+  addPatternData,
+  duplicatePatternData,
+  backupAndDropPatternData,
+} from './patternsSlice';
 
 const allInstrumentNames = Object.keys({
   ...DRUM_PRESETS,
@@ -142,6 +147,9 @@ export const lfoAutomationSlice = createSlice({
     builder
       .addCase(addPatternData, (state) => {
         appendAutomationPattern(state);
+      })
+      .addCase(duplicatePatternData, (state, action) => {
+        duplicateAutomationPattern(state, action.payload);
       })
       .addCase(backupAndDropPatternData, (state, action) => {
         archiveAndDropAutomationPattern(state, action.payload);

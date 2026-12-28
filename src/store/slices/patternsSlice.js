@@ -21,6 +21,12 @@ const ARRAY_START_INDEX = 0;
 const isDrumStepOn = (step) => step === DRUM_STEP_ON;
 const excludeIndex = (list, targetIndex) =>
   list.filter((_, idx) => idx !== targetIndex);
+const isValidPatternIndex = (targetIndex, totalCount) =>
+  typeof targetIndex === 'number' &&
+  targetIndex >= ARRAY_START_INDEX &&
+  targetIndex < totalCount;
+const canAppendMorePatterns = (totalCount) =>
+  totalCount < SEQUENCER_CONFIG.PATTERN_MAX_COUNT;
 
 const getSynthStep = (state, { instrument, patternIndex, step }) =>
   state.synthData[instrument].patterns[patternIndex][step];
@@ -76,6 +82,34 @@ export const patternsSlice = createSlice({
 
       state.drumsData.patterns = [...state.drumsData.patterns, bundle.drums];
     },
+    duplicatePatternData: (state, action) => {
+      const targetIndex = action.payload;
+      const currentTotal = state.drumsData.patterns.length;
+      if (
+        !canAppendMorePatterns(currentTotal) ||
+        !isValidPatternIndex(targetIndex, currentTotal)
+      ) {
+        return;
+      }
+
+      const clonedBundle = clonePatternAt(
+        state.synthData,
+        state.drumsData.patterns,
+        targetIndex,
+      );
+
+      Object.keys(state.synthData).forEach((key) => {
+        state.synthData[key].patterns = [
+          ...state.synthData[key].patterns,
+          clonedBundle.synths[key],
+        ];
+      });
+
+      state.drumsData.patterns = [
+        ...state.drumsData.patterns,
+        clonedBundle.drums,
+      ];
+    },
     backupAndDropPatternData: (state, action) => {
       const targetIndex = action.payload;
 
@@ -112,6 +146,7 @@ export const {
   setSequencerInstrumentNote,
   toggleDrumStep,
   addPatternData,
+  duplicatePatternData,
   backupAndDropPatternData,
 } = patternsSlice.actions;
 
