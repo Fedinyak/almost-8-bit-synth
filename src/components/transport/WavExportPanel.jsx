@@ -49,6 +49,7 @@ export const WavExportPanel = ({
   const soundSettingsState = useSelector((state) => state.soundSettings);
   const lfoAutomationState = useSelector((state) => state.lfoAutomation);
 
+  const [isExpanded, setIsExpanded] = useState(false);
   const [profileId, setProfileId] = useState(DEFAULT_WAV_PROFILE_ID);
   const [repeats, setRepeats] = useState(WAV_EXPORT_LIMITS.MIN_REPEATS);
   const [status, setStatus] = useState(EXPORT_STATUS.IDLE);
@@ -180,12 +181,55 @@ export const WavExportPanel = ({
     finalizeReadyBlob(recorderRef.current?.stopNow() ?? null);
   };
 
+  if (!isExpanded) {
+    return (
+      <div className="wav-export-panel">
+        <button type="button" onClick={() => setIsExpanded(true)}>
+          EXPORT WAV
+        </button>
+      </div>
+    );
+  }
+
   const recording = isActiveRecordingStatus(status);
   const stopLabel =
     status === EXPORT_STATUS.TAIL ? 'FINISH TAIL NOW' : 'STOP EXPORT';
 
   return (
     <div className="wav-export-panel">
+      <div>
+        {!recording ? (
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={handleStartExport}
+          >
+            EXPORT WAV
+          </button>
+        ) : (
+          <button type="button" onClick={handleStopNow}>
+            {stopLabel}
+          </button>
+        )}
+
+        {hasValue(downloadUrl) && !recording && (
+          <button
+            type="button"
+            onClick={() => triggerWavFileDownload(downloadUrl, downloadName)}
+          >
+            DOWNLOAD WAV
+          </button>
+        )}
+
+        <button
+          type="button"
+          disabled={recording}
+          onClick={() => setIsExpanded(false)}
+        >
+          HIDE EXPORT SETTINGS
+        </button>
+      </div>
+
       <div>
         <label>WAV QUALITY:</label>
         <select
@@ -226,31 +270,6 @@ export const WavExportPanel = ({
           {metrics.estimatedMainMegabytes.toFixed(SIZE_DECIMAL_PLACES)}–
           {metrics.estimatedMaxMegabytes.toFixed(SIZE_DECIMAL_PLACES)} MB
         </span>
-      </div>
-
-      <div>
-        {!recording ? (
-          <button
-            type="button"
-            disabled={!canExport}
-            onClick={handleStartExport}
-          >
-            EXPORT WAV
-          </button>
-        ) : (
-          <button type="button" onClick={handleStopNow}>
-            {stopLabel}
-          </button>
-        )}
-
-        {hasValue(downloadUrl) && !recording && (
-          <button
-            type="button"
-            onClick={() => triggerWavFileDownload(downloadUrl, downloadName)}
-          >
-            DOWNLOAD WAV
-          </button>
-        )}
       </div>
 
       {hasValue(errorMessage) && <div>{errorMessage}</div>}
