@@ -8,6 +8,7 @@ import {
 import { createMasterWavRecorder } from '../../audio/export/masterWavRecorder';
 import { getNativeContext } from '../../audio/context/nativeContext';
 import { getMasterBusNode } from '../../audio/graph/mixer/nativeAudioChannel';
+import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import {
   EXPORT_STATUS,
   isActiveRecordingStatus,
@@ -19,10 +20,7 @@ import {
   triggerWavFileDownload,
 } from './wavExportModel';
 
-const FALLBACK_BPM = 120;
 const FALLBACK_SAMPLE_RATE_HZ = 48000;
-const DEFAULT_SEQUENCER_STEPS = 16;
-const FIRST_PATTERN_INDEX = 0;
 const MILLISECONDS_PER_SECOND = 1000;
 const SIZE_DECIMAL_PLACES = 1;
 const REPEATS_STEP = 1;
@@ -39,11 +37,14 @@ export const WavExportPanel = ({
   masterSourceNode = null,
   onStartPlayback = null,
   onStopNoteTriggers = null,
+  onRecordingStateChange = null,
 }) => {
   const dispatch = useDispatch();
-  const bpm = useSelector((state) => state.player?.bpm ?? FALLBACK_BPM);
+  const bpm = useSelector(
+    (state) => state.player?.bpm ?? SEQUENCER_CONFIG.DEFAULT_BPM,
+  );
   const sequencerStep = useSelector(
-    (state) => state.player?.sequencerStep ?? DEFAULT_SEQUENCER_STEPS,
+    (state) => state.player?.sequencerStep ?? SEQUENCER_CONFIG.SEQUENCER_STEP,
   );
   const patternsState = useSelector((state) => state.patterns);
   const soundSettingsState = useSelector((state) => state.soundSettings);
@@ -61,6 +62,7 @@ export const WavExportPanel = ({
   const mainTimerRef = useRef(null);
   const activeUrlRef = useRef(null);
 
+  const recording = isActiveRecordingStatus(status);
   const patternCount = resolveTotalPatternCount(patternsState);
   const canExport = hasExportablePatterns(patternCount);
   const liveContext = audioContext ?? getNativeContext();
@@ -73,6 +75,20 @@ export const WavExportPanel = ({
     sampleRate,
     profileId,
   });
+
+  useEffect(() => {
+    if (isCallable(onRecordingStateChange)) {
+      onRecordingStateChange(recording);
+    }
+  }, [recording, onRecordingStateChange]);
+
+  useEffect(() => {
+    return () => {
+      if (isCallable(onRecordingStateChange)) {
+        onRecordingStateChange(false);
+      }
+    };
+  }, [onRecordingStateChange]);
 
   const revokeDownloadUrl = () => {
     if (hasValue(activeUrlRef.current)) {
@@ -144,7 +160,7 @@ export const WavExportPanel = ({
       ),
       projectSnapshot: {
         bpm,
-        selectedPatternIndex: FIRST_PATTERN_INDEX,
+        selectedPatternIndex: SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX,
         patternCount,
         patterns: patternsState,
         soundSettings: soundSettingsState,
@@ -157,7 +173,7 @@ export const WavExportPanel = ({
     setStatus(EXPORT_STATUS.MAIN);
 
     if (isCallable(onStartPlayback)) {
-      onStartPlayback(dispatch, FIRST_PATTERN_INDEX);
+      onStartPlayback(dispatch, SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX);
     }
 
     const mainDurationMs = Math.round(
@@ -191,45 +207,11 @@ export const WavExportPanel = ({
     );
   }
 
-  const recording = isActiveRecordingStatus(status);
   const stopLabel =
     status === EXPORT_STATUS.TAIL ? 'FINISH TAIL NOW' : 'STOP EXPORT';
 
   return (
     <div className="wav-export-panel">
-      <div>
-        {!recording ? (
-          <button
-            type="button"
-            disabled={!canExport}
-            onClick={handleStartExport}
-          >
-            EXPORT WAV
-          </button>
-        ) : (
-          <button type="button" onClick={handleStopNow}>
-            {stopLabel}
-          </button>
-        )}
-
-        {hasValue(downloadUrl) && !recording && (
-          <button
-            type="button"
-            onClick={() => triggerWavFileDownload(downloadUrl, downloadName)}
-          >
-            DOWNLOAD WAV
-          </button>
-        )}
-
-        <button
-          type="button"
-          disabled={recording}
-          onClick={() => setIsExpanded(false)}
-        >
-          HIDE EXPORT SETTINGS
-        </button>
-      </div>
-
       <div>
         <label>WAV QUALITY:</label>
         <select
@@ -270,6 +252,39 @@ export const WavExportPanel = ({
           {metrics.estimatedMainMegabytes.toFixed(SIZE_DECIMAL_PLACES)}–
           {metrics.estimatedMaxMegabytes.toFixed(SIZE_DECIMAL_PLACES)} MB
         </span>
+      </div>
+
+      <div>
+        {!recording ? (
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={handleStartExport}
+          >
+            EXPORT WAV
+          </button>
+        ) : (
+          <button type="button" onClick={handleStopNow}>
+            {stopLabel}
+          </button>
+        )}
+
+        {hasValue(downloadUrl) && !recording && (
+          <button
+            type="button"
+            onClick={() => triggerWavFileDownload(downloadUrl, downloadName)}
+          >
+            DOWNLOAD WAV
+          </button>
+        )}
+
+        <button
+          type="button"
+          disabled={recording}
+          onClick={() => setIsExpanded(false)}
+        >
+          HIDE EXPORT SETTINGS
+        </button>
       </div>
 
       {hasValue(errorMessage) && <div>{errorMessage}</div>}

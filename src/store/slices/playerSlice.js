@@ -13,6 +13,29 @@ import {
 
 const DRUMS_TAB_ID = 'drums';
 
+const isFiniteBpmNumber = (value) =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const normalizeBpmValue = (rawValue) => {
+  const numericValue = Number(rawValue);
+  if (
+    rawValue === null ||
+    rawValue === undefined ||
+    !isFiniteBpmNumber(numericValue)
+  ) {
+    return null;
+  }
+
+  const stepped =
+    Math.round(numericValue / SEQUENCER_CONFIG.BPM_STEP) *
+    SEQUENCER_CONFIG.BPM_STEP;
+
+  return Math.min(
+    SEQUENCER_CONFIG.MAX_BPM,
+    Math.max(SEQUENCER_CONFIG.MIN_BPM, stepped),
+  );
+};
+
 const initialState = {
   bpm: SEQUENCER_CONFIG.DEFAULT_BPM,
   sequencerPlayState: PLAYBACK_STATES.STOP,
@@ -40,7 +63,10 @@ export const playerSlice = createSlice({
   initialState,
   reducers: {
     setBpm: (state, action) => {
-      state.bpm = action.payload;
+      const nextBpm = normalizeBpmValue(action.payload);
+      if (nextBpm === null) return;
+
+      state.bpm = nextBpm;
     },
     setIsLoopingTrue: (state) => {
       state.isLooping = true;
