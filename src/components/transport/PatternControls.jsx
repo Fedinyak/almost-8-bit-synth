@@ -1,15 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { incrementPatternCount } from '../../store/slices/playerSlice';
+import {
+  incrementPatternCount,
+  resetPatternBoundsForProject,
+} from '../../store/slices/playerSlice';
 import {
   addPatternData,
   duplicatePatternData,
+  replaceProjectPatterns,
 } from '../../store/slices/patternsSlice';
+import { replaceProjectSoundSettings } from '../../store/slices/soundSettingsSlice';
+import { PROJECT_PRESET_MODES } from '../../store/utils/projectPresetBuilder';
 import { executeRemoveLastPatternRequest } from '../../audio/bridge/core/audioPlaybackActions';
+import { schedulerPlayhead } from '../../audio/timeline/sync/schedulerPlayhead';
+import {
+  toggleQueuedProjectSwitch,
+  clearPendingProjectSwitch,
+} from '../../audio/timeline/scheduler/projectSwitchQueue';
+import { INITIAL_DRUMS_DATA } from '../../constants/defaultPatternsConfig';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
+import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
+
+const EMPTY_PROJECT_PATTERN_COUNT = 1;
 
 const isNumericIndex = (value) =>
   typeof value === 'number' && !Number.isNaN(value);
+
+const isSequencerPlaying = (playState) => playState === PLAYBACK_STATES.START;
+
+const isEmptyProjectMode = (mode) => mode === PROJECT_PRESET_MODES.EMPTY;
 
 const resolveSourcePatternIndex = (
   selectedPatternIndex,
@@ -24,8 +43,29 @@ const resolveSourcePatternIndex = (
   return SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;
 };
 
+const resolvePatternCountForMode = (mode) =>
+  isEmptyProjectMode(mode)
+    ? EMPTY_PROJECT_PATTERN_COUNT
+    : INITIAL_DRUMS_DATA.patterns.length;
+
+const resolvePresetButtonLabel = (activeMode, pendingMode) => {
+  if (pendingMode === PROJECT_PRESET_MODES.EMPTY) {
+    return 'Queued: Empty (cancel)';
+  }
+  if (pendingMode === PROJECT_PRESET_MODES.DEMO) {
+    return 'Queued: Demo (cancel)';
+  }
+  return isEmptyProjectMode(activeMode) ? 'Load demo song' : 'Delete demo song';
+};
+
 export const PatternControls = () => {
   const dispatch = useDispatch();
+  const [activeProjectMode, setActiveProjectMode] = useState(
+    PROJECT_PRESET_MODES.DEMO,
+  );
+  const [pendingProjectMode, setPendingProjectMode] = useState(null);
+
+  const playState = useSelector((state) => state.player.sequencerPlayState);
   const selectedPatternIndex = useSelector(
     (state) => state.player.selectedPatternIndex,
   );
@@ -41,6 +81,39 @@ export const PatternControls = () => {
   );
 
   const isMaxReached = totalPatterns >= patternMaxCount;
+
+  useEffect(() => () => clearPendingProjectSwitch(), []);
+
+  const commitProjectPresetMode = (mode) => {
+    const nextPatternCount = resolvePatternCountForMode(mode);
+    schedulerPlayhead.setMaxPatterns(nextPatternCount);
+    schedulerPlayhead.reset(SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX);
+
+    dispatch(replaceProjectPatterns(mode));
+    dispatch(replaceProjectSoundSettings(mode));
+    dispatch(resetPatternBoundsForProject(nextPatternCount));
+
+    setActiveProjectMode(mode);
+    setPendingProjectMode(null);
+  };
+
+  const handleToggleDemoProject = () => {
+    const targetMode = isEmptyProjectMode(activeProjectMode)
+      ? PROJECT_PRESET_MODES.DEMO
+      : PROJECT_PRESET_MODES.EMPTY;
+
+    if (!isSequencerPlaying(playState)) {
+      clearPendingProjectSwitch();
+      commitProjectPresetMode(targetMode);
+      return;
+    }
+
+    const nextPending = toggleQueuedProjectSwitch(
+      targetMode,
+      commitProjectPresetMode,
+    );
+    setPendingProjectMode(nextPending);
+  };
 
   const handleAddPattern = () => {
     dispatch(addPatternData());
@@ -60,6 +133,11 @@ export const PatternControls = () => {
   const handleRemoveLastPattern = () => {
     dispatch(executeRemoveLastPatternRequest());
   };
+
+  const presetButtonLabel = resolvePresetButtonLabel(
+    activeProjectMode,
+    pendingProjectMode,
+  );
 
   return (
     <div
@@ -81,6 +159,12 @@ export const PatternControls = () => {
         className="remove-pattern-global-btn"
       >
         - Delete pattern
+      </button>
+      <button
+        onClick={handleToggleDemoProject}
+        className="toggle-demo-project-btn"
+      >
+        {presetButtonLabel}
       </button>
     </div>
   );

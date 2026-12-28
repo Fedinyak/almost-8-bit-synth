@@ -25,6 +25,12 @@ import {
   LFO_DEFAULT_WAVEFORM,
   LFO_DEFAULT_TARGET_PARAM,
 } from '../../constants/audioEngineConfig';
+import {
+  PROJECT_PRESET_MODES,
+  buildMinimalInstrumentSettingsMap,
+} from '../utils/projectPresetBuilder';
+
+const deepClone = (data) => JSON.parse(JSON.stringify(data));
 
 const isMonoSynthConfig = (config) =>
   config.engineType === ENGINE_TYPE_MONO_SYNTH;
@@ -38,6 +44,8 @@ const isDisablingAdsrSync = (paramName, value) =>
 const shouldCopyPrimaryEnvelope = (paramName, value) =>
   isActivatingSecondaryOsc(paramName, value) ||
   isDisablingAdsrSync(paramName, value);
+
+const isEmptyProjectMode = (mode) => mode === PROJECT_PRESET_MODES.EMPTY;
 
 const buildCopiedSecondaryEnvelope = (instrumentState) => ({
   osc2Attack: instrumentState.attack ?? AUDIO_DEFAULT_ATTACK,
@@ -107,8 +115,15 @@ export const soundSettingsSlice = createSlice({
         );
       }
     },
+    replaceProjectSoundSettings: (state, action) => {
+      const mode = action.payload;
+      state.synths = isEmptyProjectMode(mode)
+        ? buildMinimalInstrumentSettingsMap(preprocessedSynths)
+        : deepClone(preprocessedSynths);
+    },
   },
 });
 
-export const { updateSynthParam } = soundSettingsSlice.actions;
+export const { updateSynthParam, replaceProjectSoundSettings } =
+  soundSettingsSlice.actions;
 export default soundSettingsSlice.reducer;

@@ -14,6 +14,11 @@ import {
   createEmptyPattern,
   clonePatternAt,
 } from '../utils/patternHelpers';
+import {
+  PROJECT_PRESET_MODES,
+  buildEmptyProjectPatterns,
+  buildDemoProjectPatterns,
+} from '../utils/projectPresetBuilder';
 
 const LAST_ELEMENT_OFFSET = -1;
 const ARRAY_START_INDEX = 0;
@@ -27,6 +32,7 @@ const isValidPatternIndex = (targetIndex, totalCount) =>
   targetIndex < totalCount;
 const canAppendMorePatterns = (totalCount) =>
   totalCount < SEQUENCER_CONFIG.PATTERN_MAX_COUNT;
+const isEmptyProjectMode = (mode) => mode === PROJECT_PRESET_MODES.EMPTY;
 
 const getSynthStep = (state, { instrument, patternIndex, step }) =>
   state.synthData[instrument].patterns[patternIndex][step];
@@ -139,6 +145,17 @@ export const patternsSlice = createSlice({
         targetIndex,
       );
     },
+    replaceProjectPatterns: (state, action) => {
+      const mode = action.payload;
+      const synthKeys = Object.keys(state.synthData);
+      const nextBundle = isEmptyProjectMode(mode)
+        ? buildEmptyProjectPatterns(synthKeys, state.drumKitList)
+        : buildDemoProjectPatterns();
+
+      state.synthData = nextBundle.synthData;
+      state.drumsData = nextBundle.drumsData;
+      state.deletedPatternsBuffer = [];
+    },
   },
 });
 
@@ -148,6 +165,7 @@ export const {
   addPatternData,
   duplicatePatternData,
   backupAndDropPatternData,
+  replaceProjectPatterns,
 } = patternsSlice.actions;
 
 export default patternsSlice.reducer;

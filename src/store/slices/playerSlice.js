@@ -80,6 +80,16 @@ export const playerSlice = createSlice({
         state.patternCount += SEQUENCER_CONFIG.LAST_PATTERN_INDEX_OFFSET;
       }
     },
+    resetPatternBoundsForProject: (state, action) => {
+      state.patternCount = action.payload;
+      state.currentPlayPatternIndex = SEQUENCER_CONFIG.INITIAL_PATTERN_INDEX;
+      state.selectedPatternIndex = false;
+      state.pendingPatternIndex = null;
+      state.pendingDeletePatternIndex = null;
+      state.pendingDeleteLast = false;
+      state.currentStep = SEQUENCER_CONFIG.TRACK_START_POSITION;
+      state.isLooping = false;
+    },
     scheduleDeletePattern: (state, action) => {
       state.pendingDeletePatternIndex = action.payload;
     },
@@ -131,6 +141,7 @@ export const {
   setPendingPattern,
   clearPendingPattern,
   incrementPatternCount,
+  resetPatternBoundsForProject,
   scheduleDeletePattern,
   applyDeletePatternCount,
   decrementPatternCountSync,

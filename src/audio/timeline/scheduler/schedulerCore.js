@@ -2,6 +2,7 @@ import {
   SCHEDULER_LOOKAHEAD_WINDOW_SEC,
   TIME_FALLBACK_SECONDS_VALUE,
 } from '../../../constants/audioEngineConfig';
+import { SEQUENCER_CONFIG } from '../../../constants/sequencerConfig';
 import { transport } from '../clock/transport';
 import { getNativeContext } from '../../context/nativeContext';
 import { schedulerPlayhead } from '../sync/schedulerPlayhead';
@@ -10,6 +11,7 @@ import {
   dispatchAudioStepToTracks,
   dispatchVisualStepToInterface,
 } from './stepEventDispatcher';
+import { flushPendingProjectSwitchAtBoundary } from './projectSwitchQueue';
 
 let nextStepAudioTime = TIME_FALLBACK_SECONDS_VALUE;
 
@@ -19,6 +21,8 @@ const isAudioClockAhead = (scheduledTime, currentTime) =>
   scheduledTime < currentTime;
 const isTimeWithinPlanningWindow = (time, scheduleUntilTime) =>
   time < scheduleUntilTime;
+const isPatternStartBoundary = (step) =>
+  step === SEQUENCER_CONFIG.TRACK_START_POSITION;
 
 const getCurrentAudioTime = (ctx) => ctx.currentTime;
 const calculateScheduleWindowEnd = (ctx) =>
@@ -36,6 +40,11 @@ const scheduleSingleStep = (exactAudioTime, currentAudioTime) => {
   dispatchAudioStepToTracks(safeAudioTime, currentStep, currentPattern);
   dispatchVisualStepToInterface(exactAudioTime, currentStep, currentPattern);
   advancePlayheadPosition();
+
+  const { currentStep: nextStep } = readPlayheadCoordinates();
+  if (isPatternStartBoundary(nextStep)) {
+    flushPendingProjectSwitchAtBoundary();
+  }
 };
 
 export const processHybridScheduling = (scheduleUntilAudioTime) => {

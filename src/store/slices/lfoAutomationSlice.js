@@ -23,6 +23,7 @@ import {
   addPatternData,
   duplicatePatternData,
   backupAndDropPatternData,
+  replaceProjectPatterns,
 } from './patternsSlice';
 
 const allInstrumentNames = Object.keys({
@@ -153,7 +154,10 @@ export const lfoAutomationSlice = createSlice({
       })
       .addCase(backupAndDropPatternData, (state, action) => {
         archiveAndDropAutomationPattern(state, action.payload);
-      });
+      })
+      .addCase(replaceProjectPatterns, () =>
+        buildInitialLfoAutomationState(allInstrumentNames),
+      );
   },
 });
 
