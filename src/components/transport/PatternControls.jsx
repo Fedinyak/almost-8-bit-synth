@@ -26,6 +26,7 @@ import { INITIAL_DRUMS_DATA } from '../../constants/defaultPatternsConfig';
 import { SEQUENCER_CONFIG } from '../../constants/sequencerConfig';
 import { PLAYBACK_STATES } from '../../constants/audioEngineConfig';
 import { BenchmarkToggleButton } from '../../debug/benchmark/BenchmarkToggleButton';
+import { FrameLoadMonitor } from '../../debug/benchmark/FrameLoadMonitor';
 
 const EMPTY_PROJECT_PATTERN_COUNT = 1;
 
@@ -198,7 +199,7 @@ export const PatternControls = () => {
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px' }}>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
         <button
           onClick={handleToggleDemoProject}
           className="toggle-demo-project-btn"
@@ -213,6 +214,10 @@ export const PatternControls = () => {
             triggerProjectEntrySwitch(PROJECT_PRESET_MODES.EMPTY)
           }
         />
+      </div>
+
+      <div>
+        <FrameLoadMonitor />
       </div>
     </div>
   );
