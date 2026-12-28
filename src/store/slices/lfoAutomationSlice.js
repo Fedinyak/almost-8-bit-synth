@@ -35,6 +35,8 @@ const initialState = buildInitialLfoAutomationState(allInstrumentNames);
 
 const isLanePresent = (lane) => Boolean(lane);
 const isLaneUninitialized = (lane) => !lane.hasInitialized;
+const hasDirectAutomationSnapshot = (payload) =>
+  Boolean(payload && typeof payload === 'object' && payload.lfoAutomation);
 
 const resolveLane = (state, instrumentName, paramKey) =>
   state.instruments?.[instrumentName]?.[paramKey] ?? null;
@@ -155,8 +157,10 @@ export const lfoAutomationSlice = createSlice({
       .addCase(backupAndDropPatternData, (state, action) => {
         archiveAndDropAutomationPattern(state, action.payload);
       })
-      .addCase(replaceProjectPatterns, () =>
-        buildInitialLfoAutomationState(allInstrumentNames),
+      .addCase(replaceProjectPatterns, (_, action) =>
+        hasDirectAutomationSnapshot(action.payload)
+          ? action.payload.lfoAutomation
+          : buildInitialLfoAutomationState(allInstrumentNames),
       );
   },
 });

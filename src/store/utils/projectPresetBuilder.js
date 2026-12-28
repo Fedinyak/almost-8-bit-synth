@@ -20,6 +20,7 @@ import { createEmptyPattern } from './patternHelpers';
 
 const FIRST_STEP_INDEX = 0;
 const KICK_DRUM_KEY = 'kick';
+const EMPTY_PROJECT_PATTERN_COUNT = 1;
 const ENVELOPE_MIN_PARAM_KEYS = Object.freeze([
   'attack',
   'decay',
@@ -31,6 +32,8 @@ const ENVELOPE_MIN_PARAM_KEYS = Object.freeze([
   'osc2Release',
 ]);
 
+export const DEFAULT_MASTER_GAIN = 1;
+
 export const PROJECT_PRESET_MODES = Object.freeze({
   DEMO: 'demo',
   EMPTY: 'empty',
@@ -38,11 +41,11 @@ export const PROJECT_PRESET_MODES = Object.freeze({
 
 const deepClone = (data) => JSON.parse(JSON.stringify(data));
 const hasDrumTrack = (drumsMap, drumKey) => Array.isArray(drumsMap?.[drumKey]);
-const isEffectActiveKey = (device) => Boolean(device?.activeKey);
+const hasActiveKey = (device) => Boolean(device?.activeKey);
 
 const buildBypassedEffectsMap = () =>
   Object.values(EFFECT_DEVICES).reduce((acc, device) => {
-    if (isEffectActiveKey(device)) {
+    if (hasActiveKey(device)) {
       acc[device.activeKey] = false;
     }
     return acc;
@@ -76,7 +79,7 @@ export const buildEmptyProjectPatterns = (synthKeys, drumKitList) => {
     drumsData: {
       patterns: [emptyPattern.drums],
     },
-    patternCount: 1,
+    patternCount: EMPTY_PROJECT_PATTERN_COUNT,
   };
 };
 

@@ -45,6 +45,9 @@ const shouldCopyPrimaryEnvelope = (paramName, value) =>
   isActivatingSecondaryOsc(paramName, value) ||
   isDisablingAdsrSync(paramName, value);
 
+const hasDirectSettingsSnapshot = (payload) =>
+  Boolean(payload && typeof payload === 'object');
+
 const isEmptyProjectMode = (mode) => mode === PROJECT_PRESET_MODES.EMPTY;
 
 const buildCopiedSecondaryEnvelope = (instrumentState) => ({
@@ -93,6 +96,15 @@ const preprocessedSynths = Object.fromEntries(
   ]),
 );
 
+const resolveSoundSettingsBundle = (payload) => {
+  if (hasDirectSettingsSnapshot(payload)) {
+    return payload;
+  }
+  return isEmptyProjectMode(payload)
+    ? buildMinimalInstrumentSettingsMap(preprocessedSynths)
+    : deepClone(preprocessedSynths);
+};
+
 const initialState = {
   synths: preprocessedSynths,
 };
@@ -116,10 +128,7 @@ export const soundSettingsSlice = createSlice({
       }
     },
     replaceProjectSoundSettings: (state, action) => {
-      const mode = action.payload;
-      state.synths = isEmptyProjectMode(mode)
-        ? buildMinimalInstrumentSettingsMap(preprocessedSynths)
-        : deepClone(preprocessedSynths);
+      state.synths = resolveSoundSettingsBundle(action.payload);
     },
   },
 });

@@ -32,7 +32,23 @@ const isValidPatternIndex = (targetIndex, totalCount) =>
   targetIndex < totalCount;
 const canAppendMorePatterns = (totalCount) =>
   totalCount < SEQUENCER_CONFIG.PATTERN_MAX_COUNT;
+const hasDirectPatternSnapshot = (payload) =>
+  Boolean(
+    payload &&
+    typeof payload === 'object' &&
+    payload.synthData &&
+    payload.drumsData,
+  );
 const isEmptyProjectMode = (mode) => mode === PROJECT_PRESET_MODES.EMPTY;
+
+const resolveProjectPatternsBundle = (payload, synthKeys, drumKitList) => {
+  if (hasDirectPatternSnapshot(payload)) {
+    return payload;
+  }
+  return isEmptyProjectMode(payload)
+    ? buildEmptyProjectPatterns(synthKeys, drumKitList)
+    : buildDemoProjectPatterns();
+};
 
 const getSynthStep = (state, { instrument, patternIndex, step }) =>
   state.synthData[instrument].patterns[patternIndex][step];
@@ -146,11 +162,12 @@ export const patternsSlice = createSlice({
       );
     },
     replaceProjectPatterns: (state, action) => {
-      const mode = action.payload;
       const synthKeys = Object.keys(state.synthData);
-      const nextBundle = isEmptyProjectMode(mode)
-        ? buildEmptyProjectPatterns(synthKeys, state.drumKitList)
-        : buildDemoProjectPatterns();
+      const nextBundle = resolveProjectPatternsBundle(
+        action.payload,
+        synthKeys,
+        state.drumKitList,
+      );
 
       state.synthData = nextBundle.synthData;
       state.drumsData = nextBundle.drumsData;
