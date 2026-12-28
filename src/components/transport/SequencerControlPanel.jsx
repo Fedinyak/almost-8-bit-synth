@@ -7,13 +7,15 @@ import {
   setSequencerPlayState,
 } from '../../store/slices/playerSlice';
 import { getNativeContext } from '../../audio/context/nativeContext';
-import { scheduler } from '../../audio/timeline/scheduler/scheduler'; // Импортируем шедулер для передачи стартовой точки
-// import * as Tone from 'tone';
+import { getMasterBusNode } from '../../audio/graph/mixer/nativeAudioChannel';
+import { scheduler } from '../../audio/timeline/scheduler/scheduler';
+import { WavExportPanel } from './WavExportPanel';
 
-const SequencerControlPanel = () => {
+const FIRST_PATTERN_INDEX = 0;
+
+const SequencerControlPanel = ({ masterSourceNode = null }) => {
   const dispatch = useDispatch();
   const playbackStatus = useSelector((state) => state.player.playbackStatus);
-  // Вытаскиваем текущий музыкальный индекс из стора, чтобы запустить движок строго с него
   const currentPlayPatternIndex = useSelector(
     (state) => state.player.currentPlayPatternIndex,
   );
@@ -24,20 +26,18 @@ const SequencerControlPanel = () => {
   const isLoopingActiveInMachine =
     playbackStatus === 'LOOPING_ACTIVE' || playbackStatus === 'LOOP_CHANGING';
 
+  const audioContext = getNativeContext();
+  const resolvedMasterNode =
+    masterSourceNode ?? getMasterBusNode(audioContext) ?? null;
+
   const handleStart = async () => {
-    const audioContext = getNativeContext();
-    if (audioContext && audioContext.state === 'suspended') {
-      audioContext.resume().catch((err) => {
+    const activeContext = getNativeContext();
+    if (activeContext && activeContext.state === 'suspended') {
+      activeContext.resume().catch((err) => {
         console.error('Failed to resume Native AudioContext:', err);
       });
     }
 
-    // if (Tone && typeof Tone.start === 'function') {
-    //   await Tone.start();
-    // }
-
-    // ИСПРАВЛЕНО: Перед диспатчем стейта явно синхронизируем железный счетчик
-    // планировщика со звуковым индексом из стора, если прибор запускается из режима Stop
     if (sequencerPlayState === 'stop') {
       scheduler.updateState('start', currentPlayPatternIndex);
     }
@@ -45,8 +45,29 @@ const SequencerControlPanel = () => {
     dispatch(setSequencerPlayState('start'));
   };
 
+  const handleExportPlaybackStart = (
+    targetDispatch,
+    startPatternIndex = FIRST_PATTERN_INDEX,
+  ) => {
+    targetDispatch(setIsLoopingFalse());
+    scheduler.updateState('stop', startPatternIndex);
+    scheduler.updateState('start', startPatternIndex);
+    targetDispatch(setSequencerPlayState('start'));
+  };
+
+  const handleExportPlaybackStop = (targetDispatch) => {
+    targetDispatch(setSequencerPlayState('stop'));
+  };
+
   return (
     <div>
+      <WavExportPanel
+        audioContext={audioContext}
+        masterSourceNode={resolvedMasterNode}
+        onStartPlayback={handleExportPlaybackStart}
+        onStopNoteTriggers={handleExportPlaybackStop}
+      />
+
       <button onClick={handleStart}>start</button>
       <button onClick={() => dispatch(setSequencerPlayState('stop'))}>
         stop

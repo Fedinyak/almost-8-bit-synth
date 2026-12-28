@@ -39,6 +39,7 @@ export const mountAudioGraphEngines = ({
     synthEnginesRef,
     synthChannelsRef,
     synthAnalysersRef,
+    drumsEngineRef,
   );
 };
 
